@@ -1,0 +1,26 @@
+{
+  "name": "the-home",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Home: a text survival mini-game with a living real-time world (course project)",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n server,client -c green,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "start": "npm run build -w client && npm run start -w server",
+    "test": "npm run test -w server",
+    "db:seed": "npm run db:seed -w server",
+    "sim": "npm run sim -w server --",
+    "icons": "tsx scripts/gen-icons.ts",
+    "play:api": "tsx scripts/play-api.ts",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  }
+}
