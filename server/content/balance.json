@@ -1,0 +1,203 @@
+{
+  "time": {
+    "stepMinutes": 10,
+    "maxAdvanceMinutes": 30,
+    "realSecondsPerMinute": 1,
+    "speeds": [1, 2, 4],
+    "nightStartHour": 22,
+    "nightEndHour": 5,
+    "startHour": 8
+  },
+  "autoPause": {
+    "scene": true,
+    "modal": true,
+    "threat": false,
+    "autoSlowOnThreat": true
+  },
+  "map": {
+    "unitsPerPercent": 10,
+    "distancePerHour": 130,
+    "minEdgeHours": 1,
+    "hubSafeRadius": 110
+  },
+  "start": {
+    "hubId": "north",
+    "food": 10,
+    "coupons": 40,
+    "weapon": "pistol_worn",
+    "items": { "ammo_light": 18, "bandage": 2, "camp_kit": 1 }
+  },
+  "hero": {
+    "baseStat": 10,
+    "freePoints": 6,
+    "maxStartStat": 16,
+    "maxStat": 20,
+    "levelCap": 10,
+    "xpPerLevel": 100,
+    "hpBase": 12,
+    "hpPerLevel": 6,
+    "statLevels": [2, 4, 6, 8, 10],
+    "artifactSlots": [
+      { "level": 1, "slots": 1 },
+      { "level": 4, "slots": 2 },
+      { "level": 8, "slots": 3 }
+    ],
+    "strReqPenalty": 2,
+    "unarmedDice": "1d4"
+  },
+  "hunger": {
+    "minutesPerFood": 150,
+    "starveMinutesPerHp": 40,
+    "warnAt": 3
+  },
+  "combat": {
+    "aimBonus": 2,
+    "defendBonus": 2,
+    "offBalancePenalty": 2,
+    "surpriseBonus": 2,
+    "fleeDcBase": 11,
+    "xpByLevelDiff": { "-4": 10, "-3": 15, "-2": 20, "-1": 30, "0": 40, "1": 60, "2": 80, "3": 120 }
+  },
+  "checks": {
+    "dcBase": 10,
+    "dcPerDanger": 2
+  },
+  "actions": {
+    "healMinutes": 30,
+    "tradeMinutes": 5,
+    "equipMinutes": 2
+  },
+  "rest": {
+    "hubFee": 3,
+    "hubHpPerHour": 3
+  },
+  "doctor": {
+    "pricePerHp": 2,
+    "minFee": 4
+  },
+  "camp": {
+    "cost": { "food": 1, "kits": 1 },
+    "extraFoodFromDanger": 3,
+    "hoursOptions": [2, 4, 8],
+    "hpPerHour": 4,
+    "roadDanger": 2,
+    "attack": {
+      "basePerHour": 0.03,
+      "perDanger": 0.025,
+      "nightMult": 2,
+      "perPerMod": 0.15,
+      "coverMult": [1, 0.75, 0.5],
+      "alliesNearMult": 0.5,
+      "min": 0.01,
+      "max": 0.5,
+      "surpriseDcBase": 12
+    }
+  },
+  "trade": {
+    "sellRatio": 0.5,
+    "chaStep": 0.05,
+    "chaMax": 0.15
+  },
+  "points": {
+    "refreshHours": 48,
+    "clearedRefreshHours": 24,
+    "hintNoise": 0.2,
+    "spotWeights": { "stash": 30, "trap": 25, "lurker": 15, "empty": 30 },
+    "lurkerPerDanger": 6,
+    "clearXpPerDanger": 25,
+    "controlHarm": { "unit": 2, "camp": 3 }
+  },
+  "enemy": {
+    "levelByDanger": { "1": [1, 1], "2": [2, 3], "3": [4, 5], "4": [6, 7], "5": [7, 8] },
+    "scale": { "hpPerLevel": 4, "acPerLevel": 1, "attackPerLevel": 1 },
+    "campDangerBonus": 1
+  },
+  "world": {
+    "camps": {
+      "perKind": 2,
+      "minDistance": 2,
+      "startPop": [6, 9],
+      "foundPop": 5,
+      "collapsePop": 2,
+      "vacantHours": 48,
+      "capBase": { "mutants": 10, "mercs": 10, "allies": 9 },
+      "capPerDanger": 2,
+      "growth": {
+        "mutants": { "base": 0.3, "nightMult": 1.8, "dayMult": 0.5 },
+        "mercs": { "base": 0.28, "nightMult": 1, "dayMult": 1 },
+        "allies": { "base": 0.18, "nightMult": 0.6, "dayMult": 1.2 }
+      },
+      "spawn": {
+        "threshold": { "mutants": 7, "mercs": 8, "allies": 7 },
+        "share": 0.4,
+        "maxUnitsPerCamp": 2,
+        "cooldownHours": 6
+      }
+    },
+    "units": {
+      "speedMult": { "mutants": 1.2, "mercs": 1, "allies": 0.9 },
+      "huntRadius": 2,
+      "huntStartHour": 22,
+      "huntEndHour": 4,
+      "patrolRadius": 3,
+      "holdHours": [3, 6],
+      "captureHours": 4,
+      "occupyHours": 18,
+      "maxControlled": 3,
+      "maxStops": 2,
+      "caravanStops": 3,
+      "caravanHoldHours": 2,
+      "attritionHours": 12,
+      "retreatSize": 1
+    },
+    "skirmish": {
+      "mult": { "mutants": 1.1, "mercs": 1.2, "allies": 1 },
+      "spread": 0.3,
+      "loserLoss": [1, 2],
+      "winnerLossChance": 0.35,
+      "campDefense": 1.3
+    },
+    "zones": {
+      "campBase": { "mutants": 70, "mercs": 75, "allies": 60 },
+      "campPerPop": 3,
+      "campMax": 130,
+      "unitBase": { "mutants": 45, "mercs": 50, "allies": 40 },
+      "unitPerSize": 5,
+      "unitMax": 90,
+      "holdBonus": 25
+    },
+    "road": {
+      "baseChance": { "mutants": 0.16, "mercs": 0.14, "allies": 0.2 },
+      "k": 0.05,
+      "timeOfDay": {
+        "mutants": { "night": 1.6, "day": 0.7 },
+        "mercs": { "night": 0.8, "day": 1.2 },
+        "allies": { "night": 0.6, "day": 1 }
+      },
+      "minChance": 0.03,
+      "maxChance": 0.6,
+      "exposureCooldownHours": 6,
+      "riskLevels": { "medium": 0.18, "high": 0.32 }
+    },
+    "encounter": {
+      "unitLossOnWin": 2,
+      "cooldownHours": 4,
+      "friendlyCooldownHours": 12
+    }
+  },
+  "journal": { "keep": 60 },
+  "leaderboard": { "limit": 20 },
+  "loot": {
+    "tier1": { "coupons": [2, 6], "rolls": 1, "items": [["scrap", 5, 1, 2], ["ration", 3, 1, 1], ["ammo_light", 3, 2, 5], ["bandage", 2, 1, 1], ["water", 2, 1, 1]] },
+    "tier2": { "coupons": [5, 12], "rolls": 2, "items": [["scrap", 4, 1, 3], ["tools", 3, 1, 1], ["ration", 3, 1, 2], ["ammo_light", 3, 3, 7], ["ammo_shell", 2, 2, 4], ["bandage", 2, 1, 2], ["lantern", 1, 1, 1]] },
+    "tier3": { "coupons": [10, 22], "rolls": 2, "items": [["tools", 4, 1, 2], ["docs", 3, 1, 1], ["key_tag", 2, 1, 1], ["canned", 3, 1, 2], ["ammo_shell", 3, 3, 6], ["ammo_rifle", 3, 3, 6], ["medkit", 2, 1, 1], ["camp_kit", 1, 1, 1]] },
+    "tier4": { "coupons": [18, 40], "rolls": 3, "items": [["docs", 4, 1, 2], ["relay", 3, 1, 1], ["key_tag", 2, 1, 2], ["canned", 2, 1, 2], ["ammo_rifle", 3, 4, 8], ["medkit", 3, 1, 2], ["camp_kit", 1, 1, 1]] },
+    "kill_mutants": { "coupons": [0, 0], "rolls": 1, "items": [["gland", 5, 1, 1], ["hide", 3, 1, 1], ["none", 4, 0, 0]] },
+    "kill_mercs": { "coupons": [3, 10], "rolls": 1, "items": [["ammo_light", 4, 2, 6], ["ammo_shell", 2, 2, 4], ["ammo_rifle", 2, 2, 4], ["bandage", 2, 1, 1], ["key_tag", 1, 1, 1], ["none", 2, 0, 0]] },
+    "gift": { "coupons": [0, 0], "rolls": 1, "items": [["ration", 4, 1, 2], ["bandage", 3, 1, 1], ["ammo_light", 3, 3, 6], ["water", 2, 1, 2]] },
+    "med": { "coupons": [0, 0], "rolls": 2, "items": [["bandage", 4, 1, 2], ["medkit", 2, 1, 1]] },
+    "ammo": { "coupons": [0, 0], "rolls": 2, "items": [["ammo_light", 4, 4, 8], ["ammo_shell", 3, 3, 6], ["ammo_rifle", 2, 3, 6]] },
+    "tech": { "coupons": [0, 0], "rolls": 1, "items": [["tools", 4, 1, 1], ["relay", 2, 1, 1], ["lantern", 2, 1, 1], ["detector", 1, 1, 1]] },
+    "papers": { "coupons": [0, 0], "rolls": 1, "items": [["docs", 5, 1, 1], ["key_tag", 2, 1, 1]] }
+  }
+}

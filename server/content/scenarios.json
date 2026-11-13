@@ -1,0 +1,457 @@
+[
+  { "id": "gh_bloom", "location": "greenhouse", "level": 1, "anomaly": true, "events": [
+    { "id": "gh_bloom_1", "choices": [
+      { "id": "probe", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "xp": 10 }, "next": "gh_bloom_2" },
+        "success": { "next": "gh_bloom_2" },
+        "failure": { "fx": { "damage": "1d4" }, "next": "gh_bloom_2" },
+        "crit_failure": { "fx": { "damage": "1d6" }, "exit": true } } },
+      { "id": "push", "check": { "stat": "con", "dcMod": -1, "save": true }, "outcomes": {
+        "success": { "next": "gh_bloom_2" },
+        "failure": { "fx": { "damage": "1d4" }, "next": "gh_bloom_2" } } }
+    ] },
+    { "id": "gh_bloom_2", "choices": [
+      { "id": "grab", "check": { "stat": "dex", "dcMod": 0, "save": true }, "outcomes": {
+        "crit_success": { "fx": { "xp": 10 } },
+        "success": {},
+        "failure": { "fx": { "damage": "1d6" } },
+        "crit_failure": { "fx": { "damage": "2d4" } } } },
+      { "id": "wait", "check": { "stat": "per", "dcMod": -1 }, "outcomes": {
+        "success": {},
+        "failure": { "fx": { "damage": "1d4" } } } }
+    ] }
+  ] },
+  { "id": "gh_seedbank", "location": "greenhouse", "level": 1, "anomaly": false, "events": [
+    { "id": "gh_seedbank_1", "choices": [
+      { "id": "pick", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "loot": "gift" }, "next": "gh_seedbank_2" },
+        "success": { "next": "gh_seedbank_2" },
+        "failure": { "combat": { "kind": "local" }, "next": "gh_seedbank_2" },
+        "crit_failure": { "fx": { "hp": -2 }, "exit": true } } },
+      { "id": "break", "check": { "stat": "str", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "gh_seedbank_2" },
+        "failure": { "combat": { "kind": "local" }, "next": "gh_seedbank_2" } } }
+    ] },
+    { "id": "gh_seedbank_2", "choices": [
+      { "id": "food", "outcomes": { "default": { "fx": { "food": 3, "loot": "tier" } } } },
+      { "id": "papers", "check": { "stat": "per", "dcMod": -1 }, "outcomes": {
+        "success": { "fx": { "loot": "papers", "xp": 10 } },
+        "failure": { "fx": { "loot": "tier" } } } }
+    ] }
+  ] },
+
+  { "id": "tw_signal", "location": "tower", "level": 1, "anomaly": false, "events": [
+    { "id": "tw_signal_1", "choices": [
+      { "id": "climb", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "xp": 10 }, "next": "tw_signal_2" },
+        "success": { "next": "tw_signal_2" },
+        "failure": { "fx": { "damage": "1d4" }, "next": "tw_signal_2" },
+        "crit_failure": { "fx": { "damage": "1d6" }, "exit": true } } },
+      { "id": "rope", "check": { "stat": "str", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "tw_signal_2" },
+        "failure": { "fx": { "damage": "1d4" }, "next": "tw_signal_2" } } }
+    ] },
+    { "id": "tw_signal_2", "choices": [
+      { "id": "call", "check": { "stat": "cha", "dcMod": 0 }, "outcomes": {
+        "success": { "fx": { "loot": "gift" }, "next": "tw_signal_3" },
+        "failure": { "combat": { "kind": "mercs" }, "next": "tw_signal_3" } } },
+      { "id": "sneak", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "success": { "combat": { "kind": "mercs", "surprise": "player" }, "next": "tw_signal_3" },
+        "failure": { "combat": { "kind": "mercs" }, "next": "tw_signal_3" } } }
+    ] },
+    { "id": "tw_signal_3", "choices": [
+      { "id": "tune", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "reveal": 3, "xp": 15, "loot": "tier" } },
+        "success": { "fx": { "reveal": 2, "loot": "tier" } },
+        "failure": { "fx": { "loot": "tier" } } } },
+      { "id": "strip", "outcomes": { "default": { "fx": { "loot": "tech" } } } }
+    ] }
+  ] },
+  { "id": "tw_nest", "location": "tower", "level": 1, "anomaly": false, "events": [
+    { "id": "tw_nest_1", "choices": [
+      { "id": "smoke", "outcomes": { "default": { "combat": { "kind": "mutants" }, "next": "tw_nest_2" } } },
+      { "id": "wait", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "tw_nest_2" },
+        "failure": { "combat": { "kind": "mutants", "surprise": "enemy" }, "next": "tw_nest_2" } } }
+    ] },
+    { "id": "tw_nest_2", "choices": [
+      { "id": "dig", "outcomes": { "default": { "fx": { "loot": "tier", "items": [{ "id": "gland", "qty": 1 }] } } } }
+    ] }
+  ] },
+
+  { "id": "pm_valves", "location": "pump", "level": 2, "anomaly": false, "events": [
+    { "id": "pm_valves_1", "choices": [
+      { "id": "valve", "check": { "stat": "str", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "xp": 10 }, "next": "pm_valves_2" },
+        "success": { "next": "pm_valves_2" },
+        "failure": { "fx": { "damage": "1d4" }, "next": "pm_valves_2" },
+        "crit_failure": { "fx": { "damage": "1d8" }, "exit": true } } },
+      { "id": "dive", "check": { "stat": "con", "dcMod": 0 }, "outcomes": {
+        "success": { "fx": { "loot": "gift" }, "next": "pm_valves_2" },
+        "failure": { "fx": { "damage": "1d6" }, "next": "pm_valves_2" } } }
+    ] },
+    { "id": "pm_valves_2", "choices": [
+      { "id": "fight", "outcomes": { "default": { "combat": { "kind": "mutants" }, "next": "pm_valves_3" } } },
+      { "id": "lock", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "pm_valves_3" },
+        "failure": { "combat": { "kind": "mutants", "surprise": "enemy" }, "next": "pm_valves_3" } } }
+    ] },
+    { "id": "pm_valves_3", "choices": [
+      { "id": "open", "outcomes": { "default": { "fx": { "loot": "tier", "coupons": 8 } } } },
+      { "id": "strip", "outcomes": { "default": { "fx": { "loot": "tech", "xp": 5 } } } }
+    ] }
+  ] },
+  { "id": "pm_post", "location": "pump", "level": 2, "anomaly": false, "events": [
+    { "id": "pm_post_1", "choices": [
+      { "id": "talk", "check": { "stat": "cha", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "loot": "gift" }, "next": "pm_post_2" },
+        "success": { "fx": { "couponsPct": 10, "couponsMin": 3 }, "next": "pm_post_2" },
+        "failure": { "combat": { "kind": "mercs" }, "next": "pm_post_2" },
+        "crit_failure": { "combat": { "kind": "mercs", "surprise": "enemy" }, "next": "pm_post_2" } } },
+      { "id": "ambush", "outcomes": { "default": { "combat": { "kind": "mercs", "surprise": "player" }, "next": "pm_post_2" } } }
+    ] },
+    { "id": "pm_post_2", "choices": [
+      { "id": "all", "outcomes": { "default": { "fx": { "loot": "tier", "coupons": 10 } } } },
+      { "id": "ammo", "outcomes": { "default": { "fx": { "loot": "ammo", "xp": 10 } } } }
+    ] }
+  ] },
+
+  { "id": "dp_hangar", "location": "depot", "level": 2, "anomaly": false, "events": [
+    { "id": "dp_hangar_1", "choices": [
+      { "id": "squeeze", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "dp_hangar_2" },
+        "failure": { "fx": { "damage": "1d4" }, "next": "dp_hangar_2" },
+        "crit_failure": { "fx": { "damage": "1d8" }, "exit": true } } },
+      { "id": "lever", "check": { "stat": "str", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "dp_hangar_2" },
+        "failure": { "combat": { "kind": "local" }, "next": "dp_hangar_2" } } }
+    ] },
+    { "id": "dp_hangar_2", "choices": [
+      { "id": "alarm", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "xp": 10, "loot": "tech" }, "next": "dp_hangar_3" },
+        "success": { "next": "dp_hangar_3" },
+        "failure": { "combat": { "kind": "mercs" }, "next": "dp_hangar_3" } } },
+      { "id": "rush", "check": { "stat": "dex", "dcMod": 1 }, "outcomes": {
+        "success": { "fx": { "loot": "gift" }, "next": "dp_hangar_3" },
+        "failure": { "combat": { "kind": "mercs", "surprise": "enemy" }, "next": "dp_hangar_3" } } }
+    ] },
+    { "id": "dp_hangar_3", "choices": [
+      { "id": "container", "outcomes": { "default": { "fx": { "loot": "tier", "coupons": 10 } } } }
+    ] }
+  ] },
+  { "id": "dp_office", "location": "depot", "level": 2, "anomaly": false, "events": [
+    { "id": "dp_office_1", "choices": [
+      { "id": "crack", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "loot": "papers", "coupons": 20 }, "next": "dp_office_2" },
+        "success": { "fx": { "coupons": 12 }, "next": "dp_office_2" },
+        "failure": { "next": "dp_office_2" },
+        "crit_failure": { "fx": { "damage": "1d6" }, "next": "dp_office_2" } } },
+      { "id": "pry", "check": { "stat": "str", "dcMod": 1 }, "outcomes": {
+        "success": { "fx": { "coupons": 12, "loot": "papers" }, "next": "dp_office_2" },
+        "failure": { "fx": { "damage": "1d4" }, "next": "dp_office_2" } } }
+    ] },
+    { "id": "dp_office_2", "choices": [
+      { "id": "hide", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "success": { "fx": { "loot": "tier" } },
+        "failure": { "combat": { "kind": "mercs" }, "winFx": { "loot": "tier" } } } },
+      { "id": "confront", "outcomes": { "default": { "combat": { "kind": "mercs", "surprise": "player" }, "winFx": { "loot": "tier" } } } }
+    ] }
+  ] },
+
+  { "id": "sh_mirror", "location": "shoal", "level": 2, "anomaly": true, "events": [
+    { "id": "sh_mirror_1", "choices": [
+      { "id": "bolts", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "xp": 10 }, "next": "sh_mirror_2" },
+        "success": { "next": "sh_mirror_2" },
+        "failure": { "fx": { "damage": "1d6" }, "next": "sh_mirror_2" },
+        "crit_failure": { "fx": { "damage": "2d6" }, "exit": true } } },
+      { "id": "wade", "check": { "stat": "con", "dcMod": 0, "save": true }, "outcomes": {
+        "success": { "next": "sh_mirror_2" },
+        "failure": { "fx": { "damage": "1d8" }, "next": "sh_mirror_2" } } }
+    ] },
+    { "id": "sh_mirror_2", "choices": [
+      { "id": "dive", "check": { "stat": "con", "dcMod": 0, "save": true }, "outcomes": {
+        "crit_success": { "fx": { "xp": 15 } },
+        "success": {},
+        "failure": { "fx": { "damage": "1d6" } },
+        "crit_failure": { "fx": { "damage": "2d6" } } } },
+      { "id": "hook", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "success": {},
+        "failure": { "fx": { "damage": "1d4", "food": -1 } } } }
+    ] }
+  ] },
+  { "id": "sh_barge", "location": "shoal", "level": 2, "anomaly": false, "events": [
+    { "id": "sh_barge_1", "choices": [
+      { "id": "descend", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "sh_barge_2" },
+        "failure": { "fx": { "damage": "1d6" }, "next": "sh_barge_2" } } },
+      { "id": "listen", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "success": { "fx": { "xp": 5 }, "next": "sh_barge_2" },
+        "failure": { "next": "sh_barge_2" } } }
+    ] },
+    { "id": "sh_barge_2", "choices": [
+      { "id": "fight", "outcomes": { "default": { "combat": { "kind": "mutants" }, "next": "sh_barge_3" } } },
+      { "id": "bang", "check": { "stat": "str", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "xp": 10 }, "next": "sh_barge_3" },
+        "success": { "next": "sh_barge_3" },
+        "failure": { "combat": { "kind": "mutants" }, "next": "sh_barge_3" },
+        "crit_failure": { "combat": { "kind": "mutants", "surprise": "enemy" }, "next": "sh_barge_3" } } }
+    ] },
+    { "id": "sh_barge_3", "choices": [
+      { "id": "cargo", "outcomes": { "default": { "fx": { "loot": "tier", "items": [{ "id": "ammo_shell", "qty": 4 }] } } } }
+    ] }
+  ] },
+
+  { "id": "rl_wagons", "location": "rail", "level": 4, "anomaly": false, "events": [
+    { "id": "rl_wagons_1", "choices": [
+      { "id": "cut", "check": { "stat": "str", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "rl_wagons_2" },
+        "failure": { "fx": { "damage": "1d6" }, "next": "rl_wagons_2" } } },
+      { "id": "manifest", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "loot": "papers", "xp": 10 }, "next": "rl_wagons_2" },
+        "success": { "fx": { "xp": 10 }, "next": "rl_wagons_2" },
+        "failure": { "next": "rl_wagons_2" } } }
+    ] },
+    { "id": "rl_wagons_2", "choices": [
+      { "id": "breath", "check": { "stat": "con", "dcMod": 0, "save": true }, "outcomes": {
+        "success": { "fx": { "loot": "tier" }, "next": "rl_wagons_3" },
+        "failure": { "fx": { "damage": "1d8", "loot": "tier" }, "next": "rl_wagons_3" },
+        "crit_failure": { "fx": { "damage": "2d8" }, "exit": true } } },
+      { "id": "vent", "check": { "stat": "dex", "dcMod": -1 }, "outcomes": {
+        "success": { "fx": { "loot": "tier" }, "next": "rl_wagons_3" },
+        "failure": { "fx": { "damage": "1d6", "loot": "tier" }, "next": "rl_wagons_3" } } }
+    ] },
+    { "id": "rl_wagons_3", "choices": [
+      { "id": "ambush", "outcomes": { "default": { "combat": { "kind": "mercs", "surprise": "player" }, "winFx": { "loot": "tier" } } } },
+      { "id": "bargain", "check": { "stat": "cha", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "loot": "tier", "xp": 15 } },
+        "success": { "fx": { "couponsPct": 10, "couponsMin": 5 } },
+        "failure": { "combat": { "kind": "mercs" }, "winFx": { "loot": "tier" } } } }
+    ] }
+  ] },
+  { "id": "rl_signal", "location": "rail", "level": 4, "anomaly": false, "events": [
+    { "id": "rl_signal_1", "choices": [
+      { "id": "power", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "rl_signal_2" },
+        "failure": { "fx": { "damage": "1d6" }, "next": "rl_signal_2" },
+        "crit_failure": { "fx": { "damage": "2d6" }, "exit": true } } },
+      { "id": "roof", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "rl_signal_2" },
+        "failure": { "fx": { "damage": "1d6" }, "next": "rl_signal_2" } } }
+    ] },
+    { "id": "rl_signal_2", "choices": [
+      { "id": "route", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "reveal": 3, "loot": "tech", "xp": 10 }, "next": "rl_signal_3" },
+        "success": { "fx": { "reveal": 2, "loot": "tech" }, "next": "rl_signal_3" },
+        "failure": { "next": "rl_signal_3" } } },
+      { "id": "strip", "outcomes": { "default": { "fx": { "loot": "tech" }, "next": "rl_signal_3" } } }
+    ] },
+    { "id": "rl_signal_3", "choices": [
+      { "id": "fight", "outcomes": { "default": { "combat": { "kind": "mutants" }, "winFx": { "loot": "tier" } } } },
+      { "id": "barricade", "check": { "stat": "str", "dcMod": 0 }, "outcomes": {
+        "success": { "fx": { "loot": "tier" } },
+        "failure": { "combat": { "kind": "mutants", "surprise": "enemy" }, "winFx": { "loot": "tier" } } } }
+    ] }
+  ] },
+
+  { "id": "gr_hut", "location": "grove", "level": 4, "anomaly": false, "events": [
+    { "id": "gr_hut_1", "choices": [
+      { "id": "knock", "check": { "stat": "cha", "dcMod": 0 }, "outcomes": {
+        "success": { "fx": { "loot": "gift" }, "next": "gr_hut_2" },
+        "failure": { "combat": { "kind": "mercs" }, "next": "gr_hut_2" } } },
+      { "id": "peek", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "success": { "combat": { "kind": "mercs", "surprise": "player" }, "next": "gr_hut_2" },
+        "failure": { "combat": { "kind": "mercs", "surprise": "enemy" }, "next": "gr_hut_2" } } }
+    ] },
+    { "id": "gr_hut_2", "choices": [
+      { "id": "search", "check": { "stat": "per", "dcMod": -1 }, "outcomes": {
+        "success": { "fx": { "loot": "tier", "items": [{ "id": "medkit", "qty": 1 }] }, "next": "gr_hut_3" },
+        "failure": { "fx": { "loot": "tier" }, "next": "gr_hut_3" } } }
+    ] },
+    { "id": "gr_hut_3", "choices": [
+      { "id": "breakout", "outcomes": { "default": { "combat": { "kind": "mutants" }, "winFx": { "loot": "kill_mutants" } } } },
+      { "id": "waitout", "check": { "stat": "con", "dcMod": 0 }, "outcomes": {
+        "success": { "fx": { "food": -1 } },
+        "failure": { "fx": { "food": -2, "hp": -3 } } } }
+    ] }
+  ] },
+  { "id": "gr_ravine", "location": "grove", "level": 4, "anomaly": false, "events": [
+    { "id": "gr_ravine_1", "choices": [
+      { "id": "rope", "check": { "stat": "str", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "gr_ravine_2" },
+        "failure": { "fx": { "damage": "1d8" }, "next": "gr_ravine_2" },
+        "crit_failure": { "fx": { "damage": "2d6" }, "exit": true } } },
+      { "id": "path", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "gr_ravine_2" },
+        "failure": { "fx": { "damage": "1d6" }, "next": "gr_ravine_2" } } }
+    ] },
+    { "id": "gr_ravine_2", "choices": [
+      { "id": "crate", "check": { "stat": "dex", "dcMod": 0, "save": true }, "outcomes": {
+        "success": { "fx": { "loot": "tier" }, "next": "gr_ravine_3" },
+        "failure": { "fx": { "damage": "1d8", "loot": "tier" }, "next": "gr_ravine_3" } } }
+    ] },
+    { "id": "gr_ravine_3", "choices": [
+      { "id": "fight", "outcomes": { "default": { "combat": { "kind": "mutants" }, "winFx": { "loot": "tier" } } } },
+      { "id": "slip", "check": { "stat": "dex", "dcMod": 1 }, "outcomes": {
+        "success": {},
+        "failure": { "combat": { "kind": "mutants", "surprise": "enemy" } } } }
+    ] }
+  ] },
+
+  { "id": "dk_customs", "location": "dock", "level": 4, "anomaly": false, "events": [
+    { "id": "dk_customs_1", "choices": [
+      { "id": "courier", "check": { "stat": "cha", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "loot": "gift" }, "next": "dk_customs_2" },
+        "success": { "next": "dk_customs_2" },
+        "failure": { "combat": { "kind": "mercs" }, "next": "dk_customs_2" },
+        "crit_failure": { "combat": { "kind": "mercs", "surprise": "enemy" }, "next": "dk_customs_2" } } },
+      { "id": "roof", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "dk_customs_2" },
+        "failure": { "fx": { "damage": "1d6" }, "next": "dk_customs_2" },
+        "crit_failure": { "fx": { "damage": "2d6" }, "exit": true } } }
+    ] },
+    { "id": "dk_customs_2", "choices": [
+      { "id": "crack", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "crit_success": { "fx": { "loot": "papers", "coupons": 30, "items": [{ "id": "key_tag", "qty": 1 }] }, "next": "dk_customs_3" },
+        "success": { "fx": { "loot": "papers", "coupons": 22 }, "next": "dk_customs_3" },
+        "failure": { "fx": { "coupons": 8 }, "next": "dk_customs_3" } } }
+    ] },
+    { "id": "dk_customs_3", "choices": [
+      { "id": "run", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "success": { "fx": { "loot": "tier" } },
+        "failure": { "combat": { "kind": "mercs" }, "winFx": { "loot": "tier" } } } },
+      { "id": "fight", "outcomes": { "default": { "combat": { "kind": "mercs" }, "winFx": { "loot": "tier" } } } }
+    ] }
+  ] },
+  { "id": "dk_crane", "location": "dock", "level": 4, "anomaly": false, "events": [
+    { "id": "dk_crane_1", "choices": [
+      { "id": "climb", "check": { "stat": "con", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "dk_crane_2" },
+        "failure": { "fx": { "damage": "1d6" }, "next": "dk_crane_2" },
+        "crit_failure": { "fx": { "damage": "2d8" }, "exit": true } } },
+      { "id": "lift", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "dk_crane_2" },
+        "failure": { "fx": { "damage": "1d8" }, "next": "dk_crane_2" } } }
+    ] },
+    { "id": "dk_crane_2", "choices": [
+      { "id": "cache", "outcomes": { "default": { "fx": { "loot": "tier", "items": [{ "id": "ammo_rifle", "qty": 5 }] }, "next": "dk_crane_3" } } }
+    ] },
+    { "id": "dk_crane_3", "choices": [
+      { "id": "quiet", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "success": {},
+        "failure": { "combat": { "kind": "mutants" } } } },
+      { "id": "flare", "outcomes": { "default": { "combat": { "kind": "mutants", "surprise": "player" }, "winFx": { "loot": "kill_mutants" } } } }
+    ] }
+  ] },
+
+  { "id": "dn_burrows", "location": "den", "level": 6, "anomaly": false, "events": [
+    { "id": "dn_burrows_1", "choices": [
+      { "id": "crawl", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "dn_burrows_2" },
+        "failure": { "combat": { "kind": "mutants" }, "next": "dn_burrows_2" },
+        "crit_failure": { "combat": { "kind": "mutants", "surprise": "enemy" }, "next": "dn_burrows_2" } } },
+      { "id": "smoke", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "success": { "combat": { "kind": "mutants", "surprise": "player" }, "next": "dn_burrows_2" },
+        "failure": { "combat": { "kind": "mutants" }, "next": "dn_burrows_2" } } }
+    ] },
+    { "id": "dn_burrows_2", "choices": [
+      { "id": "torch", "outcomes": { "default": { "combat": { "kind": "mutants" }, "next": "dn_burrows_3" } } },
+      { "id": "steal", "check": { "stat": "dex", "dcMod": 1 }, "outcomes": {
+        "success": { "next": "dn_burrows_3" },
+        "failure": { "combat": { "kind": "mutants", "surprise": "enemy" }, "next": "dn_burrows_3" } } }
+    ] },
+    { "id": "dn_burrows_3", "choices": [
+      { "id": "hoard", "outcomes": { "default": { "fx": { "loot": "tier", "coupons": 30, "items": [{ "id": "hide", "qty": 2 }] } } } }
+    ] }
+  ] },
+  { "id": "dn_cellar", "location": "den", "level": 6, "anomaly": false, "events": [
+    { "id": "dn_cellar_1", "choices": [
+      { "id": "break", "check": { "stat": "str", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "dn_cellar_2" },
+        "failure": { "combat": { "kind": "mutants" }, "next": "dn_cellar_2" } } },
+      { "id": "pick", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "dn_cellar_2" },
+        "failure": { "fx": { "damage": "1d6" }, "next": "dn_cellar_2" } } }
+    ] },
+    { "id": "dn_cellar_2", "choices": [
+      { "id": "journal", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "success": { "fx": { "xp": 20, "loot": "papers" }, "next": "dn_cellar_3" },
+        "failure": { "fx": { "damage": "1d8" }, "next": "dn_cellar_3" } } },
+      { "id": "skip", "outcomes": { "default": { "next": "dn_cellar_3" } } }
+    ] },
+    { "id": "dn_cellar_3", "choices": [
+      { "id": "fight", "outcomes": { "default": { "combat": { "kind": "mutants" }, "winFx": { "loot": "tier", "items": [{ "id": "medkit", "qty": 1 }] } } } },
+      { "id": "beam", "check": { "stat": "str", "dcMod": 1 }, "outcomes": {
+        "crit_success": { "fx": { "xp": 40, "loot": "tier" } },
+        "success": { "combat": { "kind": "mutants", "surprise": "player" }, "winFx": { "loot": "tier" } },
+        "failure": { "combat": { "kind": "mutants" }, "winFx": { "loot": "tier" } },
+        "crit_failure": { "fx": { "damage": "2d6" }, "combat": { "kind": "mutants", "surprise": "enemy" }, "winFx": { "loot": "tier" } } } }
+    ] }
+  ] },
+
+  { "id": "mn_shaft", "location": "mine", "level": 6, "anomaly": true, "events": [
+    { "id": "mn_shaft_1", "choices": [
+      { "id": "ride", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "mn_shaft_2" },
+        "failure": { "fx": { "damage": "1d8" }, "next": "mn_shaft_2" },
+        "crit_failure": { "fx": { "damage": "2d8" }, "exit": true } } },
+      { "id": "ladder", "check": { "stat": "con", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "mn_shaft_2" },
+        "failure": { "fx": { "damage": "1d6", "food": -1 }, "next": "mn_shaft_2" } } }
+    ] },
+    { "id": "mn_shaft_2", "choices": [
+      { "id": "rhythm", "check": { "stat": "con", "dcMod": 0, "save": true }, "outcomes": {
+        "crit_success": { "fx": { "xp": 20 }, "next": "mn_shaft_3" },
+        "success": { "next": "mn_shaft_3" },
+        "failure": { "fx": { "damage": "1d10" }, "next": "mn_shaft_3" },
+        "crit_failure": { "fx": { "damage": "2d8" }, "exit": true } } },
+      { "id": "dust", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "mn_shaft_3" },
+        "failure": { "fx": { "damage": "1d8" }, "next": "mn_shaft_3" } } }
+    ] },
+    { "id": "mn_shaft_3", "choices": [
+      { "id": "chisel", "check": { "stat": "str", "dcMod": 0 }, "outcomes": {
+        "success": { "fx": { "loot": "tier" } },
+        "failure": { "fx": { "damage": "1d6" } } } },
+      { "id": "reach", "check": { "stat": "dex", "dcMod": 0, "save": true }, "outcomes": {
+        "success": { "fx": { "loot": "tier" } },
+        "failure": { "fx": { "damage": "1d10" } } } }
+    ] }
+  ] },
+  { "id": "mn_lamproom", "location": "mine", "level": 6, "anomaly": false, "events": [
+    { "id": "mn_lamproom_1", "choices": [
+      { "id": "talk", "check": { "stat": "cha", "dcMod": 1 }, "outcomes": {
+        "crit_success": { "next": "mn_lamproom_2" },
+        "success": { "fx": { "couponsPct": 10, "couponsMin": 5 }, "next": "mn_lamproom_2" },
+        "failure": { "combat": { "kind": "mercs" }, "next": "mn_lamproom_2" },
+        "crit_failure": { "combat": { "kind": "mercs", "surprise": "enemy" }, "next": "mn_lamproom_2" } } },
+      { "id": "dark", "outcomes": { "default": { "combat": { "kind": "mercs", "surprise": "player" }, "next": "mn_lamproom_2" } } }
+    ] },
+    { "id": "mn_lamproom_2", "choices": [
+      { "id": "fight", "outcomes": { "default": { "combat": { "kind": "mercs" }, "next": "mn_lamproom_3" } } },
+      { "id": "lockers", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "mn_lamproom_3" },
+        "failure": { "combat": { "kind": "mercs", "surprise": "enemy" }, "next": "mn_lamproom_3" } } }
+    ] },
+    { "id": "mn_lamproom_3", "choices": [
+      { "id": "payroll", "outcomes": { "default": { "fx": { "loot": "tier", "coupons": 40 } } } }
+    ] }
+  ] },
+  { "id": "mn_washery", "location": "mine", "level": 6, "anomaly": true, "events": [
+    { "id": "mn_washery_1", "choices": [
+      { "id": "wade", "check": { "stat": "con", "dcMod": 0, "save": true }, "outcomes": {
+        "success": { "next": "mn_washery_2" },
+        "failure": { "fx": { "damage": "1d10" }, "next": "mn_washery_2" },
+        "crit_failure": { "fx": { "damage": "2d8" }, "exit": true } } },
+      { "id": "pipes", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+        "success": { "next": "mn_washery_2" },
+        "failure": { "fx": { "damage": "1d8" }, "next": "mn_washery_2" } } }
+    ] },
+    { "id": "mn_washery_2", "choices": [
+      { "id": "lure", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+        "success": {},
+        "failure": { "combat": { "kind": "mutants" } } } },
+      { "id": "kill", "outcomes": { "default": { "combat": { "kind": "mutants" }, "winFx": { "loot": "kill_mutants" } } } }
+    ] }
+  ] }
+]

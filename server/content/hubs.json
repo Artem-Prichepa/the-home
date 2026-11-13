@@ -1,0 +1,27 @@
+{
+  "north": {
+    "buyMult": 1,
+    "sellMult": 1,
+    "stock": [
+      { "id": "ration", "mult": 1 }, { "id": "water", "mult": 1 }, { "id": "canned", "mult": 1.1 },
+      { "id": "bandage", "mult": 1 }, { "id": "medkit", "mult": 1.15 },
+      { "id": "ammo_light", "mult": 1 }, { "id": "ammo_shell", "mult": 1.1 },
+      { "id": "camp_kit", "mult": 1 },
+      { "id": "knife", "mult": 1 }, { "id": "revolver", "mult": 1 }, { "id": "zip_gun", "mult": 1 }, { "id": "shotgun", "mult": 1.1 },
+      { "id": "jacket", "mult": 1 }, { "id": "vest", "mult": 1 }, { "id": "coverall", "mult": 1.1 }
+    ]
+  },
+  "east": {
+    "buyMult": 1.05,
+    "sellMult": 1.15,
+    "stock": [
+      { "id": "ration", "mult": 1.1 }, { "id": "canned", "mult": 1 },
+      { "id": "bandage", "mult": 1.1 }, { "id": "medkit", "mult": 1 },
+      { "id": "ammo_light", "mult": 1.1 }, { "id": "ammo_shell", "mult": 1 }, { "id": "ammo_rifle", "mult": 1 },
+      { "id": "camp_kit", "mult": 1.1 },
+      { "id": "hatchet", "mult": 1 }, { "id": "shotgun", "mult": 1 }, { "id": "rifle_auto", "mult": 1 }, { "id": "rifle_long", "mult": 1 },
+      { "id": "vest", "mult": 1.05 }, { "id": "plated", "mult": 1 }, { "id": "hazard_suit", "mult": 1 },
+      { "id": "echo_glass", "mult": 1.6 }
+    ]
+  }
+}

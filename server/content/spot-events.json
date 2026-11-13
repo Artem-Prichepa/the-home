@@ -1,0 +1,58 @@
+[
+  { "id": "spot_stash_locker", "context": "spot", "category": "stash", "choices": [
+    { "id": "take", "outcomes": { "default": { "fx": { "loot": "tier" } } } }
+  ] },
+  { "id": "spot_stash_cache", "context": "spot", "category": "stash", "choices": [
+    { "id": "pry", "check": { "stat": "str", "dcMod": -2 }, "outcomes": {
+      "crit_success": { "fx": { "loot": "tier", "xp": 10, "items": [{ "id": "ammo_light", "qty": 4 }] } },
+      "success": { "fx": { "loot": "tier" } },
+      "failure": { "fx": { "loot": "gift" } },
+      "crit_failure": { "fx": { "hp": -2 } }
+    } },
+    { "id": "careful", "outcomes": { "default": { "fx": { "loot": "gift" } } } }
+  ] },
+  { "id": "spot_trap_wire", "context": "spot", "category": "trap", "choices": [
+    { "id": "disarm", "check": { "stat": "dex", "dcMod": -1 }, "outcomes": {
+      "crit_success": { "fx": { "loot": "tier", "xp": 15 } },
+      "success": { "fx": { "loot": "tier", "xp": 5 } },
+      "failure": { "fx": { "damage": "1d6" } },
+      "crit_failure": { "fx": { "damage": "2d6" } }
+    } },
+    { "id": "backoff", "outcomes": { "default": {} } }
+  ] },
+  { "id": "spot_trap_pocket", "context": "spot", "category": "trap", "choices": [
+    { "id": "reach", "check": { "stat": "con", "dcMod": -1, "save": true }, "outcomes": {
+      "crit_success": { "fx": { "loot": "tier", "xp": 15 } },
+      "success": { "fx": { "loot": "tier", "xp": 5 } },
+      "failure": { "fx": { "damage": "1d6", "loot": "gift" } },
+      "crit_failure": { "fx": { "damage": "2d6" } }
+    } },
+    { "id": "backoff", "outcomes": { "default": {} } }
+  ] },
+  { "id": "spot_lurker_nest", "context": "spot", "category": "lurker", "choices": [
+    { "id": "fight", "outcomes": { "default": { "combat": { "kind": "local" }, "winFx": { "loot": "tier" } } } },
+    { "id": "sneak", "check": { "stat": "dex", "dcMod": 0 }, "outcomes": {
+      "crit_success": { "fx": { "loot": "tier", "xp": 15 } },
+      "success": { "fx": { "loot": "tier" } },
+      "failure": { "combat": { "kind": "local" }, "winFx": { "loot": "tier" } },
+      "crit_failure": { "combat": { "kind": "local", "surprise": "enemy" }, "winFx": { "loot": "tier" } }
+    } },
+    { "id": "backoff", "outcomes": { "default": {} } }
+  ] },
+  { "id": "spot_lurker_squatter", "context": "spot", "category": "lurker", "choices": [
+    { "id": "talk", "check": { "stat": "cha", "dcMod": 0 }, "outcomes": {
+      "crit_success": { "fx": { "loot": "tier", "xp": 15 } },
+      "success": { "fx": { "loot": "gift", "xp": 5 } },
+      "failure": { "combat": { "kind": "mercs" }, "winFx": { "loot": "tier" } },
+      "crit_failure": { "combat": { "kind": "mercs", "surprise": "enemy" }, "winFx": { "loot": "tier" } }
+    } },
+    { "id": "strike", "outcomes": { "default": { "combat": { "kind": "mercs", "surprise": "player" }, "winFx": { "loot": "tier" } } } },
+    { "id": "backoff", "outcomes": { "default": {} } }
+  ] },
+  { "id": "spot_empty_dust", "context": "spot", "category": "empty", "choices": [
+    { "id": "ok", "outcomes": { "default": { "fx": { "xp": 2 } } } }
+  ] },
+  { "id": "spot_empty_note", "context": "spot", "category": "empty", "choices": [
+    { "id": "read", "outcomes": { "default": { "fx": { "xp": 6 } } } }
+  ] }
+]

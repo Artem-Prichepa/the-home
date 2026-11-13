@@ -1,0 +1,103 @@
+{
+  "locations": [
+    { "id": "north", "kind": "hub", "type": "hub", "danger": 0, "x": 40, "y": 10, "icon": "map_hub",
+      "spots": [
+        { "id": "doctor", "npc": "doctor", "x": 24, "y": 34, "icon": "item_medkit" },
+        { "id": "trader", "npc": "trader", "x": 66, "y": 30, "icon": "item_coupons" },
+        { "id": "rest", "npc": "rest", "x": 40, "y": 68, "icon": "map_camp" },
+        { "id": "exit", "npc": "exit", "x": 82, "y": 78, "icon": "map_exit" }
+      ] },
+    { "id": "east", "kind": "hub", "type": "hub", "danger": 0, "x": 80, "y": 16, "icon": "map_hub",
+      "spots": [
+        { "id": "doctor", "npc": "doctor", "x": 70, "y": 62, "icon": "item_medkit" },
+        { "id": "trader", "npc": "trader", "x": 30, "y": 32, "icon": "item_coupons" },
+        { "id": "rest", "npc": "rest", "x": 62, "y": 26, "icon": "map_camp" },
+        { "id": "exit", "npc": "exit", "x": 18, "y": 80, "icon": "map_exit" }
+      ] },
+    { "id": "greenhouse", "kind": "point", "type": "anomaly", "danger": 1, "x": 14, "y": 26, "icon": "map_anomaly",
+      "spots": [
+        { "id": "beds", "x": 28, "y": 30, "searchMinutes": 30, "cover": 0 },
+        { "id": "boiler", "x": 70, "y": 26, "searchMinutes": 40, "cover": 2 },
+        { "id": "shed", "x": 76, "y": 70, "searchMinutes": 25, "cover": 1 },
+        { "id": "glasshall", "x": 36, "y": 68, "searchMinutes": 45, "cover": 0 }
+      ] },
+    { "id": "tower", "kind": "point", "type": "ruins", "danger": 1, "x": 50, "y": 32, "icon": "map_ruins",
+      "spots": [
+        { "id": "base", "x": 30, "y": 66, "searchMinutes": 25, "cover": 1 },
+        { "id": "stairs", "x": 52, "y": 44, "searchMinutes": 40, "cover": 1 },
+        { "id": "cabin", "x": 54, "y": 18, "searchMinutes": 50, "cover": 2 },
+        { "id": "generator", "x": 78, "y": 62, "searchMinutes": 30, "cover": 0 }
+      ] },
+    { "id": "pump", "kind": "point", "type": "ruins", "danger": 2, "x": 84, "y": 42, "icon": "map_ruins",
+      "spots": [
+        { "id": "hall", "x": 44, "y": 40, "searchMinutes": 40, "cover": 1 },
+        { "id": "control", "x": 72, "y": 24, "searchMinutes": 35, "cover": 2 },
+        { "id": "pipes", "x": 24, "y": 70, "searchMinutes": 45, "cover": 0 },
+        { "id": "reservoir", "x": 74, "y": 72, "searchMinutes": 50, "cover": 0 },
+        { "id": "booth", "x": 18, "y": 24, "searchMinutes": 20, "cover": 1 }
+      ] },
+    { "id": "depot", "kind": "point", "type": "depot", "danger": 2, "x": 22, "y": 50, "icon": "map_depot",
+      "spots": [
+        { "id": "hangar", "x": 34, "y": 34, "searchMinutes": 50, "cover": 1 },
+        { "id": "office", "x": 72, "y": 24, "searchMinutes": 35, "cover": 2 },
+        { "id": "crates", "x": 60, "y": 60, "searchMinutes": 30, "cover": 0 },
+        { "id": "tanks", "x": 22, "y": 74, "searchMinutes": 40, "cover": 0 },
+        { "id": "watchtower", "x": 84, "y": 78, "searchMinutes": 25, "cover": 1 }
+      ] },
+    { "id": "shoal", "kind": "point", "type": "anomaly", "danger": 2, "x": 56, "y": 56, "icon": "map_anomaly",
+      "spots": [
+        { "id": "barge", "x": 30, "y": 36, "searchMinutes": 45, "cover": 1 },
+        { "id": "sandbar", "x": 62, "y": 54, "searchMinutes": 40, "cover": 0 },
+        { "id": "pier", "x": 78, "y": 26, "searchMinutes": 30, "cover": 0 },
+        { "id": "boathouse", "x": 24, "y": 76, "searchMinutes": 35, "cover": 2 }
+      ] },
+    { "id": "rail", "kind": "point", "type": "depot", "danger": 3, "x": 36, "y": 70, "icon": "map_depot",
+      "spots": [
+        { "id": "wagons", "x": 30, "y": 30, "searchMinutes": 50, "cover": 1 },
+        { "id": "signalbox", "x": 74, "y": 22, "searchMinutes": 35, "cover": 2 },
+        { "id": "platform", "x": 52, "y": 54, "searchMinutes": 30, "cover": 0 },
+        { "id": "tunnel", "x": 16, "y": 72, "searchMinutes": 60, "cover": 1 },
+        { "id": "workshop", "x": 80, "y": 74, "searchMinutes": 45, "cover": 1 }
+      ] },
+    { "id": "grove", "kind": "point", "type": "wild", "danger": 3, "x": 12, "y": 74, "icon": "map_ruins",
+      "spots": [
+        { "id": "clearing", "x": 46, "y": 48, "searchMinutes": 30, "cover": 0 },
+        { "id": "hut", "x": 22, "y": 24, "searchMinutes": 40, "cover": 2 },
+        { "id": "ravine", "x": 74, "y": 28, "searchMinutes": 55, "cover": 1 },
+        { "id": "truck", "x": 72, "y": 76, "searchMinutes": 35, "cover": 1 },
+        { "id": "well", "x": 22, "y": 76, "searchMinutes": 25, "cover": 0 }
+      ] },
+    { "id": "dock", "kind": "point", "type": "depot", "danger": 3, "x": 80, "y": 68, "icon": "map_depot",
+      "spots": [
+        { "id": "crane", "x": 28, "y": 26, "searchMinutes": 45, "cover": 1 },
+        { "id": "containers", "x": 62, "y": 40, "searchMinutes": 50, "cover": 1 },
+        { "id": "customs", "x": 80, "y": 72, "searchMinutes": 35, "cover": 2 },
+        { "id": "slip", "x": 26, "y": 72, "searchMinutes": 40, "cover": 0 },
+        { "id": "tug", "x": 50, "y": 82, "searchMinutes": 30, "cover": 1 }
+      ] },
+    { "id": "den", "kind": "point", "type": "lair", "danger": 4, "x": 30, "y": 90, "icon": "map_mutants",
+      "spots": [
+        { "id": "burrows", "x": 30, "y": 32, "searchMinutes": 60, "cover": 0 },
+        { "id": "bonepit", "x": 68, "y": 30, "searchMinutes": 45, "cover": 0 },
+        { "id": "cellar", "x": 50, "y": 58, "searchMinutes": 70, "cover": 2 },
+        { "id": "orchard", "x": 20, "y": 76, "searchMinutes": 40, "cover": 0 },
+        { "id": "barn", "x": 80, "y": 74, "searchMinutes": 50, "cover": 1 }
+      ] },
+    { "id": "mine", "kind": "point", "type": "anomaly", "danger": 4, "x": 66, "y": 90, "icon": "map_anomaly",
+      "spots": [
+        { "id": "headframe", "x": 30, "y": 24, "searchMinutes": 45, "cover": 1 },
+        { "id": "lamproom", "x": 70, "y": 22, "searchMinutes": 40, "cover": 2 },
+        { "id": "shaft", "x": 50, "y": 52, "searchMinutes": 90, "cover": 0 },
+        { "id": "dump", "x": 20, "y": 74, "searchMinutes": 50, "cover": 0 },
+        { "id": "drift", "x": 78, "y": 76, "searchMinutes": 70, "cover": 1 },
+        { "id": "washery", "x": 48, "y": 84, "searchMinutes": 35, "cover": 1 }
+      ] }
+  ],
+  "links": [
+    ["north", "east"], ["north", "greenhouse"], ["north", "tower"], ["east", "tower"], ["east", "pump"],
+    ["pump", "tower"], ["pump", "shoal"], ["tower", "shoal"], ["tower", "depot"], ["greenhouse", "depot"],
+    ["greenhouse", "tower"], ["depot", "grove"], ["depot", "rail"], ["rail", "shoal"], ["rail", "den"],
+    ["grove", "den"], ["shoal", "dock"], ["pump", "dock"], ["dock", "mine"], ["mine", "den"],
+    ["depot", "shoal"], ["grove", "rail"]
+  ]
+}

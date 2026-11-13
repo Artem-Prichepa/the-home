@@ -1,0 +1,117 @@
+[
+  { "id": "road_mut_ambush", "context": "road", "kind": "mutants", "weightDay": 3, "weightNight": 4, "choices": [
+    { "id": "watch", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+      "crit_success": { "fx": { "xp": 15 } },
+      "success": { "combat": { "kind": "mutants", "surprise": "player" } },
+      "failure": { "combat": { "kind": "mutants" } },
+      "crit_failure": { "combat": { "kind": "mutants", "surprise": "enemy" } }
+    } },
+    { "id": "dash", "check": { "stat": "dex", "dcMod": 1 }, "outcomes": {
+      "crit_success": { "fx": { "xp": 10 } },
+      "success": {},
+      "failure": { "fx": { "damage": "1d6" } },
+      "crit_failure": { "combat": { "kind": "mutants", "surprise": "enemy" } }
+    } },
+    { "id": "retreat", "outcomes": { "default": { "travel": "retreat" } } }
+  ] },
+  { "id": "road_mut_carcass", "context": "road", "kind": "mutants", "weightDay": 4, "weightNight": 2, "choices": [
+    { "id": "sneak", "check": { "stat": "dex", "dcMod": -1 }, "outcomes": {
+      "crit_success": { "fx": { "xp": 10, "items": [{ "id": "gland", "qty": 1 }] } },
+      "success": {},
+      "failure": { "combat": { "kind": "mutants" } },
+      "crit_failure": { "combat": { "kind": "mutants", "surprise": "enemy" } }
+    } },
+    { "id": "scare", "requires": { "ammo": 2 }, "outcomes": { "default": { "fx": { "ammo": -2 } } } },
+    { "id": "retreat", "outcomes": { "default": { "travel": "retreat" } } }
+  ] },
+  { "id": "road_mut_stalked", "context": "road", "kind": "mutants", "weightDay": 2, "weightNight": 4, "choices": [
+    { "id": "ambush", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+      "crit_success": { "combat": { "kind": "mutants", "surprise": "player" }, "winFx": { "xp": 10 } },
+      "success": { "combat": { "kind": "mutants", "surprise": "player" } },
+      "failure": { "combat": { "kind": "mutants" } },
+      "crit_failure": { "combat": { "kind": "mutants", "surprise": "enemy" } }
+    } },
+    { "id": "hurry", "check": { "stat": "con", "dcMod": 0 }, "outcomes": {
+      "crit_success": { "fx": { "xp": 10 } },
+      "success": {},
+      "failure": { "fx": { "food": -1 } },
+      "crit_failure": { "combat": { "kind": "mutants", "surprise": "enemy" } }
+    } },
+    { "id": "retreat", "outcomes": { "default": { "travel": "retreat" } } }
+  ] },
+
+  { "id": "road_merc_toll", "context": "road", "kind": "mercs", "weightDay": 5, "weightNight": 2, "choices": [
+    { "id": "pay", "requires": { "coupons": 8 }, "outcomes": { "default": { "fx": { "couponsPct": 30, "couponsMin": 8 } } } },
+    { "id": "haggle", "check": { "stat": "cha", "dcMod": 0 }, "outcomes": {
+      "crit_success": { "fx": { "xp": 15 } },
+      "success": { "fx": { "couponsPct": 15, "couponsMin": 4 } },
+      "failure": { "fx": { "couponsPct": 30, "couponsMin": 8 } },
+      "crit_failure": { "combat": { "kind": "mercs" } }
+    } },
+    { "id": "fight", "outcomes": { "default": { "combat": { "kind": "mercs" } } } },
+    { "id": "retreat", "outcomes": { "default": { "travel": "retreat" } } }
+  ] },
+  { "id": "road_merc_ambush", "context": "road", "kind": "mercs", "weightDay": 2, "weightNight": 4, "choices": [
+    { "id": "watch", "check": { "stat": "per", "dcMod": 1 }, "outcomes": {
+      "crit_success": { "fx": { "xp": 15 } },
+      "success": { "combat": { "kind": "mercs", "surprise": "player" } },
+      "failure": { "combat": { "kind": "mercs" } },
+      "crit_failure": { "combat": { "kind": "mercs", "surprise": "enemy" } }
+    } },
+    { "id": "drop", "requires": { "coupons": 10 }, "outcomes": { "default": { "fx": { "coupons": -10 } } } },
+    { "id": "retreat", "check": { "stat": "dex", "dcMod": -1 }, "outcomes": {
+      "success": { "travel": "retreat" },
+      "failure": { "fx": { "damage": "1d6" }, "travel": "retreat" }
+    } }
+  ] },
+  { "id": "road_merc_parley", "context": "road", "kind": "mercs", "weightDay": 3, "weightNight": 2, "choices": [
+    { "id": "talk", "check": { "stat": "cha", "dcMod": -1 }, "outcomes": {
+      "crit_success": { "fx": { "loot": "gift", "reveal": 2, "xp": 10 } },
+      "success": { "fx": { "reveal": 2 } },
+      "failure": {},
+      "crit_failure": { "fx": { "couponsPct": 20, "couponsMin": 5 } }
+    } },
+    { "id": "bribe", "requires": { "coupons": 8 }, "outcomes": { "default": { "fx": { "coupons": -8, "reveal": 2 } } } },
+    { "id": "refuse", "check": { "stat": "per", "dcMod": -2 }, "outcomes": {
+      "success": {},
+      "failure": { "combat": { "kind": "mercs" } }
+    } }
+  ] },
+
+  { "id": "road_ally_help", "context": "road", "kind": "allies", "weightDay": 3, "weightNight": 3, "choices": [
+    { "id": "accept", "outcomes": { "default": { "fx": { "hp": 6 } } } },
+    { "id": "decline", "outcomes": { "default": { "fx": { "xp": 5 } } } }
+  ] },
+  { "id": "road_ally_trade", "context": "road", "kind": "allies", "weightDay": 4, "weightNight": 1, "choices": [
+    { "id": "buy_food", "requires": { "coupons": 6 }, "outcomes": { "default": { "fx": { "coupons": -6, "food": 4 } } } },
+    { "id": "buy_ammo", "requires": { "coupons": 6 }, "outcomes": { "default": { "fx": { "coupons": -6, "loot": "ammo" } } } },
+    { "id": "pass", "outcomes": { "default": {} } }
+  ] },
+  { "id": "road_ally_tip", "context": "road", "kind": "allies", "weightDay": 3, "weightNight": 2, "choices": [
+    { "id": "listen", "outcomes": { "default": { "fx": { "reveal": 3, "xp": 5 } } } },
+    { "id": "share", "check": { "stat": "cha", "dcMod": -2 }, "outcomes": {
+      "crit_success": { "fx": { "reveal": 3, "loot": "gift", "xp": 10 } },
+      "success": { "fx": { "reveal": 3, "xp": 10 } },
+      "failure": { "fx": { "reveal": 1 } }
+    } }
+  ] },
+  { "id": "road_ally_gift", "context": "road", "kind": "allies", "weightDay": 2, "weightNight": 2, "choices": [
+    { "id": "take", "outcomes": { "default": { "fx": { "loot": "gift" } } } },
+    { "id": "refuse", "outcomes": { "default": { "fx": { "xp": 8 } } } }
+  ] },
+
+  { "id": "ally_meet_patrol", "context": "friendly", "kind": "allies", "weightDay": 3, "weightNight": 3, "choices": [
+    { "id": "chat", "check": { "stat": "cha", "dcMod": -2 }, "outcomes": {
+      "crit_success": { "fx": { "loot": "gift", "reveal": 2, "xp": 10 } },
+      "success": { "fx": { "loot": "gift" } },
+      "failure": {}
+    } },
+    { "id": "medic", "outcomes": { "default": { "fx": { "hp": 5 } } } },
+    { "id": "nod", "outcomes": { "default": {} } }
+  ] },
+  { "id": "ally_meet_barter", "context": "friendly", "kind": "allies", "weightDay": 3, "weightNight": 1, "choices": [
+    { "id": "buy_food", "requires": { "coupons": 5 }, "outcomes": { "default": { "fx": { "coupons": -5, "food": 4 } } } },
+    { "id": "buy_kit", "requires": { "coupons": 6 }, "outcomes": { "default": { "fx": { "coupons": -6, "items": [{ "id": "camp_kit", "qty": 1 }] } } } },
+    { "id": "nod", "outcomes": { "default": {} } }
+  ] }
+]

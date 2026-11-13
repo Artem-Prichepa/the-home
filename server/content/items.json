@@ -1,0 +1,36 @@
+[
+  { "id": "jacket", "type": "armor", "price": 35, "rarity": "common", "icon": "armor_jacket", "armor": { "acBonus": 1, "dexCap": 5, "strReq": 0 } },
+  { "id": "vest", "type": "armor", "price": 110, "rarity": "uncommon", "icon": "armor_vest", "armor": { "acBonus": 2, "dexCap": 3, "strReq": 12 } },
+  { "id": "coverall", "type": "armor", "price": 160, "rarity": "uncommon", "icon": "armor_coverall", "armor": { "acBonus": 2, "dexCap": 4, "strReq": 10 }, "mods": { "anomalyResist": 2 } },
+  { "id": "plated", "type": "armor", "price": 260, "rarity": "rare", "icon": "armor_plated", "armor": { "acBonus": 3, "dexCap": 2, "strReq": 14 } },
+  { "id": "hazard_suit", "type": "armor", "price": 480, "rarity": "epic", "icon": "armor_suit", "armor": { "acBonus": 4, "dexCap": 1, "strReq": 16 }, "mods": { "anomalyResist": 2 } },
+
+  { "id": "echo_ember", "type": "artifact", "price": 90, "rarity": "uncommon", "icon": "artifact_ember", "tier": 1, "mods": { "con": 2 }, "malus": { "hungerPct": 25 } },
+  { "id": "echo_glass", "type": "artifact", "price": 100, "rarity": "uncommon", "icon": "artifact_glass", "tier": 1, "mods": { "per": 2 }, "malus": { "cha": -2 } },
+  { "id": "echo_moth", "type": "artifact", "price": 140, "rarity": "rare", "icon": "artifact_moth", "tier": 2, "mods": { "dex": 2 }, "malus": { "con": -2 } },
+  { "id": "echo_coin", "type": "artifact", "price": 130, "rarity": "rare", "icon": "artifact_coin", "tier": 2, "mods": { "cha": 4 }, "malus": { "per": -2 } },
+  { "id": "echo_knot", "type": "artifact", "price": 190, "rarity": "rare", "icon": "artifact_knot", "tier": 3, "mods": { "ac": 2 }, "malus": { "per": -2 } },
+  { "id": "echo_root", "type": "artifact", "price": 210, "rarity": "epic", "icon": "artifact_root", "tier": 3, "mods": { "regenPerHour": 1 }, "malus": { "hungerPct": 40 } },
+  { "id": "echo_hush", "type": "artifact", "price": 260, "rarity": "epic", "icon": "artifact_hush", "tier": 4, "mods": { "attack": 1, "anomalyResist": 3 }, "malus": { "str": -2 } },
+  { "id": "echo_hearth", "type": "artifact", "price": 400, "rarity": "legendary", "icon": "artifact_hearth", "tier": 4, "mods": { "str": 2, "con": 2 }, "malus": { "hungerPct": 50 } },
+
+  { "id": "bandage", "type": "consumable", "price": 8, "rarity": "common", "icon": "item_bandage", "heal": 5 },
+  { "id": "medkit", "type": "consumable", "price": 24, "rarity": "uncommon", "icon": "item_medkit", "heal": 14 },
+  { "id": "water", "type": "food", "price": 3, "rarity": "common", "icon": "item_water", "food": 1 },
+  { "id": "ration", "type": "food", "price": 7, "rarity": "common", "icon": "item_food", "food": 3 },
+  { "id": "canned", "type": "food", "price": 13, "rarity": "common", "icon": "item_food", "food": 6 },
+  { "id": "ammo_light", "type": "ammo", "price": 1, "rarity": "common", "icon": "item_ammo" },
+  { "id": "ammo_shell", "type": "ammo", "price": 2, "rarity": "common", "icon": "item_ammo" },
+  { "id": "ammo_rifle", "type": "ammo", "price": 3, "rarity": "uncommon", "icon": "item_ammo" },
+  { "id": "camp_kit", "type": "kit", "price": 9, "rarity": "common", "icon": "item_campkit" },
+
+  { "id": "scrap", "type": "loot", "price": 6, "rarity": "common", "icon": "item_scrap" },
+  { "id": "tools", "type": "loot", "price": 16, "rarity": "common", "icon": "item_tools" },
+  { "id": "lantern", "type": "loot", "price": 20, "rarity": "common", "icon": "item_lantern" },
+  { "id": "key_tag", "type": "loot", "price": 28, "rarity": "uncommon", "icon": "item_key" },
+  { "id": "docs", "type": "loot", "price": 40, "rarity": "uncommon", "icon": "item_docs" },
+  { "id": "detector", "type": "loot", "price": 60, "rarity": "rare", "icon": "item_detector" },
+  { "id": "relay", "type": "loot", "price": 75, "rarity": "rare", "icon": "item_relay" },
+  { "id": "gland", "type": "loot", "price": 12, "rarity": "common", "icon": "item_gland" },
+  { "id": "hide", "type": "loot", "price": 18, "rarity": "uncommon", "icon": "item_hide" }
+]
