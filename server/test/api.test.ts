@@ -1,0 +1,129 @@
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { openDatabase } from '../src/db/database';
+import { seedFromFiles } from '../src/db/seed';
+import { createMemoryRepositories } from '../src/repo/memory';
+import { createSqliteRepositories } from '../src/repo/sqlite';
+import { createServer } from '../src/server';
+
+type Json = Record<string, any>;
+
+function client(base: string) {
+  let token = '';
+  const call = async (method: string, path: string, body?: unknown): Promise<{ status: number; body: Json }> => {
+    const res = await fetch(`${base}/api${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, body: (await res.json()) as Json };
+  };
+  return {
+    get: (p: string) => call('GET', p),
+    post: (p: string, b: unknown = {}) => call('POST', p, b),
+    setToken: (t: string) => (token = t),
+  };
+}
+
+describe.each([
+  ['sqlite', () => {
+    const db = openDatabase(':memory:');
+    seedFromFiles(db);
+    return createSqliteRepositories(db);
+  }],
+  ['memory', () => createMemoryRepositories()],
+])('HTTP API with %s repositories', (_name, makeRepos) => {
+  let server: Server;
+  let api: ReturnType<typeof client>;
+
+  beforeAll(async () => {
+    const app = createServer(makeRepos(), { jwtSecret: 'test' });
+    server = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+    api = client(`http://localhost:${(server.address() as AddressInfo).port}`);
+  });
+
+  afterAll(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+
+  it('requires a token for everything except health and auth', async () => {
+    expect((await api.get('/health')).status).toBe(200);
+    expect((await api.get('/runs/current')).status).toBe(401);
+    expect((await api.get('/content')).status).toBe(401);
+    expect((await api.get('/nope')).status).toBe(401);
+  });
+
+  it('registers, creates a run and plays through the main endpoints', async () => {
+    const reg = await api.post('/auth/register', { login: 'tester', password: 'secret123' });
+    expect(reg.status).toBe(201);
+    api.setToken(reg.body.token);
+    expect((await api.post('/auth/register', { login: 'tester', password: 'secret123' })).body.error.code).toBe('login_taken');
+
+    expect((await api.get('/runs/current')).body.run).toBeNull();
+    const content = await api.get('/content');
+    expect(content.body.locations).toHaveLength(12);
+    expect(content.body.links).toHaveLength(22);
+
+    expect((await api.post('/runs', { stats: { str: 9 } })).body.error.code).toBe('bad_stats');
+    expect((await api.post('/runs', { stats: { luck: 1 } })).status).toBe(400);
+    const created = await api.post('/runs', { stats: { dex: 3, per: 3 } });
+    expect(created.status).toBe(201);
+    const id = created.body.run.id as number;
+    expect(created.body.run.clock.paused).toBe(true);
+    expect((await api.post('/runs', {})).body.error.code).toBe('run_exists');
+
+    // Paused: advance is rejected; after unpausing time moves and the state is persisted.
+    expect((await api.post(`/runs/${id}/advance`, { minutes: 5 })).body.error.code).toBe('clock_paused');
+    expect((await api.post(`/runs/${id}/clock`, { paused: false, speed: 2 })).body.run.clock).toMatchObject({ paused: false, speed: 2 });
+    const adv = await api.post(`/runs/${id}/advance`, { minutes: 10 });
+    expect(adv.body.applied).toBe(10);
+    expect((await api.get('/runs/current')).body.run.clock.elapsedMinutes).toBe(adv.body.run.clock.elapsedMinutes);
+
+    // Validation and state errors come back as codes.
+    expect((await api.post(`/runs/${id}/advance`, { minutes: 'x' })).status).toBe(400);
+    expect((await api.post(`/runs/${id}/travel`, { to: 'tower' })).body.error).toMatchObject({ code: 'action_not_allowed' });
+    expect((await api.post(`/runs/9999/advance`, { minutes: 1 })).status).toBe(404);
+
+    // Trade, leave the hub, travel.
+    await api.post(`/runs/${id}/npc`, { npcId: 'trader', action: 'open' });
+    const buy = await api.post(`/runs/${id}/npc`, { npcId: 'trader', action: 'buy', itemId: 'bandage', qty: 1 });
+    expect(buy.body.run.inventory.find((i: Json) => i.id === 'bandage').qty).toBe(3);
+    await api.post(`/runs/${id}/npc`, { npcId: 'trader', action: 'close' });
+    await api.post(`/runs/${id}/advance`, { minutes: 5 });
+    expect((await api.post(`/runs/${id}/plan`, { open: false })).body.run.mode).toBe('map');
+    const travel = await api.post(`/runs/${id}/travel`, { to: 'tower' });
+    expect(travel.body.run.mode).toBe('travel');
+    expect(travel.body.run.action.type).toBe('travel');
+    const back = await api.post(`/runs/${id}/action/cancel`, { how: 'return' });
+    expect(back.body.run.position.edge.to).toBe('north');
+
+    // The view never leaks hidden content or text.
+    const view = JSON.stringify(back.body.run);
+    expect(view).not.toContain('rngSeed');
+    expect(view).not.toContain('"content"');
+
+    // Abandon: the run ends and appears on the boards with the login only.
+    const dead = await api.post(`/runs/${id}/abandon`);
+    expect(dead.body.run.status).toBe('dead');
+    expect((await api.post(`/runs/${id}/advance`, { minutes: 1 })).body.error.code).toBe('run_over');
+    for (const type of ['days', 'coupons', 'kills', 'clears']) {
+      const board = await api.get(`/leaderboard?type=${type}`);
+      expect(board.body.entries).toEqual([expect.objectContaining({ rank: 1, login: 'tester', days: 1 })]);
+      expect(Object.keys(board.body.entries[0]).sort()).toEqual(['clearScore', 'clears', 'coupons', 'days', 'kills', 'login', 'rank']);
+    }
+    expect((await api.get('/leaderboard?type=hacks')).status).toBe(400);
+    expect((await api.post('/runs', {})).status).toBe(201);
+  });
+
+  it('does not let one player touch another player\'s run', async () => {
+    const other = client(`http://localhost:${(server.address() as AddressInfo).port}`);
+    const reg = await other.post('/auth/register', { login: 'intruder', password: 'secret123' });
+    other.setToken(reg.body.token);
+    const mine = (await api.get('/runs/current')).body.run.id as number;
+    expect((await other.post(`/runs/${mine}/clock`, { paused: false })).status).toBe(404);
+  });
+});
