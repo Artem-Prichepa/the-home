@@ -85,6 +85,7 @@ describe('hero: characteristics, levels, gear (Decorator)', () => {
 
   it('AC = 10 + level + min(Dex mod, armor cap) + armor + artifacts + temporary effects', () => {
     const run = makeRun();
+    run.equipment.armor = null;
     run.hero.stats.dex = 18; // +4
     expect(heroSheet(run, content).ac).toBe(10 + 1 + 4);
     run.equipment.armor = 'plated'; // +3, cap 2, needs Str 14
@@ -187,7 +188,7 @@ describe('hero: characteristics, levels, gear (Decorator)', () => {
     run.hero.stats.cha = 20;
     const charming = buyPrice(run, content, 'north', 'medkit') as number;
     expect(charming / base).toBeCloseTo(0.85, 1);
-    expect(sellPrice(run, content, 'north', 'docs')).toBeGreaterThan(20);
+    expect(sellPrice(run, content, 'north', 'docs')).toBeGreaterThan(Math.round(40 * content.balance.trade.sellRatio));
     run.hero.stats.cha = 2;
     expect((buyPrice(run, content, 'north', 'medkit') as number) / base).toBeCloseTo(1.15, 1);
     expect(buyPrice(run, content, 'north', 'rifle_long')).toBeNull();
@@ -333,10 +334,11 @@ describe('combat', () => {
     const run = makeRun({ empty: true });
     placeAt(run, 'depot');
     run.hero.hp = 5;
+    const bandages = run.inventory.bandage;
     const { ctx, act } = fight(run, dummy({ hp: 1 }), new ScriptedRng().d20(2).d20(19));
     act('item', 'bandage');
     expect(run.hero.hp).toBe(10);
-    expect(run.inventory.bandage).toBe(1);
+    expect(run.inventory.bandage).toBe(bandages - 1);
     act('melee');
     expect(run.combat).toBeNull();
     expect(run.kills).toBe(1);

@@ -23,9 +23,10 @@
   "start": {
     "hubId": "north",
     "food": 10,
-    "coupons": 40,
+    "coupons": 50,
     "weapon": "pistol_worn",
-    "items": { "ammo_light": 18, "bandage": 2, "camp_kit": 1 }
+    "armor": "jacket",
+    "items": { "ammo_light": 20, "bandage": 3, "camp_kit": 1 }
   },
   "hero": {
     "baseStat": 10,
@@ -46,7 +47,7 @@
     "unarmedDice": "1d4"
   },
   "hunger": {
-    "minutesPerFood": 150,
+    "minutesPerFood": 180,
     "starveMinutesPerHp": 40,
     "warnAt": 3
   },
@@ -94,7 +95,7 @@
     }
   },
   "trade": {
-    "sellRatio": 0.5,
+    "sellRatio": 0.4,
     "chaStep": 0.05,
     "chaMax": 0.15
   },
@@ -167,7 +168,7 @@
       "holdBonus": 25
     },
     "road": {
-      "baseChance": { "mutants": 0.16, "mercs": 0.14, "allies": 0.2 },
+      "baseChance": { "mutants": 0.1, "mercs": 0.1, "allies": 0.2 },
       "k": 0.05,
       "timeOfDay": {
         "mutants": { "night": 1.6, "day": 0.7 },
@@ -188,8 +189,8 @@
   "journal": { "keep": 60 },
   "leaderboard": { "limit": 20 },
   "loot": {
-    "tier1": { "coupons": [2, 6], "rolls": 1, "items": [["scrap", 5, 1, 2], ["ration", 3, 1, 1], ["ammo_light", 3, 2, 5], ["bandage", 2, 1, 1], ["water", 2, 1, 1]] },
-    "tier2": { "coupons": [5, 12], "rolls": 2, "items": [["scrap", 4, 1, 3], ["tools", 3, 1, 1], ["ration", 3, 1, 2], ["ammo_light", 3, 3, 7], ["ammo_shell", 2, 2, 4], ["bandage", 2, 1, 2], ["lantern", 1, 1, 1]] },
+    "tier1": { "coupons": [4, 9], "rolls": 1, "items": [["scrap", 5, 1, 2], ["ration", 3, 1, 1], ["ammo_light", 3, 2, 5], ["bandage", 2, 1, 1], ["water", 2, 1, 1]] },
+    "tier2": { "coupons": [8, 16], "rolls": 2, "items": [["scrap", 4, 1, 3], ["tools", 3, 1, 1], ["ration", 3, 1, 2], ["ammo_light", 3, 3, 7], ["ammo_shell", 2, 2, 4], ["bandage", 2, 1, 2], ["lantern", 1, 1, 1]] },
     "tier3": { "coupons": [10, 22], "rolls": 2, "items": [["tools", 4, 1, 2], ["docs", 3, 1, 1], ["key_tag", 2, 1, 1], ["canned", 3, 1, 2], ["ammo_shell", 3, 3, 6], ["ammo_rifle", 3, 3, 6], ["medkit", 2, 1, 1], ["camp_kit", 1, 1, 1]] },
     "tier4": { "coupons": [18, 40], "rolls": 3, "items": [["docs", 4, 1, 2], ["relay", 3, 1, 1], ["key_tag", 2, 1, 2], ["canned", 2, 1, 2], ["ammo_rifle", 3, 4, 8], ["medkit", 3, 1, 2], ["camp_kit", 1, 1, 1]] },
     "kill_mutants": { "coupons": [0, 0], "rolls": 1, "items": [["gland", 5, 1, 1], ["hide", 3, 1, 1], ["none", 4, 0, 0]] },

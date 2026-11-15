@@ -59,7 +59,7 @@ export class GameEngine {
       prevLocationId: null,
       edge: null,
       inventory: {},
-      equipment: { weapon: b.start.weapon, armor: null, artifact1: null, artifact2: null, artifact3: null },
+      equipment: { weapon: b.start.weapon, armor: b.start.armor, artifact1: null, artifact2: null, artifact3: null },
       action: null,
       scene: null,
       combat: null,

@@ -1,11 +1,11 @@
 [
-  { "id": "gnasher", "kind": "mutants", "level": 1, "hp": 9, "ac": 12, "attackBonus": 4, "damageDice": "1d4", "saves": { "fort": 4, "ref": 5, "will": 2 }, "xp": 40, "weightDay": 4, "weightNight": 3, "icon": "enemy_mutant" },
-  { "id": "blindling", "kind": "mutants", "level": 2, "hp": 13, "ac": 13, "attackBonus": 5, "damageDice": "1d6", "saves": { "fort": 6, "ref": 5, "will": 3 }, "xp": 40, "weightDay": 1, "weightNight": 5, "icon": "enemy_mutant" },
-  { "id": "dragger", "kind": "mutants", "level": 4, "hp": 23, "ac": 15, "attackBonus": 7, "damageDice": "1d8", "saves": { "fort": 9, "ref": 6, "will": 5 }, "xp": 45, "weightDay": 3, "weightNight": 3, "icon": "enemy_mutant" },
-  { "id": "nester", "kind": "mutants", "level": 6, "hp": 31, "ac": 17, "attackBonus": 9, "damageDice": "1d10", "saves": { "fort": 11, "ref": 8, "will": 7 }, "xp": 45, "weightDay": 3, "weightNight": 2, "icon": "enemy_mutant" },
-  { "id": "nightmoth", "kind": "mutants", "level": 7, "hp": 33, "ac": 19, "attackBonus": 10, "damageDice": "1d10+1", "saves": { "fort": 9, "ref": 13, "will": 8 }, "xp": 50, "weightDay": 0, "weightNight": 5, "icon": "enemy_mutant" },
-  { "id": "lock_scout", "kind": "mercs", "level": 1, "hp": 10, "ac": 13, "attackBonus": 4, "damageDice": "1d4+1", "saves": { "fort": 4, "ref": 4, "will": 4 }, "xp": 40, "weightDay": 4, "weightNight": 2, "icon": "enemy_merc" },
-  { "id": "lock_gunner", "kind": "mercs", "level": 3, "hp": 18, "ac": 14, "attackBonus": 6, "damageDice": "1d6+1", "saves": { "fort": 6, "ref": 7, "will": 5 }, "xp": 40, "weightDay": 4, "weightNight": 3, "icon": "enemy_merc" },
-  { "id": "lock_breaker", "kind": "mercs", "level": 5, "hp": 27, "ac": 17, "attackBonus": 8, "damageDice": "1d8+1", "saves": { "fort": 10, "ref": 7, "will": 7 }, "xp": 45, "weightDay": 3, "weightNight": 3, "icon": "enemy_merc" },
-  { "id": "lock_warden", "kind": "mercs", "level": 7, "hp": 34, "ac": 19, "attackBonus": 10, "damageDice": "1d10+1", "saves": { "fort": 11, "ref": 9, "will": 11 }, "xp": 50, "weightDay": 2, "weightNight": 3, "icon": "enemy_merc" }
+  { "id": "gnasher", "kind": "mutants", "level": 1, "hp": 8, "ac": 12, "attackBonus": 3, "damageDice": "1d4", "saves": { "fort": 4, "ref": 5, "will": 2 }, "xp": 40, "weightDay": 4, "weightNight": 3, "icon": "enemy_mutant" },
+  { "id": "blindling", "kind": "mutants", "level": 2, "hp": 12, "ac": 13, "attackBonus": 4, "damageDice": "1d6", "saves": { "fort": 6, "ref": 5, "will": 3 }, "xp": 40, "weightDay": 1, "weightNight": 5, "icon": "enemy_mutant" },
+  { "id": "dragger", "kind": "mutants", "level": 4, "hp": 22, "ac": 16, "attackBonus": 7, "damageDice": "1d8", "saves": { "fort": 9, "ref": 6, "will": 5 }, "xp": 45, "weightDay": 3, "weightNight": 3, "icon": "enemy_mutant" },
+  { "id": "nester", "kind": "mutants", "level": 6, "hp": 30, "ac": 18, "attackBonus": 10, "damageDice": "1d10", "saves": { "fort": 11, "ref": 8, "will": 7 }, "xp": 45, "weightDay": 3, "weightNight": 2, "icon": "enemy_mutant" },
+  { "id": "nightmoth", "kind": "mutants", "level": 7, "hp": 32, "ac": 20, "attackBonus": 11, "damageDice": "1d10+1", "saves": { "fort": 9, "ref": 13, "will": 8 }, "xp": 50, "weightDay": 0, "weightNight": 5, "icon": "enemy_mutant" },
+  { "id": "lock_scout", "kind": "mercs", "level": 1, "hp": 9, "ac": 12, "attackBonus": 3, "damageDice": "1d4", "saves": { "fort": 4, "ref": 4, "will": 4 }, "xp": 40, "weightDay": 4, "weightNight": 2, "icon": "enemy_merc" },
+  { "id": "lock_gunner", "kind": "mercs", "level": 3, "hp": 17, "ac": 14, "attackBonus": 6, "damageDice": "1d6+1", "saves": { "fort": 6, "ref": 7, "will": 5 }, "xp": 40, "weightDay": 4, "weightNight": 3, "icon": "enemy_merc" },
+  { "id": "lock_breaker", "kind": "mercs", "level": 5, "hp": 27, "ac": 17, "attackBonus": 9, "damageDice": "1d8+1", "saves": { "fort": 10, "ref": 7, "will": 7 }, "xp": 45, "weightDay": 3, "weightNight": 3, "icon": "enemy_merc" },
+  { "id": "lock_warden", "kind": "mercs", "level": 7, "hp": 34, "ac": 20, "attackBonus": 11, "damageDice": "1d10+1", "saves": { "fort": 11, "ref": 9, "will": 11 }, "xp": 50, "weightDay": 2, "weightNight": 3, "icon": "enemy_merc" }
 ]

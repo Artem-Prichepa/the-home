@@ -89,9 +89,10 @@ describe.each([
     expect((await api.post(`/runs/9999/advance`, { minutes: 1 })).status).toBe(404);
 
     // Trade, leave the hub, travel.
+    const bandages = created.body.run.inventory.find((i: Json) => i.id === 'bandage').qty as number;
     await api.post(`/runs/${id}/npc`, { npcId: 'trader', action: 'open' });
     const buy = await api.post(`/runs/${id}/npc`, { npcId: 'trader', action: 'buy', itemId: 'bandage', qty: 1 });
-    expect(buy.body.run.inventory.find((i: Json) => i.id === 'bandage').qty).toBe(3);
+    expect(buy.body.run.inventory.find((i: Json) => i.id === 'bandage').qty).toBe(bandages + 1);
     await api.post(`/runs/${id}/npc`, { npcId: 'trader', action: 'close' });
     await api.post(`/runs/${id}/advance`, { minutes: 5 });
     expect((await api.post(`/runs/${id}/plan`, { open: false })).body.run.mode).toBe('map');

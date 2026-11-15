@@ -17,7 +17,7 @@
   { "id": "bandage", "type": "consumable", "price": 8, "rarity": "common", "icon": "item_bandage", "heal": 5 },
   { "id": "medkit", "type": "consumable", "price": 24, "rarity": "uncommon", "icon": "item_medkit", "heal": 14 },
   { "id": "water", "type": "food", "price": 3, "rarity": "common", "icon": "item_water", "food": 1 },
-  { "id": "ration", "type": "food", "price": 7, "rarity": "common", "icon": "item_food", "food": 3 },
+  { "id": "ration", "type": "food", "price": 6, "rarity": "common", "icon": "item_food", "food": 3 },
   { "id": "canned", "type": "food", "price": 13, "rarity": "common", "icon": "item_food", "food": 6 },
   { "id": "ammo_light", "type": "ammo", "price": 1, "rarity": "common", "icon": "item_ammo" },
   { "id": "ammo_shell", "type": "ammo", "price": 2, "rarity": "common", "icon": "item_ammo" },
