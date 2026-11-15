@@ -1,0 +1,725 @@
+{
+  "sc": {
+    "gh_bloom": { "title": "Warm Bloom" },
+    "gh_seedbank": { "title": "The Seed Vault" },
+    "tw_signal": { "title": "Someone on the Air" },
+    "tw_nest": { "title": "Nest Under the Roof" },
+    "pm_valves": { "title": "The Flooded Hall" },
+    "pm_post": { "title": "Lockmen Post" },
+    "dp_hangar": { "title": "Jammed Gate" },
+    "dp_office": { "title": "The Manager's Safe" },
+    "sh_mirror": { "title": "Mirror Water" },
+    "sh_barge": { "title": "The Barge Hold" },
+    "rl_wagons": { "title": "The Sealed Wagon" },
+    "rl_signal": { "title": "The Signal Box" },
+    "gr_hut": { "title": "The Forester's Hut" },
+    "gr_ravine": { "title": "Convoy in the Ravine" },
+    "dk_customs": { "title": "The Customs Safe" },
+    "dk_crane": { "title": "The Crane Cabin" },
+    "dn_burrows": { "title": "The Burrows" },
+    "dn_cellar": { "title": "The Farmstead Cellar" },
+    "mn_shaft": { "title": "The Singing Drift" },
+    "mn_lamproom": { "title": "The Lamp Room" },
+    "mn_washery": { "title": "Grey Water" }
+  },
+  "ev": {
+    "gh_bloom_1": {
+      "text": "Among the dead beds lies a patch of summer: green grass, trembling air. The greenhouse lost its glass long ago, yet here it is warm like home. That is exactly the worrying part.",
+      "c": { "probe": "Circle the patch tossing pebbles to find a safe way in", "push": "Hold your breath and walk straight through" },
+      "o": {
+        "probe": {
+          "crit_success": "The pebbles land in a neat path. You can see the warp as clearly as if it were drawn in chalk.",
+          "success": "The third pebble vanishes mid-air. The rest show where to step.",
+          "failure": "You are half a step off. The sleeve chars, and so does the skin under it.",
+          "crit_failure": "Heat hits your chest like an oven door. You crawl back and decide that is enough for today."
+        },
+        "push": {
+          "success": "Three steps through the heat and you are in. Eyebrows included.",
+          "failure": "The heat scorches your throat. You are in, but you will be coughing till evening."
+        }
+      }
+    },
+    "gh_bloom_2": {
+      "text": "In the middle of the patch an echo hangs above the ground, slowly turning. The warmth pulses: in, out, in.",
+      "c": { "grab": "Snatch it on the out-breath", "wait": "Count the rhythm and take it in the pause" },
+      "o": {
+        "grab": {
+          "crit_success": "Your fingers close right in the pause. The patch fades and the grass yellows within a minute.",
+          "success": "Hot, but bearable. The echo is in your hand and summer is over.",
+          "failure": "You are a heartbeat late. Your palm blisters, but it is not empty.",
+          "crit_failure": "The heat runs through your arm up to the shoulder. The echo is yours. So is the arm, for now."
+        },
+        "wait": {
+          "success": "Seven breaths, a pause. You pick the echo out of the air like an apple.",
+          "failure": "The rhythm skips right on you. Burnt, but you got it."
+        }
+      }
+    },
+    "gh_seedbank_1": {
+      "text": "The seed vault door is intact, and so is the lock. Someone badly wanted the seeds to outlive everyone. So far it is working.",
+      "c": { "pick": "Work the lock with a bit of wire", "break": "Shoulder the door down" },
+      "o": {
+        "pick": {
+          "crit_success": "The lock clicks on the first try. Behind the door someone's forgotten bag hangs on a hook.",
+          "success": "A few minutes, one broken fingernail, and the door is open.",
+          "failure": "The wire snaps with a ring. The ring brings a local out of the next bay.",
+          "crit_failure": "The lock spring slices your finger to the bone. The door stays shut and your mood stays low."
+        },
+        "break": {
+          "success": "The door gives on the third hit. So does your shoulder, a little later.",
+          "failure": "The crash carries across the whole greenhouse. Whatever was sleeping nearby is not any more."
+        }
+      }
+    },
+    "gh_seedbank_2": {
+      "text": "Racks of jars, drawers of envelopes, a ledger on the desk. Half the seeds have rotted, but the lab staff's tins are fine.",
+      "c": { "food": "Take the food and anything useful", "papers": "Leaf through the ledgers" },
+      "o": {
+        "food": { "default": "Tins, rusks and a jar of something that used to be jam. You leave the seeds: nowhere to plant them yet." },
+        "papers": {
+          "success": "Between the ledger pages lie documents that will fetch a good price at Threshold.",
+          "failure": "The ledgers crumble in your hands. You settle for what is on the shelves."
+        }
+      }
+    },
+
+    "tw_signal_1": {
+      "text": "The tower stairs are so rusted they hold on out of habit. Up in the cabin something crackles softly: wind, or a radio.",
+      "c": { "climb": "Climb the stairs, testing every step", "rope": "Haul yourself up the outer truss" },
+      "o": {
+        "climb": {
+          "crit_success": "You find the rhythm: only step near the welds. You reach the top without losing your breath.",
+          "success": "Two steps fall away. You do not.",
+          "failure": "A step vanishes under your foot. You hang on the rail and scrape your side raw.",
+          "crit_failure": "A whole flight goes down and takes you with it. You have lost your appetite for heights today."
+        },
+        "rope": {
+          "success": "Your arms burn, but the truss holds better than the stairs.",
+          "failure": "Rust cuts your palms. You are up, but you could not hold a steering wheel right now."
+        }
+      }
+    },
+    "tw_signal_2": {
+      "text": "A radio dial glows in the cabin. Next to it: a sleeping bag, a pot and a man trying very hard to look like he is not here.",
+      "c": { "call": "Call out and show empty hands", "sneak": "Creep up from behind" },
+      "o": {
+        "call": {
+          "success": "He turns out to be a hermit, not a Lockman. For news from below he shares his supplies.",
+          "failure": "\"Stay back!\" The rest of the conversation needs no words."
+        },
+        "sneak": {
+          "success": "You are behind him before he turns. The advantage is yours.",
+          "failure": "The floor creaks. He turns with a knife already in hand."
+        }
+      }
+    },
+    "tw_signal_3": {
+      "text": "The receiver is alive: warm valves, sound aerial. Static on the air, and through the static someone talking.",
+      "c": { "tune": "Work the dial and listen", "strip": "Strip the receiver for parts" },
+      "o": {
+        "tune": {
+          "crit_success": "You catch the Lockmen's frequency: routes, posts, shifts. The map now tells you more.",
+          "success": "Scraps of talk add up to a picture: where it is crowded and where not to walk.",
+          "failure": "Hiss, crackle and someone swearing. Not much use, but a drawer held a thing or two."
+        },
+        "strip": { "default": "Valves, a coil, a working speaker. The air goes quiet, the pack gets heavier." }
+      }
+    },
+    "tw_nest_1": {
+      "text": "Under the tower roof something has built a nest of wire, rags and bones. It is moving inside.",
+      "c": { "smoke": "Smoke it out and meet it at the exit", "wait": "Lie low until it crawls out" },
+      "o": {
+        "smoke": { "default": "The smoke does its work. Something angry and coughing tumbles out of the nest." },
+        "wait": {
+          "success": "The creature climbs out, sniffs the air and leaves on business. The nest is yours.",
+          "failure": "You were waiting for it at the front. It came out the back."
+        }
+      }
+    },
+    "tw_nest_2": {
+      "text": "The nest is empty. Among the rubbish glints what the creature dragged here for months.",
+      "c": { "dig": "Sort through the nest" },
+      "o": { "dig": { "default": "Buttons, casings, somebody's watch and something truly valuable. It had taste." } }
+    },
+
+    "pm_valves_1": {
+      "text": "The machine hall stands knee-deep in water. The drain latch is under water, the gate wheel is on the wall, both rusted.",
+      "c": { "valve": "Throw your weight on the gate wheel", "dive": "Dive and open the latch by hand" },
+      "o": {
+        "valve": {
+          "crit_success": "The wheel turns like butter. The water roars away and you did not even get wet.",
+          "success": "Screeching, a quarter turn at a time, but the gate gives.",
+          "failure": "The wheel slips and smacks your wrist. The water drains, the hand turns blue.",
+          "crit_failure": "A rusty spoke snaps off into your palm. With a hand like that there is nothing for you here."
+        },
+        "dive": {
+          "success": "The latch is open, and on the bottom you found someone's sealed box.",
+          "failure": "The water is icy and filthy. The latch is open, but you swallowed your share."
+        }
+      }
+    },
+    "pm_valves_2": {
+      "text": "The water is gone, and something stirs in the drain. It lived here in warmth and quiet, and you took both.",
+      "c": { "fight": "Meet it weapon in hand", "lock": "Slam the drain grate in time" },
+      "o": {
+        "fight": { "default": "It climbs out, wet and offended." },
+        "lock": {
+          "success": "The grate drops a moment before the blow. It claws at the metal, you move on.",
+          "failure": "The grate jams halfway. It is already on your side."
+        }
+      }
+    },
+    "pm_valves_3": {
+      "text": "The control room is dry and intact. The duty lockers are shut on an honest word.",
+      "c": { "open": "Open the lockers", "strip": "Strip the console of anything valuable" },
+      "o": {
+        "open": { "default": "Belongings of a shift that never came back, and a stash for a rainy day. The day came, just not for them." },
+        "strip": { "default": "Relays, switches, a gauge. The console now only decorates the wall." }
+      }
+    },
+    "pm_post_1": {
+      "text": "The Lockmen set up a post at the pump station: sandbags, a chain on the door, two of them bored by a fire barrel.",
+      "c": { "talk": "Walk up openly and bargain for passage", "ambush": "Go around and strike first" },
+      "o": {
+        "talk": {
+          "crit_success": "They are so bored they are glad of anyone. You get waved through with something for the road.",
+          "success": "\"Passage costs.\" You pay, they look away.",
+          "failure": "The senior one does not like your face. You have no other.",
+          "crit_failure": "While you talked to one, the other came round the side."
+        },
+        "ambush": { "default": "You appear from the side they were not watching." }
+      }
+    },
+    "pm_post_2": {
+      "text": "Behind the sandbags is the post's stash: a crate, a jerrycan, a bag. The owners no longer object.",
+      "c": { "all": "Take everything you can carry", "ammo": "Take only the rounds and leave fast" },
+      "o": {
+        "all": { "default": "The pack creaks, the conscience stays quiet." },
+        "ammo": { "default": "Rounds in your pockets, the rest stays. Sometimes travelling light is worth more." }
+      }
+    },
+
+    "dp_hangar_1": {
+      "text": "The hangar gate stopped half a metre off the ground and decided that was enough.",
+      "c": { "squeeze": "Crawl under the gate", "lever": "Pry the gate up with a crowbar" },
+      "o": {
+        "squeeze": {
+          "success": "Breathe out, shove, and you are in. The jacket is a little narrower than it was.",
+          "failure": "You get through, leaving a piece of your back on the rusty edge.",
+          "crit_failure": "The gate chooses this moment to drop. You barely yank your leg free and go no further."
+        },
+        "lever": {
+          "success": "The gate rises another metre with a shriek.",
+          "failure": "The shriek of metal carries across the whole Depot. Someone is coming to look."
+        }
+      }
+    },
+    "dp_hangar_2": {
+      "text": "Inside: a forklift, stacks of crates and a little box with a red lamp on the wall. The lamp is blinking.",
+      "c": { "alarm": "Find the alarm and cut its power", "rush": "Grab what is nearest before they come running" },
+      "o": {
+        "alarm": {
+          "crit_success": "You do not just switch it off, you take the unit with you: those sell.",
+          "success": "Two wires, one knife. The lamp goes dark.",
+          "failure": "Wrong wire. The siren howls across the district, and it is heard."
+        },
+        "rush": {
+          "success": "You fill the bag before the lamp blinks a third time.",
+          "failure": "The crate turns out to be nailed down. You are still tugging at it when someone behind you shouts \"freeze\"."
+        }
+      }
+    },
+    "dp_hangar_3": {
+      "text": "Deep in the hangar stands a container with an unbroken seal. An unbroken seal around here means one thing: nobody lived long enough to break it.",
+      "c": { "container": "Break the seal" },
+      "o": { "container": { "default": "Not a treasure inside, but not a disappointment either." } }
+    },
+    "dp_office_1": {
+      "text": "The depot manager's office: a desk, a portrait on the wall, a safe in the corner. A note on the safe says \"Do not touch\". The handwriting is confident.",
+      "c": { "crack": "Feel out the combination by ear", "pry": "Bend the door with a crowbar" },
+      "o": {
+        "crack": {
+          "crit_success": "The combination is written on the back of the portrait. The manager was a simple man.",
+          "success": "Half an hour later the lock gives up. Chits inside.",
+          "failure": "The lock is smarter than you. The safe remains a safe.",
+          "crit_failure": "Something clicks inside the door and a jet of rusty dust and splinters hits your face."
+        },
+        "pry": {
+          "success": "The door bends with a pitiful groan. The papers and chits are yours.",
+          "failure": "The crowbar slips and hits your knee. The safe is not even scratched."
+        }
+      }
+    },
+    "dp_office_2": {
+      "text": "Footsteps in the corridor. Someone is coming this way and not hiding it: either a fool or the owner.",
+      "c": { "hide": "Hide behind the cabinet", "confront": "Meet them in the doorway" },
+      "o": {
+        "hide": {
+          "success": "A Lockman looks in, yawns and leaves. You carry out everything he was guarding.",
+          "failure": "The cabinet creaks. He is looking straight at you."
+        },
+        "confront": { "default": "He opens the door and sees the barrel before he sees you." }
+      }
+    },
+
+    "sh_mirror_1": {
+      "text": "The water at the Shoal stands like glass: no wave, no ripple, reflecting a sky that is not above it. Somewhere in the middle looms the hull of a barge.",
+      "c": { "bolts": "Toss nuts and watch where the water is real", "wade": "Wade straight across" },
+      "o": {
+        "bolts": {
+          "crit_success": "The nuts draw you a path. One hangs in the air: you will not go there.",
+          "success": "Slowly, nut by nut, you find the ford.",
+          "failure": "You ran out of nuts before you ran out of danger. Something grips your leg like a vice.",
+          "crit_failure": "The water under your foot turns out not to be water. It throws you onto the bank like a wood chip."
+        },
+        "wade": {
+          "success": "Cold, frightening, but only sand underfoot.",
+          "failure": "The mirror cracks under you, and for a moment your body weighs three times as much."
+        }
+      }
+    },
+    "sh_mirror_2": {
+      "text": "Under the barge's bottom, in the water, an echo glows. The water around it is not wet: your hand stays dry.",
+      "c": { "dive": "Dive and take it by hand", "hook": "Fish it up with a hook from the deck" },
+      "o": {
+        "dive": {
+          "crit_success": "You dive into dryness, take it and surface. The strangest swim of your life.",
+          "success": "The pressure hurts your ears, but the echo is in your hand.",
+          "failure": "Something holds you under the hull longer than it should. You come up with the echo and bruises.",
+          "crit_failure": "The warp squeezes your chest. You surface on your last air, with the prize and a cracked rib."
+        },
+        "hook": {
+          "success": "A hook, a rope, patience. The echo is on deck.",
+          "failure": "The echo slips off twice. The third time you pull angry, wet and hungry."
+        }
+      }
+    },
+    "sh_barge_1": {
+      "text": "The barge ran aground on its side. The hold hatch is open, the ladder has rotted, and from below comes a smell of silt and something else.",
+      "c": { "descend": "Climb down into the hold", "listen": "Listen at the hatch first" },
+      "o": {
+        "descend": {
+          "success": "You drop onto a pile of sacks. Soft.",
+          "failure": "The ladder held exactly halfway."
+        },
+        "listen": {
+          "success": "Something breathes below. Three or four of them, asleep. At least you know what you are climbing into.",
+          "failure": "Only water. You will have to go in blind."
+        }
+      }
+    },
+    "sh_barge_2": {
+      "text": "In the hold, between crates, sleeps a brood of blindlings. They cannot see, but they can hear you swallow.",
+      "c": { "fight": "Attack while they sleep", "bang": "Bang on the hull and drive them into the light" },
+      "o": {
+        "fight": { "default": "The nearest one wakes a moment before the shot." },
+        "bang": {
+          "crit_success": "The din in the iron barrel of the hold drives them mad. The brood flees through a breach.",
+          "success": "They scramble away shrieking. The hold is yours.",
+          "failure": "They do not go away, they go towards the sound. The sound is you.",
+          "crit_failure": "The crowbar slips from your hands, and the blindlings are already close."
+        }
+      }
+    },
+    "sh_barge_3": {
+      "text": "The barge's cargo: crates with markings nobody reads any more. Some are intact.",
+      "c": { "cargo": "Open the intact crates" },
+      "o": { "cargo": { "default": "Rounds in grease, tools, preserved stock. Someone was shipping this to someone and never delivered." } }
+    },
+
+    "rl_wagons_1": {
+      "text": "A freight wagon stands on the siding. The seal is whole, and chalked on the side: \"DO NOT OPEN. Seriously\".",
+      "c": { "cut": "Cut the seal and roll the door back", "manifest": "Look for the waybill in the box on the frame" },
+      "o": {
+        "cut": {
+          "success": "The door rolls back with a crash. A chemical smell drifts out.",
+          "failure": "The door jumps its rail and slams into your shoulder."
+        },
+        "manifest": {
+          "crit_success": "The waybill is intact: cargo, toxicity, where the cylinders stand. It is worth something on its own too.",
+          "success": "\"Reagents, hazard class three.\" Now you know what the smell is.",
+          "failure": "The paper has rotted. You are left with the chalk on the side and your own luck."
+        }
+      }
+    },
+    "rl_wagons_2": {
+      "text": "Crates inside, and between them a burst cylinder. The air in the wagon is yellowish and sweet.",
+      "c": { "breath": "Hold your breath and carry the crates out", "vent": "Open the roof hatches and let it air" },
+      "o": {
+        "breath": {
+          "success": "Three trips on one breath. Your lungs burn, the crates are outside.",
+          "failure": "On the second trip you breathe in. The crates are outside, and so is your breakfast.",
+          "crit_failure": "Your vision goes dark while still inside. You fall out empty-handed and crawl away."
+        },
+        "vent": {
+          "success": "Hatches open, the draught does the rest. You can work.",
+          "failure": "A hatch drops on your fingers and the wagon still reeks. But the crates are yours."
+        }
+      }
+    },
+    "rl_wagons_3": {
+      "text": "While you were busy, Lockmen appeared on the platform. Three of them, with a cart. They came for the wagon too.",
+      "c": { "ambush": "Lie behind the wheels and strike first", "bargain": "Step out and offer to split it" },
+      "o": {
+        "ambush": { "default": "The first one does not even get his gloves off." },
+        "bargain": {
+          "crit_success": "You lie about the gas so convincingly that they leave on their own and abandon the cart.",
+          "success": "Agreed: a share in chits for them, peace for you.",
+          "failure": "\"We will do the splitting.\" And they start."
+        }
+      }
+    },
+    "rl_signal_1": {
+      "text": "A two-storey signal box. The door is welded shut, the console shows through the window. The power panel is outside; live or not, nobody knows.",
+      "c": { "power": "Sort out the panel and open the electric lock", "roof": "Get in through the roof hatch" },
+      "o": {
+        "power": {
+          "success": "Click. A transformer hums somewhere inside and the lock lets go.",
+          "failure": "The panel is live. Now you know for sure.",
+          "crit_failure": "A flash, a blow, darkness. You come to in the grass five paces away and do not go back."
+        },
+        "roof": {
+          "success": "The drainpipe holds. The hatch is not locked.",
+          "failure": "The drainpipe does not hold. You get inside, but through the slate."
+        }
+      }
+    },
+    "rl_signal_2": {
+      "text": "The console is intact: a track diagram, bulbs, levers. Some bulbs are lit, which means something is still moving somewhere.",
+      "c": { "route": "Make sense of the diagram", "strip": "Strip the console of anything valuable" },
+      "o": {
+        "route": {
+          "crit_success": "The bulbs show where things move and where they stand. You copy the diagram and take the spare unit.",
+          "success": "Now it is clear where the district is crowded. And a relay unit never hurts.",
+          "failure": "Levers, bulbs, numbers. The signalmen's science died with the signalmen."
+        },
+        "strip": { "default": "You remove everything that unscrews." }
+      }
+    },
+    "rl_signal_3": {
+      "text": "The transformer's hum woke what was sleeping in the tunnel. It follows the sound, slowly and without doubt.",
+      "c": { "fight": "Meet it on the stairs", "barricade": "Block the stairs with a cabinet" },
+      "o": {
+        "fight": { "default": "On the narrow stairs it can only come from the front. That is the only good news." },
+        "barricade": {
+          "success": "The cabinet falls across the stairs. It scratches, snuffles and leaves. The ground floor is yours too.",
+          "failure": "The cabinet is heavier than it looked. You are still pushing when it arrives."
+        }
+      }
+    },
+
+    "gr_hut_1": {
+      "text": "The forester's hut stands whole, smoke rising from the chimney. In the Grove smoke means a person, and a person means a question.",
+      "c": { "knock": "Knock", "peek": "Look in through the window" },
+      "o": {
+        "knock": {
+          "success": "An old man with a shotgun opens, looks, lowers the barrel. \"Come in, but wipe your feet.\"",
+          "failure": "It is not the forester who opens. The forester, it seems, is long gone."
+        },
+        "peek": {
+          "success": "Two Lockmen at the table, weapons on the bench. You know who sits where.",
+          "failure": "A face appears in the window. It was looking out too."
+        }
+      }
+    },
+    "gr_hut_2": {
+      "text": "Under the rug is a trapdoor to the cellar. Foresters are thrifty people.",
+      "c": { "search": "Search the cellar" },
+      "o": {
+        "search": {
+          "success": "Behind the cabbage barrel you find a medkit and somebody's stash.",
+          "failure": "Cabbage, cobwebs and a few useful odds and ends."
+        }
+      }
+    },
+    "gr_hut_3": {
+      "text": "Dusk. Something circles the hut, and it is not people. They are waiting for you to come out.",
+      "c": { "breakout": "Go out and break through", "waitout": "Barricade yourself and sit it out" },
+      "o": {
+        "breakout": { "default": "The door flies open. The nearest one is already leaping." },
+        "waitout": {
+          "success": "By morning they get bored and leave. The night cost you a supper.",
+          "failure": "They try the door, the windows, the roof. You do not sleep, do not eat and barely see the morning."
+        }
+      }
+    },
+    "gr_ravine_1": {
+      "text": "A convoy lies in the ravine: three trucks left the road and stayed. The slope is steep, the clay is wet.",
+      "c": { "rope": "Go down on a rope", "path": "Look for a game trail" },
+      "o": {
+        "rope": {
+          "success": "The rope holds, and so do your hands.",
+          "failure": "You cover the last metres on your back.",
+          "crit_failure": "The rope snaps halfway. You lie at the bottom for a long time, then crawl back."
+        },
+        "path": {
+          "success": "There is a trail. Whoever made it walks here often, but is not here now.",
+          "failure": "The trail ends in a drop as tall as you are. Your legs find out first."
+        }
+      }
+    },
+    "gr_ravine_2": {
+      "text": "In the bed of the second truck sits a crate wrapped in wire. The wire runs somewhere under the side board.",
+      "c": { "crate": "Carefully remove the tripwire and open it" },
+      "o": {
+        "crate": {
+          "success": "The wire led to a home-made surprise. Now it leads nowhere.",
+          "failure": "The surprise goes off by half. Half is enough for you."
+        }
+      }
+    },
+    "gr_ravine_3": {
+      "text": "Something stirs under the overturned cab. Something big. It has dragged prey into the ravine for years and considers the convoy its own.",
+      "c": { "fight": "Fight", "slip": "Leave quietly with what you already have" },
+      "o": {
+        "fight": { "default": "The dragger crawls out from under the cab, and the cab rocks." },
+        "slip": {
+          "success": "A step, another step. It is busy and does not notice you.",
+          "failure": "A branch cracks underfoot. It turns faster than it should."
+        }
+      }
+    },
+
+    "dk_customs_1": {
+      "text": "The Dock's customs house is held by Lockmen: a barrier, a booth, a sentry with a logbook. He keeps the log diligently.",
+      "c": { "courier": "Claim to be a courier from the boss", "roof": "Go around over the warehouse roofs" },
+      "o": {
+        "courier": {
+          "crit_success": "You drop a name you heard on the radio. The sentry straightens up and hands you a ration for the road.",
+          "success": "He looks at the log for a long time, then at you, then waves you on.",
+          "failure": "\"No couriers today.\" He reaches for his weapon.",
+          "crit_failure": "He nods, lets you walk ahead and hits you in the back."
+        },
+        "roof": {
+          "success": "The roofs hold, the sentry reads his log.",
+          "failure": "The slate slides from under your feet. You land in the right yard, but it hurts.",
+          "crit_failure": "You fall through the roof straight onto a rusty rack. You are going no further."
+        }
+      }
+    },
+    "dk_customs_2": {
+      "text": "Confiscated goods were kept in the cashier's room. The safe is old, but large.",
+      "c": { "crack": "Work on the lock" },
+      "o": {
+        "crack": {
+          "crit_success": "The safe opens onto a petty official's treasury: papers, chits, a tag.",
+          "success": "The lock gives. Papers and chits.",
+          "failure": "The safe held. A desk drawer had a few chits, and thanks for that."
+        }
+      }
+    },
+    "dk_customs_3": {
+      "text": "A door slams somewhere, someone shouts. Your absence from the logbook has been noticed.",
+      "c": { "run": "Run through the container maze", "fight": "Fight your way to the exit" },
+      "o": {
+        "run": {
+          "success": "Three turns, a fence, and the chase loses you. On the way you even grabbed someone's kitbag.",
+          "failure": "A dead end. Footsteps behind you."
+        },
+        "fight": { "default": "They blocked the gate. Well then, through the gate." }
+      }
+    },
+    "dk_crane_1": {
+      "text": "The harbour crane stands over the Dock like a gallows. They say a marksman sat in the cabin. He has not fired in a long time.",
+      "c": { "climb": "Climb the ladder, all forty metres", "lift": "Start the cargo hoist" },
+      "o": {
+        "climb": {
+          "success": "Forty metres, wind, rust. You are up.",
+          "failure": "Halfway up your arms cramp and you slam into the truss.",
+          "crit_failure": "A rung comes away in your hand. It is a long fall. You do not fall all the way, but far enough."
+        },
+        "lift": {
+          "success": "The counterweight is sound, the cable too. You are hauled up like a sack.",
+          "failure": "The cable snags, the cage jerks and throws you against the bars."
+        }
+      }
+    },
+    "dk_crane_2": {
+      "text": "The marksman is still at his post, or what is left of him. His stash is still here too.",
+      "c": { "cache": "Search the marksman's nest" },
+      "o": { "cache": { "default": "Rounds in an oiled rag and everything he collected. He no longer needs it." } }
+    },
+    "dk_crane_3": {
+      "text": "Nightmoths hang under the crane's jib, folded up like dirty laundry. The way down runs right beneath them.",
+      "c": { "quiet": "Climb down quietly", "flare": "Blind them with a flare and strike first" },
+      "o": {
+        "quiet": {
+          "success": "You do not breathe for all forty metres. They do not wake.",
+          "failure": "Somewhere around the twentieth metre one opens its eyes."
+        },
+        "flare": { "default": "Red light, shrieking, and the first one drops at your feet still blind." }
+      }
+    },
+
+    "dn_burrows_1": {
+      "text": "The burrows run under the hill. The earth at the entrance is trampled to a shine. They come here often, and not alone.",
+      "c": { "crawl": "Crawl inside", "smoke": "Send smoke in and wait at the entrance" },
+      "o": {
+        "crawl": {
+          "success": "Narrow, dark, stinking. You crawl past a sleeping sentry.",
+          "failure": "The sentry was not asleep.",
+          "crit_failure": "It was waiting for you in a side passage."
+        },
+        "smoke": {
+          "success": "The sentry crawls out coughing, right onto the barrel.",
+          "failure": "The smoke drifts the wrong way. The sentry comes out of another hole."
+        }
+      }
+    },
+    "dn_burrows_2": {
+      "text": "The brood chamber. Warm, damp, the walls are moving. A nester sits in the middle counting its own.",
+      "c": { "torch": "Set the brood alight and fight", "steal": "Creep along the wall" },
+      "o": {
+        "torch": { "default": "The fire catches fast. The nester is faster." },
+        "steal": {
+          "success": "You move like a shadow. It keeps counting.",
+          "failure": "You step on something soft. It squeals. The nester stops counting."
+        }
+      }
+    },
+    "dn_burrows_3": {
+      "text": "The deepest burrow. Everything that could not be eaten is piled here: the belongings of those who could.",
+      "c": { "hoard": "Dig through the pile" },
+      "o": { "hoard": { "default": "Packs, belts, wallets. You try not to think about the owners and fill your pockets." } }
+    },
+    "dn_cellar_1": {
+      "text": "All that is left of the farmstead is a foundation and a cellar hatch. The hatch is bolted from inside. Someone held out here to the end.",
+      "c": { "break": "Break the hatch in", "pick": "Lift the bolt with a knife" },
+      "o": {
+        "break": {
+          "success": "Boards crack, the bolt flies off.",
+          "failure": "At the noise a head rises from the weeds."
+        },
+        "pick": {
+          "success": "The bolt slides back almost without a sound.",
+          "failure": "The knife slips and you lay your own hand open."
+        }
+      }
+    },
+    "dn_cellar_2": {
+      "text": "In the cellar: bunks, empty jars and a notebook. The last entry is smeared. A wire runs from the bunks to the door.",
+      "c": { "journal": "Read the notebook carefully", "skip": "Touch nothing and move on" },
+      "o": {
+        "journal": {
+          "success": "The owner described both the lair and his own trap. You step over the wire and take the notebook.",
+          "failure": "You got absorbed in reading and caught the wire with your foot."
+        },
+        "skip": { "default": "Let the dead keep theirs. You move on." }
+      }
+    },
+    "dn_cellar_3": {
+      "text": "The cellar joins a burrow. Out of the dark comes the one all this is here for: old, large and very calm.",
+      "c": { "fight": "Fight", "beam": "Bring the rotten beam down on her" },
+      "o": {
+        "fight": { "default": "She is in no hurry. She has nowhere to be." },
+        "beam": {
+          "crit_success": "The beam, and half the ceiling after it. Only a paw sticks out of the rubble, and it does not move.",
+          "success": "The beam strikes her spine. She is alive, but stunned.",
+          "failure": "The beam falls beside her. She looks at the beam, then at you.",
+          "crit_failure": "The beam falls on you. She comes over to have a look."
+        }
+      }
+    },
+
+    "mn_shaft_1": {
+      "text": "The headframe stands, the cage hangs over the shaft. The cable may or may not hold: you cannot tell by looking.",
+      "c": { "ride": "Inspect the cable and ride the cage down", "ladder": "Climb the ladderway, ladder after ladder" },
+      "o": {
+        "ride": {
+          "success": "You find a sound strand and lower the cage on the brake.",
+          "failure": "The cage breaks loose over the last metres.",
+          "crit_failure": "The cable snaps at once. The safety catch saves you, but not your ribs. You no longer want to go down."
+        },
+        "ladder": {
+          "success": "Two hundred rungs. You counted.",
+          "failure": "Two hundred rungs, twenty of them missing. Your hands shake and your stomach asks for food."
+        }
+      }
+    },
+    "mn_shaft_2": {
+      "text": "The drift is singing. Quietly, on one note, and the note makes your teeth ache. Dust hangs in the air in bands: where the bands are, you cannot walk.",
+      "c": { "rhythm": "Plug your ears and walk to the rhythm", "dust": "Throw dust and watch where it hangs" },
+      "o": {
+        "rhythm": {
+          "crit_success": "You catch the rhythm as if you had written it. The drift falls silent out of respect.",
+          "success": "A step on the pause, a step on the pause. Your teeth ache, but you are through.",
+          "failure": "The note changes mid-step. Something squeezes you and lets go.",
+          "crit_failure": "The singing fills your head. You come to by the shaft with blood from your ears and go no further."
+        },
+        "dust": {
+          "success": "The dust draws a corridor. Narrow, crooked, but a corridor.",
+          "failure": "The handful of dust was too small. Your shoulder enters a band as well."
+        }
+      }
+    },
+    "mn_shaft_3": {
+      "text": "At the face, right in the rock, sits an echo. The stone around it is warm and soft as clay.",
+      "c": { "chisel": "Cut it out with a pick", "reach": "Push your hand into the rock" },
+      "o": {
+        "chisel": {
+          "success": "The stone crumbles like cheese. The echo drops into your palm.",
+          "failure": "The pick bounces into your knee. You get the echo anyway."
+        },
+        "reach": {
+          "success": "Your arm goes into the stone up to the elbow and comes out with the echo.",
+          "failure": "The stone hardens before you are done. You pull your hand out with the skin, though not all of it."
+        }
+      }
+    },
+    "mn_lamproom_1": {
+      "text": "There is light in the lamp room. Lockmen have staked a claim on the mine and sit on crates of their own pay.",
+      "c": { "talk": "Walk in and talk about a share", "dark": "Smash the lamp and attack in the dark" },
+      "o": {
+        "talk": {
+          "crit_success": "You talk as if a dozen men stood behind you. They believe it.",
+          "success": "A share for them, passage for you. Everyone is unhappy, so it is fair.",
+          "failure": "\"A share? We will take all of it.\"",
+          "crit_failure": "While you haggled, they got around you."
+        },
+        "dark": { "default": "Glass, darkness, a shout. You know where they were sitting. They do not know where you are." }
+      }
+    },
+    "mn_lamproom_2": {
+      "text": "The noise brings back their warden. He is bigger than the door and does not ask what happened.",
+      "c": { "fight": "Fight", "lockers": "Hide in a work-clothes locker" },
+      "o": {
+        "fight": { "default": "He comes in sideways, because otherwise he does not fit." },
+        "lockers": {
+          "success": "He looks at the bodies, swears and runs for help. You have a few minutes.",
+          "failure": "The locker is too small. He opens it with one finger."
+        }
+      }
+    },
+    "mn_lamproom_3": {
+      "text": "The pay chest. The lock on it is mostly for form.",
+      "c": { "payroll": "Take the pay" },
+      "o": { "payroll": { "default": "Chits in bundles. Someone will not be paid this month." } }
+    },
+    "mn_washery_1": {
+      "text": "Grey water stands in the washery. Heavy as mercury, and it pulls everything metal towards itself. A frame of pipes runs across the hall.",
+      "c": { "wade": "Wade through", "pipes": "Walk along the pipes" },
+      "o": {
+        "wade": {
+          "success": "The water holds on to your boots, then lets go.",
+          "failure": "It pulls at your buckles, your knife, your teeth. You tear yourself free.",
+          "crit_failure": "It drags you down together with your weapon. You get back to the bank with no strength and no wish to go on."
+        },
+        "pipes": {
+          "success": "The pipes are slippery. You are not.",
+          "failure": "Your foot slides and you hit a flange chest-first."
+        }
+      }
+    },
+    "mn_washery_2": {
+      "text": "The echo lies in the settling tank. Next to it, curled up, sleeps a nester: it is warm here.",
+      "c": { "lure": "Lure it away with noise in the far corner", "kill": "Kill it while it sleeps" },
+      "o": {
+        "lure": {
+          "success": "A nut rings in the dark and the nester goes to look. The echo is yours.",
+          "failure": "It does not go for the nut. It goes for whoever threw it."
+        },
+        "kill": { "default": "The first shot only wakes it." }
+      }
+    }
+  }
+}

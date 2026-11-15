@@ -1,0 +1,250 @@
+{
+  "ev": {
+    "spot_stash_locker": {
+      "text": "It is quiet here. In the corner stands a locker that someone propped shut with a board and never came back for.",
+      "c": { "take": "Move the board and take what is there" },
+      "o": { "take": { "default": "Nothing heroic: someone else's supply is now yours." } }
+    },
+    "spot_stash_cache": {
+      "text": "Under the torn-up floor you can see an iron box. Rust has seized the lid.",
+      "c": { "pry": "Force the lid off", "careful": "Shake out what falls through the gap" },
+      "o": {
+        "pry": {
+          "crit_success": "The lid flies off, hinges and all. There is more inside than you hoped.",
+          "success": "The lid gives. The contents are yours.",
+          "failure": "The lid bent by a finger's width. You fished a trifle out through the gap.",
+          "crit_failure": "The rusty edge lays your palm open. The box wins."
+        },
+        "careful": { "default": "A few odds and ends through the gap. Better than nothing." }
+      }
+    },
+    "spot_trap_wire": {
+      "text": "A wire glints at ankle height. Whoever strung it was guarding something. Or waiting for someone.",
+      "c": { "disarm": "Disarm the tripwire", "backoff": "Leave it and step back" },
+      "o": {
+        "disarm": {
+          "crit_success": "You lift the charge out whole. Behind the wire is a stash, and it is whole too.",
+          "success": "The wire is cut, your hands are still attached. Behind it, somebody's stash.",
+          "failure": "Click. You are thrown against the wall.",
+          "crit_failure": "There were two tripwires. You learn about the second one in mid-air."
+        },
+        "backoff": { "default": "Let other people's secrets stay theirs." }
+      }
+    },
+    "spot_trap_pocket": {
+      "text": "The air in the niche shimmers like above a fire, yet it breathes cold. Something lies inside.",
+      "c": { "reach": "Reach in and take it", "backoff": "Leave it and step back" },
+      "o": {
+        "reach": {
+          "crit_success": "You guess the moment the shimmer settles. The hand is whole, the haul is good.",
+          "success": "The cold bites your fingers, then lets go. Got it.",
+          "failure": "It feels like your arm went through a mincer. You still pulled something out.",
+          "crit_failure": "The pocket of the warp clamps on your forearm. You tear free with nothing but a blue arm."
+        },
+        "backoff": { "default": "Let it lie. For someone braver, or dumber." }
+      }
+    },
+    "spot_lurker_nest": {
+      "text": "Something lives here: gnawed bones, a bed of rags, a fresh track. The owner is somewhere near.",
+      "c": { "fight": "Wait for it weapon in hand", "sneak": "Search the lair fast while it is away", "backoff": "Leave before it is too late" },
+      "o": {
+        "fight": { "default": "It comes back and is very surprised to have guests." },
+        "sneak": {
+          "crit_success": "You clean the place out and leave. It will never know who it was.",
+          "success": "Quietly taken, quietly gone.",
+          "failure": "It comes back before you are finished.",
+          "crit_failure": "It never left. It was lying under the rags."
+        },
+        "backoff": { "default": "You back towards the exit. Sensible." }
+      }
+    },
+    "spot_lurker_squatter": {
+      "text": "A lone Lockman sits by a fire. Strayed from his own, or ran. Rifle on his knees, eyes red.",
+      "c": { "talk": "Speak calmly", "strike": "Strike first", "backoff": "Back away quietly" },
+      "o": {
+        "talk": {
+          "crit_success": "He is tired of fighting. He gives you half his haul for not having seen him.",
+          "success": "He grumbles, shares a trifle and walks off.",
+          "failure": "He decides he does not need witnesses.",
+          "crit_failure": "He smiles, nods, then fires from under his coat."
+        },
+        "strike": { "default": "He is still reaching for the rifle when you are already on him." },
+        "backoff": { "default": "He did not notice you. Or pretended not to." }
+      }
+    },
+    "spot_empty_dust": {
+      "text": "Dust, rubbish, broken glass. Others were here before you, more than once.",
+      "c": { "ok": "Well, it happens" },
+      "o": { "ok": { "default": "Empty. At least nothing bites." } }
+    },
+    "spot_empty_note": {
+      "text": "Empty, apart from writing on the wall. Someone kept count of the days, and then stopped.",
+      "c": { "read": "Read what else is scratched there" },
+      "o": { "read": { "default": "\"Home is where they wait for you. Nobody waits for me anywhere, so I am staying here.\" Useful to know how not to do it." } }
+    },
+
+    "road_mut_ambush": {
+      "text": "The road runs through thickets. The birds are silent. Something waits ahead, barely breathing.",
+      "c": { "watch": "Stop and study the thickets", "dash": "Sprint ahead and slip through", "retreat": "Turn around and go back" },
+      "o": {
+        "watch": {
+          "crit_success": "You spot all three and go around through the gully. They are still sitting in the thicket.",
+          "success": "You notice it before it notices you. The first move is yours.",
+          "failure": "You are staring at the wrong bush.",
+          "crit_failure": "While you studied the thicket ahead, it came round behind."
+        },
+        "dash": {
+          "crit_success": "You fly through the ambush so fast they do not even get up.",
+          "success": "Jaws snap behind you, but only snap.",
+          "failure": "Claws rake your back, but you tear free.",
+          "crit_failure": "You trip over a root right in the middle of the ambush."
+        },
+        "retreat": { "default": "You back away without taking your eyes off the thicket. Not this road today." }
+      }
+    },
+    "road_mut_carcass": {
+      "text": "A carcass lies in the road with a pack busy over it. They eat with concentration.",
+      "c": { "sneak": "Go around by the verge while they eat", "scare": "Scatter them with shots in the air", "retreat": "Turn around and go back" },
+      "o": {
+        "sneak": {
+          "crit_success": "You pass so close you even snatch a piece of the prize from the edge.",
+          "success": "They do not lift their heads.",
+          "failure": "One raises its muzzle and looks straight at you.",
+          "crit_failure": "A bone cracks underfoot. Lunch is over, the hunt begins."
+        },
+        "scare": { "default": "Two shots and the pack scatters into the bushes. The road is clear, the rounds are fewer." },
+        "retreat": { "default": "Let them finish. You will find another road." }
+      }
+    },
+    "road_mut_stalked": {
+      "text": "You are being followed. For a long time, quietly, keeping its distance. Something patient is waiting for you to tire.",
+      "c": { "ambush": "Hide past the bend and meet it", "hurry": "Pick up the pace and shake it off", "retreat": "Turn around and go back" },
+      "o": {
+        "ambush": {
+          "crit_success": "It comes round the bend straight onto the barrel. You have never seen it so surprised.",
+          "success": "It walks past your hiding place. Now you are the hunter.",
+          "failure": "It stops before the bend and sniffs the air. So much for the surprise.",
+          "crit_failure": "Past the bend, a second one is already waiting for you."
+        },
+        "hurry": {
+          "crit_success": "You hold the pace for an hour and it falls behind. Your legs ache, but you are alone.",
+          "success": "A step, a faster step. It loses the trail.",
+          "failure": "You shook it off, but the march took its toll. You are hungry.",
+          "crit_failure": "You run out of breath before it does. That is what it was waiting for."
+        },
+        "retreat": { "default": "You turn and walk straight at it. It backs into the bushes: this was not the deal." }
+      }
+    },
+
+    "road_merc_toll": {
+      "text": "A log blocks the road. Lockmen sit on it. \"Our road. Passage costs.\"",
+      "c": { "pay": "Pay the toll", "haggle": "Haggle", "fight": "Fight", "retreat": "Turn around and go back" },
+      "o": {
+        "pay": { "default": "Chits change hands. The log is moved aside with exaggerated courtesy." },
+        "haggle": {
+          "crit_success": "You convince them there is nothing to take from you and a lot of trouble. You pass for free.",
+          "success": "You settle on half. Both sides pretend to be pleased.",
+          "failure": "\"Same price, and for the chatter we might raise it.\" You pay in full.",
+          "crit_failure": "The joke about their keys was one too many."
+        },
+        "fight": { "default": "It is not your purse you reach for." },
+        "retreat": { "default": "\"Smart,\" they say to your back." }
+      }
+    },
+    "road_merc_ambush": {
+      "text": "A convenient spot for an ambush lies ahead: narrow, banks on both sides. Too convenient.",
+      "c": { "watch": "Study the bank", "drop": "Throw your purse on the road and go around", "retreat": "Quietly fall back" },
+      "o": {
+        "watch": {
+          "crit_success": "You see their hide and go around across the field. They will wait until evening.",
+          "success": "A scope glints. You know where he is, and he does not yet know that you know.",
+          "failure": "Nothing to see. Then they rise from the bank.",
+          "crit_failure": "The first shot lands before you manage to see anything."
+        },
+        "drop": { "default": "While they split it, you are already past the bank. Costly, but in one piece." },
+        "retreat": {
+          "success": "You leave as quietly as you came.",
+          "failure": "They fire after you. One round finds you."
+        }
+      }
+    },
+    "road_merc_parley": {
+      "text": "A Lockmen patrol comes the other way. Weapons stay down. The senior shows his palm: let us talk.",
+      "c": { "talk": "Trade news", "bribe": "Pay for information", "refuse": "Walk past in silence" },
+      "o": {
+        "talk": {
+          "crit_success": "The senior is a talker. You learn who stands where and get something for the road.",
+          "success": "News for news. The map is a little more honest now.",
+          "failure": "You talked about the weather. You parted.",
+          "crit_failure": "\"Talk costs too.\" And you pay."
+        },
+        "bribe": { "default": "Chits loosen tongues better than vodka." },
+        "refuse": {
+          "success": "You walk past. They watch you go and say nothing.",
+          "failure": "\"Proud, are we.\" Bolts click."
+        }
+      }
+    },
+
+    "road_ally_help": {
+      "text": "By the road is a Neighbors' camp: a cauldron, a cart, a woman with a medic's bag. \"Hey, returner, you are limping. Sit.\"",
+      "c": { "accept": "Sit down and let her patch you up", "decline": "Thank her and move on" },
+      "o": {
+        "accept": { "default": "They patch you up quickly and without a word. Then hand you a mug of something hot." },
+        "decline": { "default": "\"Suit yourself.\" Somehow you feel warmer anyway." }
+      }
+    },
+    "road_ally_trade": {
+      "text": "A Neighbors' caravan has stopped to water the horses. The driver nods at the sacks: \"Got spare. Cheap.\"",
+      "c": { "buy_food": "Buy food", "buy_ammo": "Buy rounds", "pass": "Wish them a good road and go" },
+      "o": {
+        "buy_food": { "default": "The bread is still warm. You had forgotten that happens." },
+        "buy_ammo": { "default": "The rounds are a mixed lot, but honestly dry." },
+        "pass": { "default": "\"Good road to you too.\" The caravan moves off." }
+      }
+    },
+    "road_ally_tip": {
+      "text": "A Neighbors' scout sits at the crossroads mending a boot. \"Going on? Then listen.\"",
+      "c": { "listen": "Hear him out", "share": "Tell him in return what you have seen" },
+      "o": {
+        "listen": { "default": "He draws on the ground with a stick: a lair here, a post here, do not go there." },
+        "share": {
+          "crit_success": "Your news is worth more to him than his own. He pays in both word and deed.",
+          "success": "A fair trade: yours for his. Both maps got better.",
+          "failure": "You muddle the names. He nods politely and tells you less than he could."
+        }
+      }
+    },
+    "road_ally_gift": {
+      "text": "A boy from the Neighbors catches up with you. \"The elder said to pass this on if I met anyone going that way.\"",
+      "c": { "take": "Take it and thank him", "refuse": "Refuse: they need it more" },
+      "o": {
+        "take": { "default": "The bundle is small, but packed with sense." },
+        "refuse": { "default": "The boy shrugs. The elder will hear that such strange people still exist." }
+      }
+    },
+
+    "ally_meet_patrol": {
+      "text": "Neighbors are already at the site: a patrol of four, weapons ready. Seeing you, they lower the barrels.",
+      "c": { "chat": "Ask what is going on around here", "medic": "Ask to be patched up", "nod": "Nod and mind your own business" },
+      "o": {
+        "chat": {
+          "crit_success": "You get talking. They tell you everything they know and share supplies as well.",
+          "success": "A few words, a few supplies for the road.",
+          "failure": "They are polite, but not talkative."
+        },
+        "medic": { "default": "Their medic does the job without asking questions." },
+        "nod": { "default": "A nod in return. Everyone has their own business." }
+      }
+    },
+    "ally_meet_barter": {
+      "text": "The Neighbors have laid their goods out on a groundsheet. \"Take while it lasts. Prices for our own.\"",
+      "c": { "buy_food": "Buy food", "buy_kit": "Buy a camp kit", "nod": "Thank them and decline" },
+      "o": {
+        "buy_food": { "default": "Rusks, salt pork, onions. Food that remembers a garden." },
+        "buy_kit": { "default": "Dry firewood, tarpaulin, a flint. The night will be warmer." },
+        "nod": { "default": "\"Suit yourself.\" The goods are packed away with no hard feelings." }
+      }
+    }
+  }
+}

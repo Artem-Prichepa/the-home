@@ -1,34 +1,44 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LANGS, setLang } from './i18n';
+import { Shell } from './components/Shell';
+import { GameProvider, useGame } from './game';
+import { AuthScreen, DeathScreen, LevelUpModal, NewRunScreen } from './screens/Screens';
+import { BoardTab } from './tabs/BoardTab';
+import { BagTab, HeroTab } from './tabs/HeroBagTabs';
+import { JournalTab } from './tabs/JournalTab';
+import { MapTab } from './tabs/MapTab';
+import { PlaceTab } from './tabs/PlaceTab';
 
-/** Stage 1 placeholder: proves the client talks to the server and switches languages. */
-export default function App() {
-  const { t, i18n } = useTranslation();
-  const [online, setOnline] = useState<boolean | null>(null);
+function Screen() {
+  const { t } = useTranslation();
+  const { login, run, loading, tab } = useGame();
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((r) => r.json())
-      .then((d: { ok: boolean }) => setOnline(d.ok))
-      .catch(() => setOnline(false));
-  }, []);
+    document.title = t('app.title');
+  }, [t]);
+
+  if (!login) return <AuthScreen />;
+  if (loading) return <div className="device device-center dim">{t('common.loading')}</div>;
+  if (!run) return <NewRunScreen />;
+  if (run.status === 'dead') return <DeathScreen />;
 
   return (
-    <main style={{ fontFamily: 'monospace', padding: 24, background: '#14170f', color: '#b9c08a', minHeight: '100vh' }}>
-      <h1>{t('app.title')}</h1>
-      <p>{t('app.tagline')}</p>
-      <p>
-        {t('stub.server')}: {online === null ? '...' : online ? t('stub.online') : t('stub.offline')}
-      </p>
-      <p>
-        {t('stub.lang')}:{' '}
-        {LANGS.map((l) => (
-          <button key={l} disabled={i18n.language === l} onClick={() => setLang(l)}>
-            {l.toUpperCase()}
-          </button>
-        ))}
-      </p>
-    </main>
+    <Shell>
+      {tab === 'journal' && <JournalTab />}
+      {tab === 'map' && <MapTab />}
+      {tab === 'place' && <PlaceTab />}
+      {tab === 'hero' && <HeroTab />}
+      {tab === 'bag' && <BagTab />}
+      {tab === 'board' && <BoardTab />}
+      <LevelUpModal />
+    </Shell>
+  );
+}
+
+export default function App() {
+  return (
+    <GameProvider>
+      <Screen />
+    </GameProvider>
   );
 }

@@ -1,0 +1,139 @@
+{
+  "kind": {
+    "mutants": "the changed",
+    "mercs": "Lockmen",
+    "allies": "Neighbors"
+  },
+  "kindOne": {
+    "mutants": "The changed",
+    "mercs": "Lockmen",
+    "allies": "Neighbors"
+  },
+  "campName": {
+    "mutants": "Lair of the changed",
+    "mercs": "Lockmen camp",
+    "allies": "Neighbors' yard"
+  },
+  "loc": {
+    "north": {
+      "name": "Threshold",
+      "desc": "The first settled yard on the edge of the Left-Behind. People leave from here and, with luck, come back.",
+      "spots": { "doctor": "The Doctor", "trader": "The Shopkeeper", "rest": "Bunks", "exit": "Out to the map" }
+    },
+    "east": {
+      "name": "Hearth",
+      "desc": "The eastern yard by the old boiler house. Warmer here, better goods, meaner prices.",
+      "spots": { "doctor": "The Medic", "trader": "The Buyer", "rest": "Bench by the stove", "exit": "Out to the map" }
+    },
+    "greenhouse": {
+      "name": "The Greenhouse",
+      "desc": "Hothouses without glass. In places it is still summer here, and nobody is glad of it.",
+      "spots": { "beds": "Beds", "boiler": "Boiler room", "shed": "Shed", "glasshall": "Glass hall" }
+    },
+    "tower": {
+      "name": "The Tower",
+      "desc": "A relay mast on a hill. You can see half the Left-Behind from it, if the stairs hold.",
+      "spots": { "base": "Foot of the tower", "stairs": "Stairs", "cabin": "Cabin", "generator": "Generator shed" }
+    },
+    "pump": {
+      "name": "The Pump Station",
+      "desc": "It used to push water to the city. Now the water stands wherever it likes.",
+      "spots": { "hall": "Machine hall", "control": "Control room", "pipes": "Pipe gallery", "reservoir": "Reservoir", "booth": "Guard booth" }
+    },
+    "depot": {
+      "name": "The Depot",
+      "desc": "Hangars, an office and rows of crates. Everything valuable was carried off long ago. Almost everything.",
+      "spots": { "hangar": "Hangar", "office": "Office", "crates": "Crates", "tanks": "Tanks", "watchtower": "Watchtower" }
+    },
+    "shoal": {
+      "name": "The Shoal",
+      "desc": "The river ran shallow here and turned strange. The water reflects the wrong sky.",
+      "spots": { "barge": "Barge", "sandbar": "Sandbar", "pier": "Pier", "boathouse": "Boathouse" }
+    },
+    "rail": {
+      "name": "The Rails",
+      "desc": "A marshalling yard. The wagons stand where the silence found them.",
+      "spots": { "wagons": "Wagons", "signalbox": "Signal box", "platform": "Platform", "tunnel": "Tunnel", "workshop": "Workshop" }
+    },
+    "grove": {
+      "name": "The Grove",
+      "desc": "A windbreak that grew into a real forest. It has trails, and people did not make them.",
+      "spots": { "clearing": "Clearing", "hut": "Forester's hut", "ravine": "Ravine", "truck": "Truck", "well": "Well" }
+    },
+    "dock": {
+      "name": "The Dock",
+      "desc": "A river port: a crane, containers, a customs house. The Lockmen are fond of this place.",
+      "spots": { "crane": "Crane", "containers": "Containers", "customs": "Customs house", "slip": "Slipway", "tug": "Tugboat" }
+    },
+    "den": {
+      "name": "The Den",
+      "desc": "A farmstead under a hill riddled with burrows. Nobody goes here; things come from here.",
+      "spots": { "burrows": "Burrows", "bonepit": "Bone pit", "cellar": "Cellar", "orchard": "Orchard", "barn": "Barn" }
+    },
+    "mine": {
+      "name": "The Mine",
+      "desc": "A headframe over a black hole. Below, the stone sings and the dearest echoes lie.",
+      "spots": { "headframe": "Headframe", "lamproom": "Lamp room", "shaft": "Shaft", "dump": "Spoil heap", "drift": "Drift", "washery": "Washery" }
+    }
+  },
+  "locType": {
+    "hub": "settled yard",
+    "anomaly": "warp",
+    "ruins": "ruins",
+    "depot": "storehouses",
+    "wild": "wilderness",
+    "lair": "lair"
+  },
+  "items": {
+    "pistol_worn": { "name": "Worn pistol \"Watchman\"", "desc": "Service issue, old, reliable as a stool." },
+    "revolver": { "name": "Revolver \"Argument\"", "desc": "Six persuasive points in the cylinder." },
+    "zip_gun": { "name": "Zip gun \"Pipe\"", "desc": "A water pipe that found its calling. Hits hard, aims as it pleases." },
+    "shotgun": { "name": "Shotgun \"Neighbor\"", "desc": "The best way to explain that the yard is taken." },
+    "rifle_auto": { "name": "Carbine \"Burst\"", "desc": "Automatic. Says a lot, and quickly." },
+    "rifle_long": { "name": "Rifle \"Faraway\"", "desc": "Long barrel, clean optics. A conversation at a distance." },
+    "knife": { "name": "Knife", "desc": "Cuts bread, ropes and arguments." },
+    "hatchet": { "name": "Axe \"Joiner\"", "desc": "Homes were built with it. Now homes are held with it." },
+    "jacket": { "name": "Canvas jacket", "desc": "Good against rain. Against the rest, depends on luck." },
+    "vest": { "name": "Armored vest", "desc": "Heavy, sweaty, and one day you will thank it." },
+    "coverall": { "name": "Rubberized coverall", "desc": "Keeps out dirt and, a little, the warps." },
+    "plated": { "name": "Plated vest", "desc": "Steel on the chest. Harder to move, harder to die." },
+    "hazard_suit": { "name": "Hazard suit \"Cocoon\"", "desc": "Full protection. In it you look like a very slow fortress." },
+    "echo_ember": { "name": "Echo \"Ember\"", "desc": "Warms from within. The body toughens, but you are always hungry." },
+    "echo_glass": { "name": "Echo \"Lens\"", "desc": "You see more through it. People get uneasy under such a gaze." },
+    "echo_moth": { "name": "Echo \"Moth\"", "desc": "Makes movement light, and bones thin." },
+    "echo_coin": { "name": "Echo \"Chipped Coin\"", "desc": "People take you at your word. You yourself notice less." },
+    "echo_knot": { "name": "Echo \"Little Knot\"", "desc": "Blows get tangled near it. So, sadly, do thoughts." },
+    "echo_root": { "name": "Echo \"Rootlet\"", "desc": "Wounds close on their own. Appetite grows like a weed." },
+    "echo_hush": { "name": "Echo \"Hush\"", "desc": "Warps barely touch you and your hand steadies. Strength drains off somewhere." },
+    "echo_hearth": { "name": "Echo \"Hearth Coal\"", "desc": "The warmth of a home that does not exist yet. Gives strength and takes everything edible." },
+    "bandage": { "name": "Bandage", "desc": "Clean. For now." },
+    "medkit": { "name": "Medkit", "desc": "Everything you need to stitch yourself up and regret it later." },
+    "water": { "name": "Flask of water", "desc": "Boiled. Takes the edge off hunger." },
+    "ration": { "name": "Ration", "desc": "Rusks, salt pork, salt. A home in miniature." },
+    "canned": { "name": "Canned food", "desc": "The date on the tin stopped meaning anything long ago." },
+    "ammo_light": { "name": "Pistol rounds", "desc": "For the Watchman and the Argument." },
+    "ammo_shell": { "name": "Shotgun shells", "desc": "For the Neighbor and the Pipe." },
+    "ammo_rifle": { "name": "Rifle rounds", "desc": "For the Burst and the Faraway." },
+    "camp_kit": { "name": "Camp kit", "desc": "Dry firewood, tarpaulin, a flint. Good for one night." },
+    "scrap": { "name": "Copper scrap", "desc": "Wire, terminals, offcuts. Threshold buys it by weight." },
+    "tools": { "name": "Tools", "desc": "Spanners, screwdrivers, pliers. Eternal values." },
+    "lantern": { "name": "Lantern", "desc": "Kerosene. Shines honestly, stinks honestly." },
+    "key_tag": { "name": "Lockman's tag", "desc": "Numbered. Neighbors pay for these; Lockmen kill for them." },
+    "docs": { "name": "Documents", "desc": "Waybills, diagrams, lists. Someone still believes in paper." },
+    "detector": { "name": "Probe meter", "desc": "Squeals near warps. Sometimes in time." },
+    "relay": { "name": "Relay unit", "desc": "The heart of any old automation." },
+    "gland": { "name": "Gland of the changed", "desc": "The doctor at Threshold brews something useful from these. Better not to ask." },
+    "hide": { "name": "Hide of the changed", "desc": "Coarse and tough. At Hearth they sew knee pads from it." }
+  },
+  "enemies": {
+    "gnasher": "Gnasher",
+    "blindling": "Blindling",
+    "dragger": "Dragger",
+    "nester": "Nester",
+    "nightmoth": "Nightmoth",
+    "lock_scout": "Lockman scout",
+    "lock_gunner": "Lockman gunner",
+    "lock_breaker": "Breaker",
+    "lock_warden": "Warden"
+  }
+}

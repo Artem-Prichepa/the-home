@@ -1,16 +1,40 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import uk from './locales/uk.json';
-import en from './locales/en.json';
+import ukUi from './locales/uk/ui.json';
+import ukWorld from './locales/uk/world.json';
+import ukScenarios from './locales/uk/scenarios.json';
+import ukEncounters from './locales/uk/encounters.json';
+import enUi from './locales/en/ui.json';
+import enWorld from './locales/en/world.json';
+import enScenarios from './locales/en/scenarios.json';
+import enEncounters from './locales/en/encounters.json';
 
 export const LANGS = ['uk', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
 
+type Dict = { [key: string]: string | Dict };
+
+/** Locale files are split by topic; here they are merged into one dictionary per language. */
+function merge(...parts: Dict[]): Dict {
+  const out: Dict = {};
+  for (const part of parts) {
+    for (const [key, value] of Object.entries(part)) {
+      const cur = out[key];
+      out[key] = typeof value === 'object' && typeof cur === 'object' ? merge(cur, value) : value;
+    }
+  }
+  return out;
+}
+
 const saved = localStorage.getItem('lang');
 const initial: Lang = saved === 'en' || saved === 'uk' ? saved : 'uk';
+document.documentElement.lang = initial;
 
 void i18n.use(initReactI18next).init({
-  resources: { uk: { translation: uk }, en: { translation: en } },
+  resources: {
+    uk: { translation: merge(ukUi, ukWorld, ukScenarios, ukEncounters) },
+    en: { translation: merge(enUi, enWorld, enScenarios, enEncounters) },
+  },
   lng: initial,
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
