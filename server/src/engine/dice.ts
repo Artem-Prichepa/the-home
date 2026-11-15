@@ -1,0 +1,68 @@
+import type { Rng } from './rng';
+import type { Degree, RollPart, RollRecord, Stat } from './types';
+
+export interface DiceExpr {
+  count: number;
+  sides: number;
+  bonus: number;
+}
+
+export function parseDice(expr: string): DiceExpr {
+  const m = /^(\d+)d(\d+)([+-]\d+)?$/.exec(expr.trim());
+  if (!m) throw new Error(`Bad dice expression: ${expr}`);
+  return { count: Number(m[1]), sides: Number(m[2]), bonus: m[3] ? Number(m[3]) : 0 };
+}
+
+export function rollDice(expr: string, rng: Rng): number {
+  const d = parseDice(expr);
+  let total = d.bonus;
+  for (let i = 0; i < d.count; i++) total += rng.d(d.sides);
+  return Math.max(0, total);
+}
+
+export function averageDice(expr: string): number {
+  const d = parseDice(expr);
+  return (d.count * (d.sides + 1)) / 2 + d.bonus;
+}
+
+export const modOf = (value: number): number => Math.floor((value - 10) / 2);
+
+const ORDER: Degree[] = ['crit_failure', 'failure', 'success', 'crit_success'];
+
+/**
+ * Four degrees of success: total >= target + 10 is a critical success, total <= target - 10 a critical failure;
+ * a natural 20 improves the degree by one step, a natural 1 worsens it by one step.
+ */
+export function degreeOf(d20: number, total: number, target: number): Degree {
+  let i = total >= target + 10 ? 3 : total >= target ? 2 : total <= target - 10 ? 0 : 1;
+  if (d20 === 20) i = Math.min(3, i + 1);
+  if (d20 === 1) i = Math.max(0, i - 1);
+  return ORDER[i];
+}
+
+export const isSuccess = (d: Degree): boolean => d === 'success' || d === 'crit_success';
+
+export interface CheckInput {
+  type: RollRecord['type'];
+  who: RollRecord['who'];
+  stat?: Stat;
+  parts: RollPart[];
+  target: number;
+}
+
+/** Rolls d20 + parts against a target and returns the full breakdown for the client. */
+export function rollCheck(rng: Rng, input: CheckInput): RollRecord {
+  const d20 = rng.d(20);
+  const parts = input.parts.filter((p) => p.value !== 0);
+  const total = d20 + parts.reduce((sum, p) => sum + p.value, 0);
+  return {
+    type: input.type,
+    who: input.who,
+    stat: input.stat,
+    d20,
+    parts,
+    total,
+    target: input.target,
+    degree: degreeOf(d20, total, input.target),
+  };
+}

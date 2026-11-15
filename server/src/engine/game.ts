@@ -1,0 +1,211 @@
+import { advanceCore } from './advance';
+import { clockStateOf, isNight, setSpeed } from './clock';
+import { createCtx, type Ctx } from './events';
+import { graphOf } from './graph';
+import { addItem } from './hero/inventory';
+import { applyLevelUp, validateStartStats } from './hero/leveling';
+import { heroSheet } from './hero/stats';
+import { deriveRng, nextRng, type Rng } from './rng';
+import { syncAutoPause } from './run/lifecycle';
+import type { NpcParams } from './run/npc';
+import { modeStateFor, type PlayerOps } from './run/states';
+import { ScenarioFactory } from './scenes/points';
+import { GameError, type Content, type DomainEvent, type RunState, type Slot, type Stat } from './types';
+import { placeInitialCamps } from './world/placement';
+
+export interface OpResult {
+  run: RunState;
+  events: DomainEvent[];
+}
+
+export interface AdvanceResult extends OpResult {
+  /** Game minutes that actually passed (less than requested when something paused the clock). */
+  applied: number;
+}
+
+/**
+ * Facade of the engine. Every method is a pure function of (state, input): it works on a copy of the
+ * state and returns the new state plus the domain events the player may see. No I/O, no clocks,
+ * no Math.random: time and randomness come from the state itself.
+ */
+export class GameEngine {
+  constructor(readonly content: Content) {}
+
+  /** Builds a brand new run (id 0 until a repository stores it). */
+  createRun(userId: number, seed: number, alloc?: Partial<Record<Stat, number>>): RunState {
+    const { content } = this;
+    const b = content.balance;
+    const stats = validateStartStats(alloc, content);
+    const start = b.time.startHour * 60;
+    const run: RunState = {
+      id: 0,
+      userId,
+      status: 'active',
+      mode: 'plan',
+      elapsedMinutes: start,
+      paused: true,
+      speed: 1,
+      autoPause: null,
+      rngSeed: seed >>> 0,
+      tickCounter: 0,
+      hero: { stats, level: 1, xp: 0, hp: 1, pendingLevelUps: 0 },
+      food: b.start.food,
+      coupons: b.start.coupons,
+      couponsEarnedTotal: 0,
+      kills: 0,
+      clears: 0,
+      clearScore: 0,
+      locationId: b.start.hubId,
+      prevLocationId: null,
+      edge: null,
+      inventory: {},
+      equipment: { weapon: b.start.weapon, armor: null, artifact1: null, artifact2: null, artifact3: null },
+      action: null,
+      scene: null,
+      combat: null,
+      lastOutcome: null,
+      modal: null,
+      points: {},
+      camps: [],
+      units: [],
+      control: [],
+      cooldowns: [],
+      journal: [],
+      visited: [b.start.hubId],
+      deathCause: null,
+      misc: {
+        nextId: 1,
+        hungerAcc: 0,
+        starveAcc: 0,
+        regenAcc: 0,
+        tradeDirty: false,
+        zonesEntered: [],
+        zonesTriggered: [],
+        threats: [],
+        scouted: [],
+        lastNight: isNight(start, b),
+        hungerWarned: false,
+      },
+    };
+    for (const [id, qty] of Object.entries(b.start.items)) addItem(run, content, id, qty);
+    run.hero.hp = heroSheet(run, content).maxHp;
+
+    // World setup uses its own stream so it never collides with gameplay rolls.
+    const rng = deriveRng(run.rngSeed ^ 0x5eed, 0);
+    placeInitialCamps(run, content, graphOf(content), rng);
+    const factory = new ScenarioFactory(content);
+    for (const l of content.locationList) {
+      if (l.kind === 'point') run.points[l.id] = factory.roll(l.id, rng, start, null);
+    }
+    return run;
+  }
+
+  /** Runs one operation on a copy of the state. */
+  private op(state: RunState, fn: (ctx: Ctx, rng: () => Rng) => void, allowDead = false): OpResult {
+    const run = structuredClone(state);
+    if (run.status !== 'active' && !allowDead) throw new GameError('run_over');
+    const ctx = createCtx(run, this.content);
+    let rng: Rng | null = null;
+    fn(ctx, () => (rng ??= nextRng(run)));
+    syncAutoPause(run, this.content);
+    return { run, events: ctx.collected };
+  }
+
+  /** Player operation routed through the State of the current mode. */
+  private play(state: RunState, fn: (ops: PlayerOps) => void): OpResult {
+    return this.op(state, (ctx, rng) => {
+      if (ctx.run.hero.pendingLevelUps > 0) throw new GameError('level_up_pending');
+      ctx.run.lastOutcome = null;
+      fn(modeStateFor(ctx, rng));
+    });
+  }
+
+  advance(state: RunState, minutes: number): AdvanceResult {
+    const max = this.content.balance.time.maxAdvanceMinutes;
+    if (!Number.isInteger(minutes) || minutes < 1) throw new GameError('bad_minutes', {}, 400);
+    let applied = 0;
+    const result = this.op(state, (ctx) => {
+      syncAutoPause(ctx.run, this.content);
+      clockStateOf(ctx.run).assertCanAdvance(ctx.run);
+      applied = advanceCore(ctx, Math.min(minutes, max));
+    });
+    return { ...result, applied };
+  }
+
+  setClock(state: RunState, input: { paused?: boolean; speed?: number }): OpResult {
+    return this.op(state, (ctx) => {
+      const { run } = ctx;
+      if (input.speed !== undefined) setSpeed(run, input.speed, this.content.balance);
+      if (input.paused !== undefined) {
+        syncAutoPause(run, this.content);
+        clockStateOf(run).setPaused(run, input.paused);
+      }
+    });
+  }
+
+  travel(state: RunState, to: string): OpResult {
+    return this.play(state, (ops) => ops.travel(to));
+  }
+
+  cancelAction(state: RunState, how: 'stop' | 'return' | 'cancel' = 'cancel'): OpResult {
+    return this.play(state, (ops) => ops.cancelAction(how));
+  }
+
+  enterPlan(state: RunState): OpResult {
+    return this.play(state, (ops) => ops.enterPlan());
+  }
+
+  leavePlan(state: RunState): OpResult {
+    return this.play(state, (ops) => ops.leavePlan());
+  }
+
+  searchSpot(state: RunState, spotId: string): OpResult {
+    return this.play(state, (ops) => ops.searchSpot(spotId));
+  }
+
+  choice(state: RunState, choiceId: string): OpResult {
+    return this.play(state, (ops) => ops.choice(choiceId));
+  }
+
+  combat(state: RunState, action: string, itemId?: string): OpResult {
+    return this.play(state, (ops) => ops.combat(action, itemId));
+  }
+
+  equip(state: RunState, slot: Slot, itemId: string | null): OpResult {
+    return this.play(state, (ops) => ops.equip(slot, itemId));
+  }
+
+  useItem(state: RunState, itemId: string): OpResult {
+    return this.play(state, (ops) => ops.useItem(itemId));
+  }
+
+  npc(state: RunState, npcId: string, action: string, params: NpcParams = {}): OpResult {
+    return this.play(state, (ops) => ops.npc(npcId, action, params));
+  }
+
+  rest(state: RunState): OpResult {
+    return this.play(state, (ops) => ops.npc('rest', 'start', {}));
+  }
+
+  camp(state: RunState, hours: number): OpResult {
+    return this.play(state, (ops) => ops.camp(hours));
+  }
+
+  levelUp(state: RunState, stat?: Stat): OpResult {
+    return this.op(state, (ctx) => applyLevelUp(ctx, stat));
+  }
+
+  /** Gives up the run: counts as a death and goes to the leaderboards. */
+  abandon(state: RunState): OpResult {
+    return this.op(state, (ctx) => {
+      ctx.run.status = 'dead';
+      ctx.run.mode = 'dead';
+      ctx.run.action = null;
+      ctx.run.scene = null;
+      ctx.run.combat = null;
+      ctx.run.modal = null;
+      ctx.run.deathCause = 'abandoned';
+      ctx.emit('PlayerDied', { cause: 'abandoned' });
+    });
+  }
+}

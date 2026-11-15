@@ -1,0 +1,224 @@
+import {
+  CampCommand,
+  commandFor,
+  EquipCommand,
+  SearchCommand,
+  startCommand,
+  TravelCommand,
+} from '../actions/commands';
+import { combatAction } from '../combat/combat';
+import type { Ctx } from '../events';
+import { countItem, itemDef, removeItem } from '../hero/inventory';
+import { heroSheet } from '../hero/stats';
+import type { Rng } from '../rng';
+import { changeHp } from '../scenes/effects';
+import { choose } from '../scenes/scenes';
+import { GameError, type RunMode, type Slot } from '../types';
+import { npcAction, type NpcParams } from './npc';
+
+/** Every player operation that depends on the mode of the run. */
+export interface PlayerOps {
+  travel(to: string): void;
+  cancelAction(how: 'stop' | 'return' | 'cancel'): void;
+  enterPlan(): void;
+  leavePlan(): void;
+  searchSpot(spotId: string): void;
+  npc(npcId: string, action: string, params: NpcParams): void;
+  camp(hours: number): void;
+  choice(choiceId: string): void;
+  combat(action: string, itemId?: string): void;
+  equip(slot: Slot, itemId: string | null): void;
+  useItem(itemId: string): void;
+}
+
+/**
+ * State pattern: the run is always in exactly one mode (map, travel, plan, scene, combat, dead),
+ * and each mode is a class that implements only the operations allowed in it.
+ * Everything else falls through to the base class and returns a clear error.
+ */
+export abstract class ModeState implements PlayerOps {
+  abstract readonly mode: RunMode;
+
+  constructor(
+    protected readonly ctx: Ctx,
+    protected readonly rng: () => Rng,
+  ) {}
+
+  protected deny(action: string): never {
+    throw new GameError('action_not_allowed', { mode: this.mode, action });
+  }
+
+  travel(_to: string): void {
+    this.deny('travel');
+  }
+  cancelAction(_how: 'stop' | 'return' | 'cancel'): void {
+    this.deny('cancel');
+  }
+  enterPlan(): void {
+    this.deny('enter_plan');
+  }
+  leavePlan(): void {
+    this.deny('leave_plan');
+  }
+  searchSpot(_spotId: string): void {
+    this.deny('search');
+  }
+  npc(_npcId: string, _action: string, _params: NpcParams): void {
+    this.deny('npc');
+  }
+  camp(_hours: number): void {
+    this.deny('camp');
+  }
+  choice(_choiceId: string): void {
+    this.deny('choice');
+  }
+  combat(_action: string, _itemId?: string): void {
+    this.deny('combat');
+  }
+  equip(_slot: Slot, _itemId: string | null): void {
+    this.deny('equip');
+  }
+  useItem(_itemId: string): void {
+    this.deny('use_item');
+  }
+
+  // ----- shared implementations that several modes reuse -----
+
+  protected doCancel(how: 'stop' | 'return' | 'cancel'): void {
+    const action = this.ctx.run.action;
+    if (!action) throw new GameError('no_action');
+    const reason = action.type === 'travel' ? (how === 'return' ? 'return' : 'stop') : 'cancel';
+    commandFor(action).interrupt(this.ctx, reason);
+  }
+
+  protected doUseItem(itemId: string): void {
+    const { run, content } = this.ctx;
+    const def = itemDef(content, itemId);
+    if (!def.heal) throw new GameError('not_usable', { itemId });
+    if (countItem(run, itemId) < 1) throw new GameError('not_enough_items', { id: itemId });
+    if (run.hero.hp >= heroSheet(run, content).maxHp) throw new GameError('already_healthy');
+    const deltas = {};
+    removeItem(run, itemId, 1, deltas);
+    changeHp(this.ctx, def.heal, deltas);
+    run.lastOutcome = { context: 'npc', textKey: null, roll: null, deltas };
+  }
+
+  protected doEquip(slot: Slot, itemId: string | null): void {
+    startCommand(this.ctx, EquipCommand.create(this.ctx, slot, itemId));
+  }
+}
+
+/** On the map at a location: the player may set out, open the plan, manage gear. */
+class MapState extends ModeState {
+  readonly mode = 'map';
+
+  override travel(to: string): void {
+    const { run, content, graph } = this.ctx;
+    if (run.action) throw new GameError('action_in_progress', { action: run.action.type });
+    if (!content.locations.has(to) || to === run.locationId) throw new GameError('bad_destination', { to }, 400);
+    const route = graph.path(run.locationId, to);
+    if (!route) throw new GameError('no_route', { to });
+    startCommand(this.ctx, TravelCommand.create(this.ctx, route));
+  }
+  override cancelAction(how: 'stop' | 'return' | 'cancel'): void {
+    this.doCancel(how);
+  }
+  override enterPlan(): void {
+    this.ctx.run.mode = 'plan';
+  }
+  override equip(slot: Slot, itemId: string | null): void {
+    this.doEquip(slot, itemId);
+  }
+  override useItem(itemId: string): void {
+    this.doUseItem(itemId);
+  }
+}
+
+/** On a road: moving, or halted in the middle of it. */
+class TravelState extends ModeState {
+  readonly mode = 'travel';
+
+  /** While halted, continue to either end of the current road. */
+  override travel(to: string): void {
+    if (this.ctx.run.action) throw new GameError('action_in_progress', { action: this.ctx.run.action.type });
+    startCommand(this.ctx, TravelCommand.resume(this.ctx, to));
+  }
+  override cancelAction(how: 'stop' | 'return' | 'cancel'): void {
+    this.doCancel(how);
+  }
+  override camp(hours: number): void {
+    startCommand(this.ctx, CampCommand.create(this.ctx, hours));
+  }
+  override useItem(itemId: string): void {
+    this.doUseItem(itemId);
+  }
+}
+
+/** On the plan of a location (a point with spots or a hub with services). */
+class PlanState extends ModeState {
+  readonly mode = 'plan';
+
+  override leavePlan(): void {
+    const { run } = this.ctx;
+    if (run.action) throw new GameError('action_in_progress', { action: run.action.type });
+    if (run.modal) throw new GameError('modal_open', { modal: run.modal });
+    run.mode = 'map';
+  }
+  override cancelAction(how: 'stop' | 'return' | 'cancel'): void {
+    this.doCancel(how);
+  }
+  override searchSpot(spotId: string): void {
+    startCommand(this.ctx, SearchCommand.create(this.ctx, spotId));
+  }
+  override npc(npcId: string, action: string, params: NpcParams): void {
+    npcAction(this.ctx, npcId, action, params);
+  }
+  override camp(hours: number): void {
+    startCommand(this.ctx, CampCommand.create(this.ctx, hours));
+  }
+  override equip(slot: Slot, itemId: string | null): void {
+    this.doEquip(slot, itemId);
+  }
+  override useItem(itemId: string): void {
+    this.doUseItem(itemId);
+  }
+}
+
+/** A choice of an event is on the screen. */
+class SceneModeState extends ModeState {
+  readonly mode = 'scene';
+
+  override choice(choiceId: string): void {
+    choose(this.ctx, this.rng(), choiceId);
+  }
+  override useItem(itemId: string): void {
+    this.doUseItem(itemId);
+  }
+}
+
+/** Turn-based fight: only combat actions exist. */
+class CombatModeState extends ModeState {
+  readonly mode = 'combat';
+
+  override combat(action: string, itemId?: string): void {
+    combatAction(this.ctx, this.rng(), action, itemId);
+  }
+}
+
+/** The run is over: nothing is allowed. */
+class DeadState extends ModeState {
+  readonly mode = 'dead';
+}
+
+const STATES: Record<RunMode, new (ctx: Ctx, rng: () => Rng) => ModeState> = {
+  map: MapState,
+  travel: TravelState,
+  plan: PlanState,
+  scene: SceneModeState,
+  combat: CombatModeState,
+  dead: DeadState,
+};
+
+export function modeStateFor(ctx: Ctx, rng: () => Rng): ModeState {
+  return new STATES[ctx.run.mode](ctx, rng);
+}

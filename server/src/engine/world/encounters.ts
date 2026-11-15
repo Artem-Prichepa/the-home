@@ -1,0 +1,172 @@
+import { interruptAction } from '../actions/commands';
+import { isNight } from '../clock';
+import { startCombat } from '../combat/combat';
+import { EnemyFactory, localKind } from '../combat/enemyFactory';
+import { rollCheck } from '../dice';
+import type { Ctx } from '../events';
+import { heroSheet } from '../hero/stats';
+import type { Rng } from '../rng';
+import { openScene } from '../scenes/scenes';
+import type { EventDef, Kind } from '../types';
+import { effectiveDanger, hostileToPlayer, isHub, isOnCooldown, setCooldown, unitsAt } from './common';
+import { hourlyChance, inHubSafety, insideZone, stepChance, zonesOf } from './zones';
+
+function pickEvent(ctx: Ctx, rng: Rng, context: EventDef['context'], kind: Kind): EventDef | null {
+  const night = isNight(ctx.run.elapsedMinutes, ctx.content.balance);
+  const pool = [...ctx.content.events.values()].filter((e) => e.context === context && e.kind === kind);
+  return rng.weighted(pool, (e) => (night ? e.weightNight : e.weightDay));
+}
+
+/**
+ * Road events: only inside a zone of influence. Each substep in a zone has a chance derived from the
+ * hourly rate; at most one event per zone per passage, and the source then goes on cooldown.
+ */
+function checkRoad(ctx: Ctx, rng: Rng): void {
+  const { run, content } = ctx;
+  if (!run.edge || run.mode !== 'travel' || run.action?.type === 'camp') return;
+  const here = ctx.graph.edgePoint(run.edge);
+  if (inHubSafety(here, ctx.graph, content.balance)) return;
+  const cfg = content.balance.world.road;
+  const step = content.balance.time.stepMinutes;
+  for (const zone of zonesOf(run, content, ctx.graph)) {
+    if (!insideZone(here, zone)) continue;
+    if (!run.misc.zonesEntered.includes(zone.key)) {
+      run.misc.zonesEntered.push(zone.key);
+      ctx.emit('RoadZoneEntered', { kind: zone.kind, sourceKey: zone.key });
+    }
+    if (run.misc.zonesTriggered.includes(zone.key) || isOnCooldown(run, zone.key)) continue;
+    const pStep = stepChance(hourlyChance(zone, run.elapsedMinutes, content.balance), step);
+    if (!rng.chance(pStep)) continue;
+    const event = pickEvent(ctx, rng, 'road', zone.kind);
+    if (!event) continue;
+    run.misc.zonesTriggered.push(zone.key);
+    setCooldown(run, zone.key, cfg.exposureCooldownHours);
+    ctx.emit('RoadEncounter', { kind: zone.kind, eventId: event.id, sourceKey: zone.key });
+    openScene(ctx, event.id, { context: 'road', sourceKey: zone.key, sourceKind: zone.kind, returnMode: 'travel' });
+    return;
+  }
+}
+
+/** A hostile group and the player on the same location: auto-pause and a fight. Allies bring a friendly event. */
+function checkLocation(ctx: Ctx, rng: Rng): void {
+  const { run, content } = ctx;
+  if (run.edge || (run.mode !== 'plan' && run.mode !== 'map') || isHub(content, run.locationId)) return;
+  const enc = content.balance.world.encounter;
+  const here = unitsAt(run, run.locationId).sort((a, b) => a.id - b.id);
+
+  const hostile = here.find((u) => hostileToPlayer(u.kind) && !isOnCooldown(run, `unit:${u.id}`));
+  if (hostile) {
+    interruptAction(ctx, 'encounter');
+    ctx.emit('PlayerEncounter', { kind: hostile.kind, locationId: run.locationId, unitId: hostile.id });
+    const enemy = new EnemyFactory(content).create(
+      {
+        kind: hostile.kind,
+        danger: effectiveDanger(run, content, run.locationId),
+        night: isNight(run.elapsedMinutes, content.balance),
+      },
+      rng,
+    );
+    startCombat(ctx, rng, enemy, { origin: 'unit', unitId: hostile.id, returnMode: run.mode });
+    return;
+  }
+
+  if (run.action) return;
+  const friend = here.find((u) => u.kind === 'allies' && !isOnCooldown(run, `unit:${u.id}`));
+  if (!friend) return;
+  const event = pickEvent(ctx, rng, 'friendly', 'allies');
+  if (!event) return;
+  setCooldown(run, `unit:${friend.id}`, enc.friendlyCooldownHours);
+  ctx.emit('PlayerEncounter', { kind: 'allies', locationId: run.locationId, unitId: friend.id });
+  openScene(ctx, event.id, {
+    context: 'friendly',
+    locationId: run.locationId,
+    sourceKey: `unit:${friend.id}`,
+    sourceKind: 'allies',
+    returnMode: run.mode,
+  });
+}
+
+/** Hourly chance that a field camp is attacked (already clamped). */
+export function campAttackChance(ctx: Ctx): number {
+  const { run, content } = ctx;
+  const action = run.action;
+  if (!action || action.type !== 'camp') return 0;
+  const cfg = content.balance.camp.attack;
+  const danger = Number(action.payload.danger ?? 1);
+  const cover = Math.max(0, Math.min(cfg.coverMult.length - 1, Number(action.payload.cover ?? 0)));
+  const perMod = Math.max(0, heroSheet(run, content).mods.per);
+  let p = cfg.basePerHour + cfg.perDanger * danger;
+  if (isNight(run.elapsedMinutes, content.balance)) p *= cfg.nightMult;
+  p *= Math.max(0.25, 1 - cfg.perPerMod * perMod);
+  p *= cfg.coverMult[cover];
+  const alliesNear = run.edge
+    ? false
+    : run.camps.some((c) => c.kind === 'allies' && c.state === 'active' && ctx.graph.hops(c.locationId, run.locationId) <= 1) ||
+      run.units.some((u) => u.kind === 'allies' && u.at !== null && ctx.graph.hops(u.at, run.locationId) <= 1);
+  if (alliesNear) p *= cfg.alliesNearMult;
+  return Math.max(cfg.min, Math.min(cfg.max, p));
+}
+
+/** Night raid on a field camp: a Perception check decides how surprised the hero is. */
+function checkCampAttack(ctx: Ctx, rng: Rng): void {
+  const { run, content } = ctx;
+  if (run.action?.type !== 'camp') return;
+  const p = stepChance(campAttackChance(ctx), content.balance.time.stepMinutes);
+  if (!rng.chance(p)) return;
+  const danger = Number(run.action.payload.danger ?? 1);
+  const sheet = heroSheet(run, content);
+  const watch = rollCheck(rng, {
+    type: 'surprise',
+    who: 'player',
+    stat: 'per',
+    parts: [
+      { key: 'per', value: sheet.mods.per },
+      { key: 'level', value: sheet.level },
+    ],
+    target: content.balance.camp.attack.surpriseDcBase + 2 * danger,
+  });
+  const returnMode = run.mode;
+  interruptAction(ctx, 'attack');
+  const kind = run.edge ? (rng.chance(0.6) ? 'mutants' : 'mercs') : localKind(run, content, run.locationId, rng);
+  const enemy = new EnemyFactory(content).create({ kind, danger, night: isNight(run.elapsedMinutes, content.balance) }, rng);
+  ctx.emit('PlayerEncounter', { kind, locationId: run.edge ? null : run.locationId, camp: true });
+  const surprise = watch.degree === 'crit_success' ? 'player' : watch.degree === 'success' ? null : 'enemy';
+  startCombat(ctx, rng, enemy, { origin: 'camp', returnMode, surprise });
+  if (run.combat) {
+    run.combat.log.unshift(watch);
+    // A critical failure on watch: the enemy also lands the first blow harder.
+    if (watch.degree === 'crit_failure') run.combat.enemyBonusNext += content.balance.combat.surpriseBonus;
+  }
+}
+
+/** A hostile group one road away from the player: warn, and slow the clock down if configured. */
+function checkThreat(ctx: Ctx): void {
+  const { run, content } = ctx;
+  if (run.edge || isHub(content, run.locationId)) {
+    run.misc.threats = [];
+    return;
+  }
+  const near = run.units.filter((u) => {
+    if (!hostileToPlayer(u.kind)) return false;
+    if (u.edge) return u.edge.to === run.locationId;
+    return u.at !== null && u.at !== run.locationId && ctx.graph.isAdjacent(u.at, run.locationId);
+  });
+  const ids = near.map((u) => u.id);
+  for (const u of near) {
+    if (run.misc.threats.includes(u.id)) continue;
+    ctx.emit('ThreatNear', { kind: u.kind, unitId: u.id, locationId: run.locationId, from: u.edge ? u.edge.from : u.at });
+  }
+  run.misc.threats = ids;
+}
+
+/** Everything in the world step that concerns the player. Runs right after the world itself has moved. */
+export function playerWorldChecks(ctx: Ctx, rng: Rng): void {
+  const { run } = ctx;
+  if (run.status !== 'active') return;
+  checkThreat(ctx);
+  if (run.mode === 'travel' && run.action?.type !== 'camp') checkRoad(ctx, rng);
+  if (run.scene || run.combat) return;
+  checkCampAttack(ctx, rng);
+  if (run.scene || run.combat) return;
+  checkLocation(ctx, rng);
+}

@@ -273,6 +273,9 @@ export interface OutcomeView {
   roll: RollRecord | null;
   deltas: Deltas;
   cleared?: boolean;
+  /** Last rolls of a finished fight, so the client can show how it ended. */
+  log?: RollRecord[];
+  enemy?: string;
 }
 
 export interface SceneState {
@@ -284,6 +287,8 @@ export interface SceneState {
   sourceKey: string | null;
   sourceKind: Kind | null;
   step: number;
+  /** Mode to return to when the scene ends. */
+  returnMode: RunMode;
 }
 
 export interface CombatEnemy {
@@ -371,6 +376,8 @@ export interface RunState {
     zonesEntered: string[];
     zonesTriggered: string[];
     threats: number[];
+    /** Locations revealed by tips and radio: visible through the fog of war without a visit. */
+    scouted: string[];
     lastNight: boolean;
     hungerWarned: boolean;
   };
