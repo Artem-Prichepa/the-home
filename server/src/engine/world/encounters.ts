@@ -6,15 +6,33 @@ import { rollCheck } from '../dice';
 import type { Ctx } from '../events';
 import { heroSheet } from '../hero/stats';
 import type { Rng } from '../rng';
+import { ScenarioFactory } from '../scenes/points';
 import { openScene } from '../scenes/scenes';
 import type { EventDef, Kind } from '../types';
 import { effectiveDanger, hostileToPlayer, isHub, isOnCooldown, setCooldown, unitsAt } from './common';
-import { hourlyChance, inHubSafety, insideZone, stepChance, zonesOf } from './zones';
+import { hourlyChance, inHubSafety, insideZone, stepChance, zonesOf, type Zone } from './zones';
 
 function pickEvent(ctx: Ctx, rng: Rng, context: EventDef['context'], kind: Kind): EventDef | null {
-  const night = isNight(ctx.run.elapsedMinutes, ctx.content.balance);
-  const pool = [...ctx.content.events.values()].filter((e) => e.context === context && e.kind === kind);
-  return rng.weighted(pool, (e) => (night ? e.weightNight : e.weightDay));
+  return new ScenarioFactory(ctx.content).pickEvent(context, kind, isNight(ctx.run.elapsedMinutes, ctx.content.balance), rng);
+}
+
+/** Tells the player when the road takes them into a zone of influence and out of it again. */
+function trackZones(ctx: Ctx, zones: Zone[]): void {
+  const { run } = ctx;
+  const here = run.edge ? ctx.graph.edgePoint(run.edge) : null;
+  const inside = here ? zones.filter((z) => insideZone(here, z)) : [];
+  const keys = new Set(inside.map((z) => z.key));
+  for (const key of run.misc.zonesEntered) {
+    if (keys.has(key)) continue;
+    const kind = key.startsWith('camp:')
+      ? run.camps.find((c) => `camp:${c.id}` === key)?.kind
+      : run.units.find((u) => `unit:${u.id}` === key)?.kind;
+    ctx.emit('RoadZoneLeft', { kind: kind ?? null, sourceKey: key });
+  }
+  for (const zone of inside) {
+    if (!run.misc.zonesEntered.includes(zone.key)) ctx.emit('RoadZoneEntered', { kind: zone.kind, sourceKey: zone.key });
+  }
+  run.misc.zonesEntered = inside.map((z) => z.key);
 }
 
 /**
@@ -23,17 +41,19 @@ function pickEvent(ctx: Ctx, rng: Rng, context: EventDef['context'], kind: Kind)
  */
 function checkRoad(ctx: Ctx, rng: Rng): void {
   const { run, content } = ctx;
-  if (!run.edge || run.mode !== 'travel' || run.action?.type === 'camp') return;
+  if (!run.edge || run.mode !== 'travel') {
+    run.misc.zonesEntered = [];
+    return;
+  }
+  const zones = zonesOf(run, content, ctx.graph);
+  trackZones(ctx, zones);
+  if (run.action?.type === 'camp') return;
   const here = ctx.graph.edgePoint(run.edge);
   if (inHubSafety(here, ctx.graph, content.balance)) return;
   const cfg = content.balance.world.road;
   const step = content.balance.time.stepMinutes;
-  for (const zone of zonesOf(run, content, ctx.graph)) {
+  for (const zone of zones) {
     if (!insideZone(here, zone)) continue;
-    if (!run.misc.zonesEntered.includes(zone.key)) {
-      run.misc.zonesEntered.push(zone.key);
-      ctx.emit('RoadZoneEntered', { kind: zone.kind, sourceKey: zone.key });
-    }
     if (run.misc.zonesTriggered.includes(zone.key) || isOnCooldown(run, zone.key)) continue;
     const pStep = stepChance(hourlyChance(zone, run.elapsedMinutes, content.balance), step);
     if (!rng.chance(pStep)) continue;
@@ -127,7 +147,11 @@ function checkCampAttack(ctx: Ctx, rng: Rng): void {
   });
   const returnMode = run.mode;
   interruptAction(ctx, 'attack');
-  const kind = run.edge ? (rng.chance(0.6) ? 'mutants' : 'mercs') : localKind(run, content, run.locationId, rng);
+  const kind = run.edge
+    ? rng.chance(content.balance.enemy.localMutantChance)
+      ? 'mutants'
+      : 'mercs'
+    : localKind(run, content, run.locationId, rng);
   const enemy = new EnemyFactory(content).create({ kind, danger, night: isNight(run.elapsedMinutes, content.balance) }, rng);
   ctx.emit('PlayerEncounter', { kind, locationId: run.edge ? null : run.locationId, camp: true });
   const surprise = watch.degree === 'crit_success' ? 'player' : watch.degree === 'success' ? null : 'enemy';

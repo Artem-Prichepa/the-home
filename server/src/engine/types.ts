@@ -373,6 +373,7 @@ export interface RunState {
     starveAcc: number;
     regenAcc: number;
     tradeDirty: boolean;
+    /** Zones of influence the player is inside right now, on the current road. */
     zonesEntered: string[];
     zonesTriggered: string[];
     threats: number[];

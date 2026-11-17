@@ -268,7 +268,7 @@ export function startCombat(ctx: Ctx, rng: Rng, enemy: CombatEnemy, opts: StartC
   const { run, content } = ctx;
   const sheet = heroSheet(run, content);
   const cfg = content.balance.combat;
-  const enemyInit = rng.d(20) + enemy.level + 2;
+  const enemyInit = rng.d(20) + enemy.level + content.balance.enemy.initiativeBonus;
   const initiative = rollCheck(rng, {
     type: 'initiative',
     who: 'player',

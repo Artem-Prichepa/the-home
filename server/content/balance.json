@@ -110,8 +110,11 @@
   },
   "enemy": {
     "levelByDanger": { "1": [1, 1], "2": [2, 3], "3": [4, 5], "4": [6, 7], "5": [7, 8] },
-    "scale": { "hpPerLevel": 4, "acPerLevel": 1, "attackPerLevel": 1 },
-    "campDangerBonus": 1
+    "scale": { "hpPerLevel": 3, "acPerLevel": 1, "attackPerLevel": 1 },
+    "campDangerBonus": 1,
+    "maxLevelShift": 2,
+    "localMutantChance": 0.6,
+    "initiativeBonus": 2
   },
   "world": {
     "camps": {
@@ -124,8 +127,8 @@
       "capBase": { "mutants": 10, "mercs": 10, "allies": 9 },
       "capPerDanger": 2,
       "growth": {
-        "mutants": { "base": 0.3, "nightMult": 1.8, "dayMult": 0.5 },
-        "mercs": { "base": 0.28, "nightMult": 1, "dayMult": 1 },
+        "mutants": { "base": 0.3, "nightMult": 1.8, "dayMult": 0.5, "nightDoubleChance": 0.25 },
+        "mercs": { "base": 0.28, "nightMult": 1, "dayMult": 1, "lowPopMult": 1.5 },
         "allies": { "base": 0.18, "nightMult": 0.6, "dayMult": 1.2 }
       },
       "spawn": {
@@ -149,7 +152,8 @@
       "caravanStops": 3,
       "caravanHoldHours": 2,
       "attritionHours": 12,
-      "retreatSize": 1
+      "retreatSize": 1,
+      "huntHoldHours": [2, 4]
     },
     "skirmish": {
       "mult": { "mutants": 1.1, "mercs": 1.2, "allies": 1 },
@@ -178,7 +182,10 @@
       "minChance": 0.03,
       "maxChance": 0.6,
       "exposureCooldownHours": 6,
-      "riskLevels": { "medium": 0.18, "high": 0.32 }
+      "riskLevels": { "medium": 0.18, "high": 0.32 },
+      "holdMult": 1.25,
+      "alliesKFactor": 0.5,
+      "alliesMinChance": 0
     },
     "encounter": {
       "unitLossOnWin": 2,

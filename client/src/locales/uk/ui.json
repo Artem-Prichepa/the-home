@@ -328,6 +328,7 @@
     "PlayerEncounter_friendly": "На місці сусіди. Є про що поговорити.",
     "PlayerEncounter_camp": "Напад на привал!",
     "RoadZoneEntered": "Ви входите в зону: {{kind}}.",
+    "RoadZoneLeft": "Ви вийшли із зони: {{kind}}.",
     "RoadEncounter": "На дорозі {{kind}}.",
     "CampCollapsed": "{{kind}}: табір у місці «{{location}}» вимер.",
     "CampFounded": "{{kind}} осіли в місці «{{location}}».",

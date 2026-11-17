@@ -328,6 +328,7 @@
     "PlayerEncounter_friendly": "Neighbors are on site. There is something to talk about.",
     "PlayerEncounter_camp": "The camp is under attack!",
     "RoadZoneEntered": "You are entering a zone: {{kind}}.",
+    "RoadZoneLeft": "You have left the zone: {{kind}}.",
     "RoadEncounter": "On the road: {{kind}}.",
     "CampCollapsed": "{{kind}}: the camp at {{location}} died out.",
     "CampFounded": "{{kind}} settled at {{location}}.",

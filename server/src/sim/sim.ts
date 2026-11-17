@@ -24,7 +24,7 @@ function report(style: BotStyle, results: BotResult[]): void {
   console.log(`  life: avg ${f1(avg(days))} days, median ${f1(median(days))}, min ${f1(Math.min(...days))}, survived to the end: ${results.filter((r) => r.alive).length}`);
   console.log(`  level avg ${f1(avg(results.map((r) => r.level)))}, kills avg ${f1(avg(results.map((r) => r.kills)))}, clears avg ${f1(avg(results.map((r) => r.clears)))}, earned avg ${f1(avg(results.map((r) => r.earned)))}`);
   console.log(`  earned per day: ${f1(sum('earned') / Math.max(1, avg(days) * results.length))}`);
-  console.log(`  combat: hero hits ${pct(sum('hits'), sum('attacks'))} (vs own level ${pct(sum('evenHits'), sum('evenAttacks'))}), enemy hits ${pct(sum('enemyHits'), sum('enemyAttacks'))}, rounds per fight ${f1(sum('rounds') / Math.max(1, sum('fights')))}, fights per day ${f1(sum('fights') / Math.max(1, avg(days) * results.length))}`);
+  console.log(`  combat: hero hits ${pct(sum('hits'), sum('attacks'))} (vs own level ${pct(sum('evenHits'), sum('evenAttacks'))}), enemy hits ${pct(sum('enemyHits'), sum('enemyAttacks'))}, rounds per fight ${f1(sum('rounds') / Math.max(1, sum('fights')))} (vs own level ${f1(sum('evenRounds') / Math.max(1, sum('evenFights')))}), fights per day ${f1(sum('fights') / Math.max(1, avg(days) * results.length))}`);
   console.log(`  encounters per day: on locations ${f1(sum('locationEncounters') / Math.max(1, avg(days) * results.length))}, on roads ${f1(sum('roadEncounters') / Math.max(1, avg(days) * results.length))}`);
   const causes: Record<string, number> = {};
   const places: Record<string, number> = {};
@@ -69,7 +69,7 @@ function worldReport(): void {
 }
 
 const started = Date.now();
-for (const style of ['cautious', 'risky'] as const) {
+for (const style of ['cautious', 'risky', 'farmer'] as const) {
   const results: BotResult[] = [];
   for (let i = 0; i < runs; i++) results.push(new Bot(engine, content, style, 1000 + i).play(maxDays * 1440));
   report(style, results);

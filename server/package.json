@@ -9,7 +9,8 @@
     "db:seed": "tsx src/db/seed.ts",
     "sim": "tsx src/sim/sim.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "sim:duel": "tsx src/sim/duel.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

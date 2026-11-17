@@ -7,7 +7,7 @@ import { choiceBlocked, sceneDc } from '../engine/scenes/scenes';
 import { effectiveDanger } from '../engine/world/common';
 import { GameError, type ChoiceDef, type Content, type DomainEvent, type ItemDef, type RunState, type Stat } from '../engine/types';
 
-export type BotStyle = 'cautious' | 'risky';
+export type BotStyle = 'cautious' | 'risky' | 'farmer';
 
 export interface BotResult {
   style: BotStyle;
@@ -30,14 +30,19 @@ export interface BotResult {
   /** Attacks against enemies within one level of the hero (the balance target is measured on these). */
   evenAttacks: number;
   evenHits: number;
+  /** Fights against enemies within one level of the hero and how many rounds they took. */
+  evenFights: number;
+  evenRounds: number;
   locationEncounters: number;
   roadEncounters: number;
   clearsByDanger: Record<number, number>;
 }
 
 const STYLE = {
-  cautious: { stats: { dex: 4, con: 2 }, fleeAt: 0.3, homeAt: 0.55, food: 14, dangerBonus: 0, skipRisky: true },
-  risky: { stats: { dex: 4, con: 2 }, fleeAt: 0.2, homeAt: 0.45, food: 11, dangerBonus: 1, skipRisky: false },
+  cautious: { stats: { dex: 4, con: 2 }, fleeAt: 0.3, homeAt: 0.55, food: 14, dangerBonus: 0, skipRisky: true, maxDanger: 99 },
+  risky: { stats: { dex: 4, con: 2 }, fleeAt: 0.2, homeAt: 0.45, food: 11, dangerBonus: 1, skipRisky: false, maxDanger: 99 },
+  // Farms only the safest points (danger 1) forever: checks that safe farming does not pay off.
+  farmer: { stats: { dex: 4, con: 2 }, fleeAt: 0.3, homeAt: 0.55, food: 14, dangerBonus: 0, skipRisky: true, maxDanger: 1 },
 } as const;
 
 /**
@@ -64,7 +69,7 @@ export class Bot {
     this.run = engine.setClock(engine.createRun(1, seed, this.cfg.stats), { paused: false, speed: 4 }).run;
     this.result = {
       style, seed, minutes: 0, alive: true, deathCause: null, deathLocation: null, level: 1, kills: 0, clears: 0,
-      clearScore: 0, earned: 0, fights: 0, rounds: 0, attacks: 0, hits: 0, enemyAttacks: 0, enemyHits: 0, evenAttacks: 0, evenHits: 0,
+      clearScore: 0, earned: 0, fights: 0, rounds: 0, attacks: 0, hits: 0, enemyAttacks: 0, enemyHits: 0, evenAttacks: 0, evenHits: 0, evenFights: 0, evenRounds: 0,
       locationEncounters: 0, roadEncounters: 0, clearsByDanger: {},
     };
   }
@@ -109,6 +114,10 @@ export class Bot {
       // The fight just ended: the tail of the log is in the outcome.
       this.count(log.slice(-2).filter((r) => r.who === 'player').slice(-1));
       this.result.rounds += this.lastRound;
+      if (this.even) {
+        this.result.evenFights++;
+        this.result.evenRounds += this.lastRound;
+      }
       this.lastRound = 0;
     }
   }
@@ -194,7 +203,7 @@ export class Bot {
   private allowedDanger(): number {
     // The risky style goes one step deeper once it has a level and is in good shape.
     const bold = this.cfg.dangerBonus > 0 && this.run.hero.level >= 3 && this.hpPct > 0.7 ? this.cfg.dangerBonus : 0;
-    return 1 + Math.floor(this.run.hero.level / 2) + bold;
+    return Math.min(this.cfg.maxDanger, 1 + Math.floor(this.run.hero.level / 2) + bold);
   }
 
   private nearestHub(): string {
@@ -207,7 +216,7 @@ export class Bot {
   private pickTarget(): string | null {
     const { run, content } = this;
     // Hunger pushes out of the hub: with little food the bot accepts a more dangerous place.
-    const max = this.allowedDanger() + (run.food < 6 && run.coupons < 12 ? 1 : 0);
+    const max = Math.min(this.cfg.maxDanger, this.allowedDanger() + (run.food < 6 && run.coupons < 12 ? 1 : 0));
     const options = content.locationList.filter(
       (l) => l.kind === 'point' && effectiveDanger(run, content, l.id) <= max && run.points[l.id]?.state !== 'recovering',
     );

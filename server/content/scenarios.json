@@ -160,7 +160,7 @@
 
   { "id": "sh_mirror", "location": "shoal", "level": 2, "anomaly": true, "events": [
     { "id": "sh_mirror_1", "choices": [
-      { "id": "bolts", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+      { "id": "bolts", "check": { "stat": "per", "dcMod": 0, "save": true }, "outcomes": {
         "crit_success": { "fx": { "xp": 10 }, "next": "sh_mirror_2" },
         "success": { "next": "sh_mirror_2" },
         "failure": { "fx": { "damage": "1d6" }, "next": "sh_mirror_2" },
@@ -405,7 +405,7 @@
         "success": { "next": "mn_shaft_3" },
         "failure": { "fx": { "damage": "1d10" }, "next": "mn_shaft_3" },
         "crit_failure": { "fx": { "damage": "2d8" }, "exit": true } } },
-      { "id": "dust", "check": { "stat": "per", "dcMod": 0 }, "outcomes": {
+      { "id": "dust", "check": { "stat": "per", "dcMod": 0, "save": true }, "outcomes": {
         "success": { "next": "mn_shaft_3" },
         "failure": { "fx": { "damage": "1d8" }, "next": "mn_shaft_3" } } }
     ] },

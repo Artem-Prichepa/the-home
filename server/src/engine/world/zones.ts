@@ -74,7 +74,7 @@ class MercRoadChance implements RoadChanceStrategy {
   hourly(zone: Zone, hour: number, balance: Balance): number {
     const cfg = balance.world.road;
     const tod = isNightHour(hour, balance) ? cfg.timeOfDay.mercs.night : cfg.timeOfDay.mercs.day;
-    const hold = zone.holding ? 1.25 : 1;
+    const hold = zone.holding ? cfg.holdMult : 1;
     return clamp(cfg.baseChance.mercs * (1 + cfg.k * zone.strength) * tod * hold, cfg.minChance, cfg.maxChance);
   }
 }
@@ -84,7 +84,7 @@ class AllyRoadChance implements RoadChanceStrategy {
   hourly(zone: Zone, hour: number, balance: Balance): number {
     const cfg = balance.world.road;
     const tod = isNightHour(hour, balance) ? cfg.timeOfDay.allies.night : cfg.timeOfDay.allies.day;
-    return clamp(cfg.baseChance.allies * (1 + (cfg.k / 2) * zone.strength) * tod, 0, cfg.maxChance);
+    return clamp(cfg.baseChance.allies * (1 + cfg.k * cfg.alliesKFactor * zone.strength) * tod, cfg.alliesMinChance, cfg.maxChance);
   }
 }
 

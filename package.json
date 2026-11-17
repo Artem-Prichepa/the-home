@@ -16,7 +16,9 @@
     "sim": "npm run sim -w server --",
     "icons": "tsx scripts/gen-icons.ts",
     "play:api": "tsx scripts/play-api.ts",
-    "typecheck": "npm run typecheck -w server && npm run typecheck -w client"
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "sim:duel": "npm run sim:duel -w server --",
+    "e2e": "tsx scripts/e2e.ts"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",

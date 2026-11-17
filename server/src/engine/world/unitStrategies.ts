@@ -24,7 +24,7 @@ export function moveToward(unit: Unit, target: string, ctx: Ctx, avoidHubs: bool
   const next = path[1];
   if (avoidHubs && isHub(ctx.content, next)) return false;
   const speed = ctx.content.balance.world.units.speedMult[unit.kind];
-  const total = Math.max(10, Math.round((ctx.graph.hours(unit.at, next) * 60) / speed));
+  const total = Math.max(ctx.content.balance.time.stepMinutes, Math.round((ctx.graph.hours(unit.at, next) * 60) / speed));
   releaseControl(ctx, unit);
   unit.edge = { from: unit.at, to: next, elapsed: 0, total };
   unit.at = null;
@@ -93,7 +93,7 @@ class MutantStrategy implements UnitStrategy {
         } else if (at === unit.target) {
           unit.state = 'holding';
           unit.holdSince = now;
-          unit.waitUntil = now + rng.int(2, 4) * 60;
+          unit.waitUntil = now + rng.int(cfg.huntHoldHours[0], cfg.huntHoldHours[1]) * 60;
         } else if (!unit.target || !moveToward(unit, unit.target, ctx, true)) {
           unit.state = 'returning';
         }

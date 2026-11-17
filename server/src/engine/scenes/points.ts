@@ -1,6 +1,6 @@
 import type { Ctx } from '../events';
 import type { Rng } from '../rng';
-import { GameError, type Content, type PointState, type SpotState } from '../types';
+import { GameError, type Content, type EventContext, type EventDef, type Kind, type PointState, type SpotState } from '../types';
 
 /**
  * Factory: builds the content of a point for one refresh cycle. One spot hides the main scenario,
@@ -8,6 +8,12 @@ import { GameError, type Content, type PointState, type SpotState } from '../typ
  */
 export class ScenarioFactory {
   constructor(private readonly content: Content) {}
+
+  /** Picks an event of the given context (road, friendly) for a kind, weighted by time of day. */
+  pickEvent(context: EventContext, kind: Kind, night: boolean, rng: Rng): EventDef | null {
+    const pool = [...this.content.events.values()].filter((e) => e.context === context && e.kind === kind);
+    return rng.weighted(pool, (e) => (night ? e.weightNight : e.weightDay));
+  }
 
   roll(locationId: string, rng: Rng, now: number, previousScenarioId: string | null): PointState {
     const { content } = this;

@@ -25,7 +25,7 @@ class MutantGrowth implements CampGrowthStrategy {
     const cfg = balance.world.camps.growth.mutants;
     const chance = cfg.base * (night ? cfg.nightMult : cfg.dayMult);
     if (!rng.chance(chance)) return 0;
-    return night && rng.chance(0.25) ? Math.min(2, cap - camp.pop) : 1;
+    return night && rng.chance(cfg.nightDoubleChance) ? Math.min(2, cap - camp.pop) : 1;
   }
 }
 
@@ -34,7 +34,7 @@ class MercGrowth implements CampGrowthStrategy {
   grow({ camp, cap, rng, balance }: GrowthInput): number {
     if (camp.pop >= cap) return 0;
     const cfg = balance.world.camps.growth.mercs;
-    const urgency = camp.pop < cap / 2 ? 1.5 : 1;
+    const urgency = camp.pop < cap / 2 ? cfg.lowPopMult : 1;
     return rng.chance(cfg.base * urgency) ? 1 : 0;
   }
 }

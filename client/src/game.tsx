@@ -37,7 +37,7 @@ export function useGame(): GameContextValue {
 
 /** Events that deserve a toast (the rest only go to the journal or drive the UI silently). */
 const TOAST_EVENTS = new Set([
-  'ThreatNear', 'PlayerEncounter', 'RoadZoneEntered', 'RoadEncounter', 'CampCollapsed', 'CampFounded',
+  'ThreatNear', 'PlayerEncounter', 'RoadZoneEntered', 'RoadZoneLeft', 'RoadEncounter', 'CampCollapsed', 'CampFounded',
   'LocationControlChanged', 'SkirmishResolved', 'HungerWarning', 'DayNightChanged', 'ActionCompleted',
   'ActionInterrupted', 'PointCleared', 'LevelUpReady', 'CampMade', 'CampBroken', 'ScenarioRefreshed', 'PlayerFled',
   'UnitArrived',

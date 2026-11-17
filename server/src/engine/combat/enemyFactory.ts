@@ -37,7 +37,7 @@ export class EnemyFactory {
     const ofKind = enemies.filter((e) => e.kind === kind);
     const weight = (e: EnemyDef): number => (req.night ? e.weightNight : e.weightDay) / (1 + 2 * Math.abs(e.level - target));
     // Only templates that can be scaled to the target level; if none is active now, take the nearest one.
-    const near = ofKind.filter((e) => Math.abs(e.level - target) <= 2);
+    const near = ofKind.filter((e) => Math.abs(e.level - target) <= this.content.balance.enemy.maxLevelShift);
     const picked = rng.weighted(near, weight);
     if (picked) return picked;
     return [...ofKind].sort((a, b) => Math.abs(a.level - target) - Math.abs(b.level - target))[0];
@@ -47,7 +47,8 @@ export class EnemyFactory {
     const { balance } = this.content;
     const target = this.targetLevel(req.danger, rng);
     const template = this.pickTemplate(req, target, rng);
-    const diff = Math.max(-2, Math.min(2, target - template.level));
+    const shift = balance.enemy.maxLevelShift;
+    const diff = Math.max(-shift, Math.min(shift, target - template.level));
     const scale = balance.enemy.scale;
     const level = template.level + diff;
     const hp = Math.max(4, template.hp + scale.hpPerLevel * diff);
@@ -76,5 +77,5 @@ export function localKind(run: RunState, content: Content, locationId: string, r
   if (camp && hostileToPlayer(camp.kind)) return camp.kind;
   const type = content.locations.get(locationId)?.type;
   if (type === 'lair' || type === 'wild' || type === 'anomaly') return 'mutants';
-  return rng.chance(0.6) ? 'mutants' : 'mercs';
+  return rng.chance(content.balance.enemy.localMutantChance) ? 'mutants' : 'mercs';
 }
