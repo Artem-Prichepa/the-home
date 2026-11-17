@@ -898,6 +898,12 @@ input:focus {
 .roll-enemy.roll-crit_success .roll-result {
   color: var(--bad);
 }
+.roll-surprise {
+  border-left-color: var(--warn);
+}
+.roll-surprise .roll-result {
+  color: var(--warn);
+}
 .die {
   flex: none;
   width: 30px;
@@ -965,6 +971,8 @@ input:focus {
   position: relative;
   aspect-ratio: 1 / 1;
   max-width: none;
+  min-width: 280px;
+  margin: 0 auto;
 }
 .map-svg {
   position: absolute;

@@ -74,8 +74,10 @@ export function Deltas({ deltas }: { deltas: NonNullable<RunView['lastOutcome']>
 export function RollView({ roll, animate }: { roll: RollRecord; animate?: boolean }) {
   const { t } = useTranslation();
   const who = roll.who === 'enemy' ? t('roll.enemy') : t('roll.you');
+  // With surprise the turn order is decided by the ambush, so the degree of the initiative roll does not matter.
+  const surprise = roll.type === 'initiative' && roll.note?.startsWith('surprise_');
   return (
-    <div className={`roll roll-${roll.degree} roll-${roll.who}`}>
+    <div className={surprise ? `roll roll-surprise roll-${roll.who}` : `roll roll-${roll.degree} roll-${roll.who}`}>
       <span className={`die${animate ? ' die-rolling' : ''}${roll.d20 === 20 ? ' die-max' : roll.d20 === 1 ? ' die-min' : ''}`} aria-label={`d20: ${roll.d20}`}>
         {roll.d20}
       </span>
@@ -95,9 +97,9 @@ export function RollView({ roll, animate }: { roll: RollRecord; animate?: boolea
           = <b>{roll.total}</b> {t('roll.vs')} <b>{roll.target}</b>
         </span>
         <span className="roll-result">
-          {t(`degree.${roll.degree}`)}
+          {surprise ? '' : t(`degree.${roll.degree}`)}
           {roll.damage !== undefined && ` · ${t('roll.damage', { n: roll.damage, dice: roll.damageDice })}`}
-          {roll.note && ` · ${t(`roll.note.${roll.note}`)}`}
+          {roll.note && `${surprise ? '' : ' · '}${t(`roll.note.${roll.note}`)}`}
         </span>
       </span>
     </div>

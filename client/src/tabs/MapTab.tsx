@@ -122,7 +122,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
           </div>
         </div>
         <div className="map-viewport">
-          <div className="map" style={{ width: `${zoom * 100}%` }}>
+          <div className="map" style={{ width: `calc(${zoom} * min(100%, 100vh - 270px))` }}>
             <svg viewBox="0 0 100 100" className="map-svg" aria-hidden="true">
               <defs>
                 <filter id="map-noise" x="0" y="0" width="100%" height="100%">
