@@ -300,8 +300,8 @@ server/
     repo/             інтерфейси, sqlite/, memory/
     http/             auth, game
     db/               схема, підключення, seed
-    sim/              боти й звіт балансу
+    sim/              боти й звіт балансу (sim.ts), поєдинки (duel.ts)
   test/               vitest
-scripts/              gen-icons.ts, play-api.ts, smoke-health.ts
+scripts/              gen-icons.ts (іконки й favicon), e2e.ts (наскрізний сценарій), play-api.ts, smoke-health.ts
 docs/                 ця документація
 ```

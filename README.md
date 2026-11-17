@@ -6,24 +6,25 @@
 
 ## Запуск
 
-Потрібен Node.js 20 або новіший.
+Потрібен Node.js 20 або новіший. Три команди:
 
 ```bash
 npm install
-npm start
-```
-
-Відкрийте http://localhost:3000. `npm start` збирає клієнт, створює базу `server/data/the-home.db`, заповнює каталог із JSON-контенту й запускає сервер, який віддає і API, і гру.
-
-Налаштування необов'язкові: скопіюйте `.env.example` у `.env` у корені й змініть, що потрібно (`PORT`, `JWT_SECRET`, `DB_PATH`). Без `.env` працюють значення для локальної гри.
-
-### Режим розробки
-
-```bash
+npm run db:seed
 npm run dev
 ```
 
-Сервер на :3000 із перезапуском при змінах і клієнт Vite на http://localhost:5173 (запити `/api` проксуються на сервер).
+Відкрийте http://localhost:5173. `db:seed` створює базу `server/data/the-home.db` і заповнює каталог із JSON-контенту; `dev` запускає сервер на :3000 і клієнт Vite на :5173 (запити `/api` проксуються на сервер).
+
+Налаштування необов'язкові: скопіюйте `.env.example` у `.env` у корені й змініть, що потрібно (`PORT`, `JWT_SECRET`, `DB_PATH`). Без `.env` працюють значення для локальної гри.
+
+### Одним сервером
+
+```bash
+npm start
+```
+
+Збирає клієнт і запускає сервер, який віддає і API, і гру на http://localhost:3000.
 
 ## Скрипти
 
@@ -33,7 +34,9 @@ npm run dev
 | `npm run dev` | сервер і клієнт у режимі розробки |
 | `npm test` | усі тести (vitest): рушій, світ, бій, API, seed, локалізація, іконки |
 | `npm run db:seed` | ідемпотентно перезаповнює каталог у базі з `server/content/*.json` (дані гравців не чіпає) |
+| `npm run e2e` | наскрізний сценарій через HTTP API на справжньому сервері (піднімає його сам): реєстрація, пропуск часу, торгівля, подорож через зону з подією, точка, пошук, бій, привал, рівень, смерть, рейтинг |
 | `npm run sim -- [забіги] [днів]` | симуляція балансу ботами без реального часу, наприклад `npm run sim -- 40 60` |
+| `npm run sim:duel` | поєдинки героя з ворогами свого рівня: раунди на бій і відсоток влучань |
 | `npm run icons` | перегенерувати SVG-іконки (`scripts/gen-icons.ts` → `client/src/assets/icons/`) |
 | `npm run play:api -- [url] [днів]` | пройти повний забіг через HTTP API запущеного сервера, наприклад `npm run play:api -- http://localhost:3000` |
 | `npm run typecheck` | перевірка типів сервера й клієнта |
@@ -66,6 +69,8 @@ docs/     документація
 - [docs/WORLD.md](docs/WORLD.md) — світ, назви, глосарій замін;
 - [docs/DECISIONS.md](docs/DECISIONS.md) — ухвалені рішення й підсумок балансу;
 - [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) — що варто переглянути;
+- [docs/PROGRESS.md](docs/PROGRESS.md) — усі вимоги промту з позначками виконання;
+- [docs/AUDIT.md](docs/AUDIT.md) — фінальний аудит: що зроблено, що частково, як перевірено;
 - [docs/mechanics-journal.md](docs/mechanics-journal.md) і [docs/claude-code-prompt-full.md](docs/claude-code-prompt-full.md) — вихідне завдання.
 
 ## API (коротко)

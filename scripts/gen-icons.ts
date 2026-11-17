@@ -132,4 +132,8 @@ for (const file of fs.readdirSync(OUT)) if (file.endsWith('.svg')) fs.unlinkSync
 const keys = Object.keys(ICONS).sort();
 for (const key of keys) fs.writeFileSync(path.join(OUT, `${key}.svg`), render(ICONS[key]) + '\n');
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(keys, null, 2) + '\n');
+// The browser tab icon: the hub icon in the accent colour (a favicon cannot inherit currentColor).
+const FAVICON = path.resolve(OUT, '../../../public/favicon.svg');
+fs.mkdirSync(path.dirname(FAVICON), { recursive: true });
+fs.writeFileSync(FAVICON, render(ICONS.map_hub).replaceAll('currentColor', '#dcdbc4') + '\n');
 console.log(`Generated ${keys.length} icons in ${OUT}`);

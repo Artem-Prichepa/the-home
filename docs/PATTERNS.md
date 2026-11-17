@@ -22,7 +22,23 @@
 
 **Рішення.** Інтерфейси `UserRepository`, `CatalogRepository`, `RunRepository`, `LeaderboardRepository` (`server/src/repo/interfaces.ts`). Дві реалізації: `repo/sqlite/` (`better-sqlite3`, транзакції) і `repo/memory/` (Map + `structuredClone`). `RunRepository.save` записує весь агрегат (`runs` + `run_items`, `run_points`, `run_camps`, `run_units`, `run_location_control`, `run_actions`, `run_events`, `run_exposure_cooldowns`) однією транзакцією.
 
-**Чому саме він.** Ті самі API-тести (`server/test/api.test.ts`) проходять з обома реалізаціями (`describe.each`), а тест рушія перевіряє, що агрегат після запису й читання з SQLite не змінюється.
+**Чому саме він.** Однаковий контрактний тест (`server/test/contracts.test.ts`, `describe.each`) і ті самі API-тести проходять з обома реалізаціями, а агрегат після запису й читання не змінюється.
+
+**Де викликається.**
+- `server/src/index.ts`: `createServer(createSqliteRepositories(db), …)` — справжній сервер; тести й `npm run e2e` підставляють `createMemoryRepositories()` або SQLite у тимчасовому файлі.
+- `server/src/server.ts`: `repos.catalog.loadAll()` — контент для рушія.
+- `server/src/http/game.ts`, клас `GameService`: `load()` → `repos.runs.findById`, `apply()` → `repos.runs.save`, `create()` → `findActiveByUser` / `create`, `current()` → `findLatestByUser`, `leaderboard()` → `repos.leaderboard.top`.
+- `server/src/http/auth.ts`, клас `AuthService`: `users.findByLogin`, `users.create`, `users.findById`.
+
+**Приклад** (`GameService.apply`, весь шлях однієї дії гравця):
+
+```ts
+apply(userId, runId, op) {
+  const result = op(this.engine, this.load(userId, runId)); // load → repos.runs.findById + перевірка власника
+  this.repos.runs.save(result.run);                          // одна транзакція: runs + усі run_*
+  return this.view(result.run, result.events, result.applied);
+}
+```
 
 ```mermaid
 classDiagram
@@ -72,6 +88,24 @@ classDiagram
 
 **Чому саме він.** Правила «що можна в якому режимі» зібрані в одному файлі й читаються як таблиця. Тест `run mode state machine` перевіряє заборонені дії в кожному режимі.
 
+**Де викликається.**
+- `server/src/engine/game.ts`, `GameEngine.play()`: кожна дія гравця йде через `modeStateFor(ctx, rng)` → `ops.travel(...)`, `ops.choice(...)` тощо.
+- `GameEngine.advance()` і `GameEngine.setClock()`: `clockStateOf(run).assertCanAdvance(run)`, `clockStateOf(run).setPaused(run, paused)`.
+- `server/src/engine/actions/commands.ts`: `pointBehavior(point).leave(...)` у `TravelCommand.start`, `pointBehavior(point).beginSearch(...)` у `SearchCommand.start`; `scenes/points.ts`, `tickPoints()` → `pointBehavior(point).tick(...)` на кожному кроці світу.
+
+**Приклад** (дозволена й заборонена дія в режимі `combat`):
+
+```ts
+class CombatModeState extends ModeState {
+  readonly mode = 'combat';
+  override combat(action: string, itemId?: string): void {
+    combatAction(this.ctx, this.rng(), action, itemId);
+  }
+}
+// engine.travel(runInCombat, 'tower')
+//   → ModeState.travel() → GameError('action_not_allowed', { mode: 'combat', action: 'travel' })
+```
+
 ```mermaid
 stateDiagram-v2
   [*] --> plan: новий забіг (двір Поріг)
@@ -120,6 +154,20 @@ stateDiagram-v2
 - `RoadChanceStrategy` (`world/zones.ts`): годинна ставка події в зоні за видом.
 
 **Чому саме він.** Кожну стратегію тестовано окремо (ріст уночі й удень, мисливський цикл, захоплення, ступені успіху атак), а клієнт отримує список дій бою з причинами недоступності прямо від стратегій.
+
+**Де викликається.**
+- `combat/combat.ts`: `combatAction()` → `combatStrategies[actionId]`; `availableCombatActions()` (для `view.ts`) → `combatStrategies[id].unavailable(turn)`.
+- `world/world.ts`: `hourly()` → `growthStrategies[camp.kind].grow(...)`; `decideUnits()` → `unitStrategies[unit.kind].decide(unit, ctx, rng)`.
+- `world/zones.ts`: `hourlyChance()` → `roadChanceStrategies[zone.kind].hourly(...)`; викликається з `world/encounters.ts` (`checkRoad`) і з `view.ts` (якісний ризик доріг).
+
+**Приклад** (цикл бою не знає, що робить дія):
+
+```ts
+const strategy = combatStrategies[actionId as CombatActionId];
+const reason = strategy.unavailable(turn);          // 'no_ammo', 'already_aiming', …
+if (reason) throw new GameError('combat_action_unavailable', { action: actionId, reason });
+const result = strategy.execute(turn);              // 'continue' | 'fled' | 'free_attack'
+```
 
 ```mermaid
 classDiagram
@@ -175,6 +223,21 @@ classDiagram
 
 **Чому саме він.** Код, що запускає бій, не знає про шаблони й масштабування. Тести перевіряють межі рівнів, масштабування й ваги дня/ночі (нічниця не трапляється вдень).
 
+**Де викликається.**
+- `EnemyFactory.create`: `world/encounters.ts` (`checkLocation` — ворожа група на місці гравця, `checkCampAttack` — напад на привал), `scenes/scenes.ts` (`choose` — варіант сценарію з боєм), `sim/duel.ts`.
+- `ScenarioFactory.roll`: `GameEngine.createRun` (усі точки нового забігу) і `scenes/points.ts` (`reroll` під час оновлення точки).
+- `ScenarioFactory.pickEvent`: `world/encounters.ts` — подія на дорозі за видом зони й дружня подія сусідів.
+
+**Приклад** (зустріч на місці):
+
+```ts
+const enemy = new EnemyFactory(content).create(
+  { kind: hostile.kind, danger: effectiveDanger(run, content, run.locationId), night: isNight(run.elapsedMinutes, content.balance) },
+  rng,
+); // → { templateId: 'lock_breaker', level: 5, hp: 16, ac: 16, attackBonus: 9, fleeDc: 16, … }
+startCombat(ctx, rng, enemy, { origin: 'unit', unitId: hostile.id, returnMode: run.mode });
+```
+
 ```mermaid
 classDiagram
   class EnemyFactory {
@@ -203,7 +266,21 @@ classDiagram
 
 **Рішення.** Абстрактний `Command` з `start`, `tick(minutes)`, `complete`, `interrupt(reason)`. Серіалізована частина (`ActionState`: тип, минуло, тривалість, дані) зберігається в `run_actions`; `commandFor(state)` відновлює об'єкт команди за типом. Команди: `TravelCommand` (рух по ребрах, проміжні вузли, розворот), `SearchCommand` (відкриває сцену), `RestCommand`, `CampCommand` (привал, події `CampMade`/`CampBroken`), `HealCommand`, `TradeCommand`, `EquipCommand`. `startCommand` гарантує, що одночасно йде одна дія.
 
-**Чому саме він.** Цикл `advance` знає лише `tickAction(ctx, 1)`; нова тривала дія додається одним класом. Тести перевіряють `start/tick/complete/interrupt` для подорожі, відпочинку, привалу, лікаря, торгівлі й екіпірування.
+**Чому саме він.** Цикл `advance` знає лише `tickAction(ctx, 1)`; нова тривала дія додається одним класом. Тести перевіряють `start/tick/complete/interrupt` для подорожі, відпочинку, привалу, пошуку, лікаря, торгівлі й екіпірування (`contracts.test.ts`, `engine-core.test.ts`).
+
+**Де викликається.**
+- Старт: `run/states.ts` (`MapState.travel`, `TravelState.travel`/`camp`, `PlanState.searchSpot`/`camp`, `ModeState.doEquip`) і `run/npc.ts` (лікар, відпочинок, торгівля) → `startCommand(ctx, XCommand.create(...))`.
+- Хід часу: `advance.ts`, `advanceCore()` → `tickAction(ctx, 1)` щохвилини.
+- Переривання: `ModeState.doCancel` (кнопки «зупинитися / повернути / скасувати»), `interruptAction` у `world/encounters.ts` (зустріч, напад на привал), `retreatOnRoad` після відступу з події на дорозі.
+- Збереження: `ActionState` пишеться в `run_actions` у `SqliteRunRepository.save`; `commandFor(state)` відновлює об'єкт.
+
+**Приклад** (привал і його переривання нападом):
+
+```ts
+startCommand(ctx, CampCommand.create(ctx, 4));  // start: −1 їжа, −1 набір, подія CampMade
+tickAction(ctx, 1);                             // tick: +4 HP/год через накопичувач
+commandFor(run.action!).interrupt(ctx, 'attack'); // CampBroken + ActionInterrupted, run.action = null
+```
 
 ```mermaid
 classDiagram
@@ -240,7 +317,7 @@ classDiagram
 
 **Проблема.** Одна подія в рушії (наприклад, «гравця вбито» або «ворожа група поруч») має кілька незалежних наслідків: запис у журнал, сповіщення в клієнт, лічильник рейтингу, зміна швидкості годинника. Якщо рушій викликатиме все це напряму, він залежатиме від журналу, рейтингу й клієнта.
 
-**Рішення.** `EventBus` (`events.ts`) з `subscribe(type, listener)` і `publish(event)`. Рушій лише публікує доменні події (`UnitSpawned`, `UnitArrived`, `SkirmishResolved`, `CampCollapsed`, `CampFounded`, `LocationControlChanged`, `PlayerEncounter`, `RoadZoneEntered`, `RoadEncounter`, `ScenarioRefreshed`, `DayNightChanged`, `HungerWarning`, `ThreatNear`, `ActionCompleted`, `ActionInterrupted`, `PlayerDied` та службові `EnemyKilled`, `PointCleared`, `CouponsEarned`, `LevelUpReady` тощо). Підписники підключаються в `createCtx`:
+**Рішення.** `EventBus` (`events.ts`) з `subscribe(type, listener)` і `publish(event)`. Рушій лише публікує доменні події (`UnitSpawned`, `UnitArrived`, `SkirmishResolved`, `CampCollapsed`, `CampFounded`, `LocationControlChanged`, `PlayerEncounter`, `RoadZoneEntered`, `RoadZoneLeft`, `RoadEncounter`, `ScenarioRefreshed`, `DayNightChanged`, `HungerWarning`, `ThreatNear`, `ActionCompleted`, `ActionInterrupted`, `PlayerDied` та службові `EnemyKilled`, `PointCleared`, `CouponsEarned`, `LevelUpReady` тощо). Підписники підключаються в `createCtx`:
 
 - **журнал:** зберігає останні 60 видимих подій у `run_events`;
 - **відповідь API:** збирає видимі події операції (з урахуванням туману війни) для сповіщень клієнта;
@@ -248,6 +325,19 @@ classDiagram
 - **реакції годинника:** `ThreatNear` вмикає автосповільнення або автопаузу за прапорцями конфігу.
 
 **Чому саме він.** Додати нового слухача (наприклад, досягнення) можна без зміни рушія; тест перевіряє, що `ThreatNear` один раз зменшує швидкість до ×1.
+
+**Де викликається.**
+- `events.ts`, `createCtx()`: створює `EventBus` і підключає чотирьох підписників (`attachCounters`, `attachClockReactions`, `attachJournal` разом зі збором для відповіді API).
+- `GameEngine.op()` і `buildRunView()` створюють контекст через `createCtx`; усі модулі рушія публікують події через `ctx.emit(...)` (наприклад, `world/world.ts` — `UnitSpawned`, `CampCollapsed`; `combat/combat.ts` — `EnemyKilled`; `advance.ts` — `HungerWarning`).
+- `GameService.apply()` повертає `ctx.collected` клієнту як `events`; клієнт (`client/src/game.tsx`) робить із них сповіщення.
+
+**Приклад** (лічильник рейтингу живе в підписнику, а не в бою):
+
+```ts
+ctx.bus.subscribe('EnemyKilled', () => { ctx.run.kills += 1; });    // events.ts
+// combat/combat.ts, victory():
+ctx.emit('EnemyKilled', { enemy: enemy.templateId, kind: enemy.kind, level: enemy.level });
+```
 
 ```mermaid
 sequenceDiagram
@@ -275,6 +365,21 @@ sequenceDiagram
 **Рішення.** `StatSource` з методами `get(key)`, `dexCap()`, `describe()`. `BaseHero` — основа. `StatLayer` — абстрактний декоратор, що делегує внутрішньому джерелу й додає свої модифікатори. Шари: `ArmorLayer` (ще й звужує `dexCap`), `WeaponLayer`, `ArtifactLayer` (бонус + мінус), `TempEffectLayer`. `buildStatSource` обгортає героя в порядку основа → броня → зброя → відлунки → ефекти. `heroSheet` з цього рахує модифікатори, макс. HP, КБ і все інше.
 
 **Чому саме він.** Шари лише додають, основа не змінюється (тест це перевіряє). `describe()` віддає список шарів, і вкладка «Герой» показує гравцю, з чого складається кожне число. Мінус відлунка «голод +50%» через той самий механізм прискорює голод у циклі часу.
+
+**Де викликається.**
+- `hero/stats.ts`, `heroSheet()` → `buildStatSource(run, content, temp)`.
+- `heroSheet` використовують: `combat/combat.ts` (КБ героя з тимчасовими шарами «Захист» і «Втрата рівноваги», модифікатори атаки), `scenes/scenes.ts` (`choose` — модифікатор перевірки й опір вивихам), `advance.ts` (`hungerPct`, `regenPerHour`), `run/prices.ts` (Харизма в цінах), `actions/commands.ts` (макс. HP при відпочинку), `view.ts` (вкладка «Герой» з шарами).
+
+**Приклад** (КБ із шарами, як у тесті `hero-combat.test.ts`):
+
+```ts
+run.hero.stats.dex = 18;               // мод +4
+run.equipment.armor = 'plated';        // КБ +3, ліміт Спритності +2
+run.equipment.artifact1 = 'echo_knot'; // КБ +2, Чуття −2
+run.hero.level = 5;
+heroSheet(run, content).ac;                                       // 10 + 5 + min(4, 2) + 3 + 2 = 22
+heroSheet(run, content, [{ id: 'defend', mods: { ac: 2 } }]).ac;  // 24 (TempEffectLayer)
+```
 
 ```mermaid
 classDiagram
