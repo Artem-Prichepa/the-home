@@ -299,10 +299,10 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
                 </>
               )}
               {selUnits.map((u) => (
-                <span key={u.id} className="kv-row">
+                <div key={u.id} className="kv-row">
                   <dt>{t('map.group', { kind: t(`kind.${u.kind}`) })}</dt>
                   <dd>{t('map.pop', { n: u.size })}</dd>
-                </span>
+                </div>
               ))}
               {!selWorld?.visible && (
                 <>
@@ -376,7 +376,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
         <Panel title={t('map.worldNow')}>
           <dl className="kv">
             {KINDS.map((k) => (
-              <span key={k} className="kv-row">
+              <div key={k} className="kv-row">
                 <dt>
                   <i className={`swatch swatch-${k}`} /> {t(`kindOne.${k}`)}
                 </dt>
@@ -386,7 +386,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
                     groups: run.world.units.filter((u) => u.kind === k).length,
                   })}
                 </dd>
-              </span>
+              </div>
             ))}
             <dt>{t('map.held')}</dt>
             <dd>{run.world.locations.filter((l) => l.controlledBy).length}</dd>
