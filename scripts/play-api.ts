@@ -83,6 +83,9 @@ async function main() {
       else if (!run.combat.actions.find((a: Json) => a.id === 'attack')?.disabled) await post('combat', { action: 'attack' });
       else await post('combat', { action: 'melee' });
       if (!run.combat) stats.fights++;
+    } else if (run.encounter) {
+      const open = run.encounter.actions.filter((x: Json) => !x.disabled).map((x: Json) => x.id as string);
+      await post('encounter', { action: hpPct() < 0.3 && open.includes('flee') ? 'flee' : open.includes('ambush') ? 'ambush' : 'fight' });
     } else if (run.scene) {
       stats.scenes++;
       const open = run.scene.choices.filter((c: Json) => !c.disabled);

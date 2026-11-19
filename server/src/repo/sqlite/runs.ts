@@ -5,6 +5,7 @@ import type {
   Control,
   Cooldown,
   DomainEvent,
+  EncounterState,
   PointState,
   RunState,
   Slot,
@@ -40,7 +41,8 @@ export class SqliteRunRepository implements RunRepository {
       s.hero.stats.str, s.hero.stats.dex, s.hero.stats.con, s.hero.stats.per, s.hero.stats.cha,
       s.food, s.coupons, s.couponsEarnedTotal, s.kills, s.clears, s.clearScore,
       s.locationId, s.prevLocationId, j(s.edge), j(s.scene), j(s.combat), j(s.lastOutcome), s.modal,
-      JSON.stringify(s.visited), JSON.stringify(s.misc), s.deathCause,
+      // The standoff state rides inside misc_json, so the schema does not change.
+      JSON.stringify(s.visited), JSON.stringify({ ...s.misc, encounter: s.encounter }), s.deathCause,
       s.status === 'dead' ? new Date().toISOString() : null,
     ];
   }
@@ -137,6 +139,7 @@ export class SqliteRunRepository implements RunRepository {
   }
 
   private hydrate(r: Row): RunState {
+    const { encounter: storedEncounter, ...miscRest } = p(r.misc_json, {} as RunState['misc'] & { encounter?: EncounterState | null });
     const id = Number(r.id);
     const inventory: Record<string, number> = {};
     const equipment: Record<Slot, string | null> = { weapon: null, armor: null, artifact1: null, artifact2: null, artifact3: null };
@@ -240,6 +243,7 @@ export class SqliteRunRepository implements RunRepository {
       action,
       scene: p(r.scene_json, null),
       combat: p(r.combat_json, null),
+      encounter: storedEncounter ?? null,
       lastOutcome: p(r.last_outcome_json, null),
       modal: (str(r.modal) as RunState['modal']) ?? null,
       points,
@@ -250,7 +254,7 @@ export class SqliteRunRepository implements RunRepository {
       journal,
       visited: p(r.visited_json, []),
       deathCause: str(r.death_cause),
-      misc: p(r.misc_json, {} as RunState['misc']),
+      misc: miscRest,
     };
   }
 }

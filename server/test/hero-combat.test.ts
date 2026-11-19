@@ -564,6 +564,7 @@ describe('hubs: doctor, trader, death and the boards', () => {
     placeAt(run, 'depot');
     addUnit(run, 'mutants', 'depot');
     run = engine.advance(run, 10).run;
+    run = engine.encounter(run, 'fight').run;
     run.hero.hp = 999;
     run.combat!.enemy.hp = 1;
     while (run.combat) run = engine.combat(run, 'melee').run;

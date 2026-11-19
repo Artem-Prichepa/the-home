@@ -4,7 +4,7 @@
 
 Позначки: `[x]` працює й перевірено (у дужках чим), `[~]` зроблено частково (написано, чого бракує), `[!]` залежить від відкритого питання (посилання на `OPEN_QUESTIONS.md`), `[ ]` не зроблено.
 
-Скорочення перевірок: **core** `server/test/engine-core.test.ts`, **world** `world.test.ts`, **hero** `hero-combat.test.ts`, **contracts** `contracts.test.ts`, **api** `api.test.ts`, **seed** `seed.test.ts`, **i18n** `i18n-icons.test.ts`, **auth** `auth.test.ts`; **e2e** `npm run e2e`; **sim** `npm run sim`; **duel** `npm run sim:duel`; **знімки** — headless Edge (див. `AUDIT.md`).
+Скорочення перевірок: **encounter** `encounter.test.ts`, **core** `server/test/engine-core.test.ts`, **world** `world.test.ts`, **hero** `hero-combat.test.ts`, **contracts** `contracts.test.ts`, **api** `api.test.ts`, **seed** `seed.test.ts`, **i18n** `i18n-icons.test.ts`, **auth** `auth.test.ts`; **e2e** `npm run e2e`; **sim** `npm run sim`; **duel** `npm run sim:duel`; **знімки** — headless Edge (див. `AUDIT.md`).
 
 Файл створено після додатку до промту, коли код уже існував; кожен пункт перевірено заново.
 
@@ -80,7 +80,7 @@
 - [x] Контроль `run_location_control`: захоплення після кількох годин, небезпека +1, зачистка шкодить утримувачам (world, hero: «clearing a scenario on mercenary ground…»).
 - [x] Сутички лише на місцях, щокроку, чиста функція, розмір × множник виду, розкид, програвши зменшуються або відступають; пари змінені–ключники, сусіди проти обох; табір обороняється (world: «skirmishes»).
 - [x] Сусіди підсилюють свій табір: група, що повернулась, вливається в населення; група без дому приєднується до найближчого табору сусідів.
-- [x] Зустріч на місці: автопауза й бій (Factory за видом групи, ваги доби); сусіди дають дружню подію; втеча — на попереднє місце (world: «encounters with the player»; hero: втеча).
+- [x] Зустріч на місці: автопауза й покроковий вибір дій (див. «Додаткове завдання» нижче), бій через Factory за видом групи й ваги доби; сусіди дають дружню подію; втеча — на попереднє місце (world: «encounters with the player»; encounter; hero: втеча).
 - [x] Зони впливу: коло навколо табору й групи, радіус від `pop`/`size` і виду; ключники, що утримують місце, мають ширшу зону; зона рухомої групи рухається (world, `zones.ts`).
 - [x] Перетин ребра з колом зони, небезпечні ділянки (world: «segment-circle intersection…»).
 - [x] Шанс на дорозі лише в зоні: `p_hour = base × (1 + k × pop/size) × timeOfDay`, межі, `p_step = 1 − (1 − p_hour)^(step/60)` (world, contracts).
@@ -191,11 +191,35 @@
 
 - [x] Чистий клон запускається за README, тести й seed проходять, клієнт і сервер стартують, час іде, пауза й швидкості працюють, групи рухаються (`AUDIT.md`, розділ B).
 
+## Додаткове завдання: поява групи на локації гравця → покроковий режим
+
+Завдання з `agent-task-arrival-encounter.md`. Нова тестова група **encounter** — `server/test/encounter.test.ts`.
+
+- [x] Подія `GroupArrivedAtPlayer` (`unitId`, `kind`, `size`, `locationId`, `arrivedBy`, `noticed`); лише для локації, де стоїть гравець; на дорозі й під туманом її немає (encounter: «under the fog of war or on the road nothing happens»).
+- [x] Розрізняється, хто до кого прийшов: група зайшла (`unit`) чи гравець увійшов до групи (`player`) (encounter).
+- [x] Режим: новий стан `encounter` (State `EncounterModeState`), автопауза `encounter` за прапорцем `balance.autoPause.encounter`, годинник заблоковано до рішення (encounter, world).
+- [x] `run.encounter = { unitId, kind, size, locationId, phase: 'arrival' | 'hiding' | 'noticed', noticed, arrivedBy, cover, round, quietWaits, returnMode, log, lastKey }`; зберігається в `misc_json` без зміни схеми (encounter: «persistence», SQLite і memory).
+- [x] Перший огляд групи (кидок пильності зі штрафом «щойно зайшли») вирішує, чи героя вже помітили (encounter).
+- [x] Дії як Strategy, окремий клас на дію: `HideStrategy`, `AmbushStrategy`, `WaitStrategy`, `FleeStrategy`, а також `FightStrategy` і `ParleyStrategy` (лише ключники); кожна має d20 із чотирма ступенями й наслідки: сховався / не помітили / помітили / бій із сюрпризом чи без / група пішла / втеча / відкуп (encounter: «strategies», по тесту на кожну стратегію).
+- [x] Перехід у бій: сюрприз гравця або ворога, бонус ініціативи, поранений ворог після критичної засідки; бій пов'язаний із групою (перемога зменшує її) (encounter, world).
+- [x] Command: `EncounterCommand` валідує запит (режим, дія, доступність, група на місці), виконує стратегію, застосовує наслідок і публікує `EncounterResolved` в EventBus → журнал і відповідь API (encounter: «validates the request and announces…»).
+- [x] `buildRunView` віддає лише id, числа й ключі локалізації: стан зустрічі, кидки, список дій із DC і причинами блокування (`noticed`, `cannot_talk`, `need_coupons`) (encounter: «the view gives ids, numbers and keys only…»).
+- [x] `POST /runs/:id/encounter { action }` з валідацією `zod` (e2e: віха `group_encounter`).
+- [x] Баланс у `balance.json` (`groupEncounter`): базова складність, укриття (і подвійне для «сховатися»), ніч/день, бонус схованки, штраф «помітили», штраф «зайшли відкрито», штраф першого огляду, пильність за видом і розміром групи, погоня, бонус за стрілецьку зброю й ініціативу, мито, кулдаун.
+- [x] Сусіди не нападають: без зустрічі, дружня подія з власними діями (encounter: «allies never start a standoff»).
+- [x] Детермінізм: той самий стан і той самий вибір дають той самий результат (encounter: «is deterministic»).
+- [x] Без автопаузи (`autoPause.encounter = false`) час іде, а герой, що не відповідає, «завмирає» щокроку (encounter: «without the auto-pause»).
+- [x] Клієнт: панель зустрічі у вкладці «Журнал» у стилі сцен (`EncounterPanel.tsx`), сповіщення й записи журналу, тексти uk + en (`locales/*/standoff.json`); локалізація всіх ключів, які може видати зустріч (encounter: «localisation of the standoff»).
+- [x] Сценарій у браузері (headless Edge, `AUDIT.md`): гравець на Складі → заходить група ключників → «автопауза: зустріч» → вибір дій → у журналі «Ви сховалися», «Вас не помітили» / «Вас помітили», «Зустріч переросла в бій» або «Ключники пішли далі»; помилок у консолі немає.
+- [x] Бот симуляції, `e2e` і `play-api` грають через новий режим (sim, e2e 15/15).
+- [x] `npm test` (144) і `npm run typecheck` без помилок.
+- [x] Три старі тести, що фіксували правило «ворожа група на місці → одразу бій», переписано під нове правило з цього завдання (зустріч → «вийти й битися» → бій), а не послаблено.
+
 ## Підсумок
 
 | Позначка | Кількість |
 |---|---|
-| `[x]` | 140 |
+| `[x]` | 159 |
 | `[~]` | 1 |
 | `[!]` | 3 |
 | `[ ]` | 0 |

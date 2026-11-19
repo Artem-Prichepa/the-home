@@ -7,7 +7,14 @@ const HOSTILE: Record<Kind, Kind[]> = {
   allies: ['mutants', 'mercs'],
 };
 
-export const areHostile = (a: Kind, b: Kind): boolean => HOSTILE[a].includes(b);
+/** Every pair of factions that fight each other when they meet. */
+export const HOSTILE_PAIRS: [Kind, Kind][] = [
+  ['mutants', 'mercs'],
+  ['allies', 'mutants'],
+  ['allies', 'mercs'],
+];
+
+export const areHostile =(a: Kind, b: Kind): boolean => HOSTILE[a].includes(b);
 export const hostileToPlayer = (kind: Kind): boolean => kind !== 'allies';
 
 export const isHub = (content: Content, locationId: string): boolean => content.locations.get(locationId)?.kind === 'hub';

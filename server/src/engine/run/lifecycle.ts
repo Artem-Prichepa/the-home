@@ -13,6 +13,7 @@ export function die(ctx: Ctx, cause: string): void {
   run.action = null;
   run.scene = null;
   run.combat = null;
+  run.encounter = null;
   run.modal = null;
   run.deathCause = cause;
   ctx.emit('PlayerDied', { cause, day: dayOf(run.elapsedMinutes), kills: run.kills, clears: run.clears });
@@ -27,6 +28,7 @@ export function syncAutoPause(run: RunState, content: Content): void {
   let reason: string | null = null;
   if (run.status === 'dead') reason = 'dead';
   else if (run.combat) reason = 'combat';
+  else if (run.encounter && flags.encounter) reason = 'encounter';
   else if (run.hero.pendingLevelUps > 0) reason = 'levelup';
   else if (run.scene && flags.scene) reason = 'scene';
   else if (run.modal && flags.modal) reason = run.modal;

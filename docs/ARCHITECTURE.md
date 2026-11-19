@@ -86,7 +86,7 @@ stateDiagram-v2
   direction LR
   paused --> running: clock paused=false
   running --> paused: clock paused=true або загроза (прапорець)
-  running --> blocked: бій, вибір, торгівля, лікар, рівень, смерть
+  running --> blocked: бій, зустріч із групою, вибір, торгівля, лікар, рівень, смерть
   paused --> blocked: те саме
   blocked --> running: ситуацію розв'язано, ручна пауза була знята
   blocked --> paused: ситуацію розв'язано, ручна пауза стояла

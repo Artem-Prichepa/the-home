@@ -82,7 +82,7 @@ classDiagram
 
 **Рішення.** Три машини станів:
 
-- **Режим забігу** (`run/states.ts`): абстрактний `ModeState` реалізує всі операції гравця як відмову з кодом `action_not_allowed` і параметрами `{ mode, action }`. Підкласи `MapState`, `TravelState`, `PlanState`, `SceneModeState`, `CombatModeState`, `DeadState` перевизначають лише дозволене. Фасад `GameEngine` кожну дію гравця передає в `modeStateFor(ctx)`.
+- **Режим забігу** (`run/states.ts`): абстрактний `ModeState` реалізує всі операції гравця як відмову з кодом `action_not_allowed` і параметрами `{ mode, action }`. Підкласи `MapState`, `TravelState`, `PlanState`, `SceneModeState`, `CombatModeState`, `EncounterModeState` (покрокова зустріч із групою: лише її дії й лікування), `DeadState` перевизначають лише дозволене. Фасад `GameEngine` кожну дію гравця передає в `modeStateFor(ctx)`.
 - **Стан точки** (`scenes/points.ts`): `fresh` → `in_progress` → `recovering` → `fresh`. Кожен стан по-своєму відповідає на `beginSearch`, `leave`, `tick`.
 - **Стан годинника** (`clock.ts`): `running`, `paused`, `blocked` (автопауза). `blocked` не дає ні просунути час, ні зняти паузу.
 
@@ -116,7 +116,11 @@ stateDiagram-v2
   travel --> travel: зупинка / розворот / привал
   travel --> scene: подія в зоні на дорозі
   plan --> scene: пошук місця завершено
-  plan --> combat: ворожа група на місці
+  plan --> encounter: ворожа група на місці
+  encounter --> encounter: сховався / не помітили / помітили
+  encounter --> combat: засідка, бій або провал
+  encounter --> plan: група пішла / відкуп
+  encounter --> travel: втеча на дорогу
   scene --> scene: next_event_id
   scene --> combat: варіант із боєм
   scene --> plan: кінець або вихід
@@ -152,6 +156,7 @@ stateDiagram-v2
 - `CampGrowthStrategy` (`world/campStrategies.ts`): змінені швидко ростуть уночі, ключники стабільно, сусіди повільно вдень.
 - `UnitStrategy` (`world/unitStrategies.ts`): змінені полюють уночі й повертаються на світанку, ключники патрулюють і захоплюють, сусіди водять каравани.
 - `RoadChanceStrategy` (`world/zones.ts`): годинна ставка події в зоні за видом.
+- `EncounterActionStrategy` (`encounter/encounter.ts`): дії покрокової зустрічі з групою — `HideStrategy`, `AmbushStrategy`, `WaitStrategy`, `FleeStrategy`, `FightStrategy`, `ParleyStrategy`. Кожна має `unavailable` (причина блокування для клієнта), `check` (стат і DC для клієнта) і `execute` (кидок d20 і наслідок без зміни стану).
 
 **Чому саме він.** Кожну стратегію тестовано окремо (ріст уночі й удень, мисливський цикл, захоплення, ступені успіху атак), а клієнт отримує список дій бою з причинами недоступності прямо від стратегій.
 
@@ -266,6 +271,8 @@ classDiagram
 
 **Рішення.** Абстрактний `Command` з `start`, `tick(minutes)`, `complete`, `interrupt(reason)`. Серіалізована частина (`ActionState`: тип, минуло, тривалість, дані) зберігається в `run_actions`; `commandFor(state)` відновлює об'єкт команди за типом. Команди: `TravelCommand` (рух по ребрах, проміжні вузли, розворот), `SearchCommand` (відкриває сцену), `RestCommand`, `CampCommand` (привал, події `CampMade`/`CampBroken`), `HealCommand`, `TradeCommand`, `EquipCommand`. `startCommand` гарантує, що одночасно йде одна дія.
 
+Окремо, для миттєвих рішень, є `EncounterCommand` (`encounter/encounter.ts`): класична команда-запит з `validate()` (режим, відома дія, доступність, група ще на місці) і `execute()` (стратегія → наслідок → подія `EncounterResolved`). Вона не наслідує `Command` тривалих дій, бо не триває в часі; викликається з `EncounterModeState.encounter()`.
+
 **Чому саме він.** Цикл `advance` знає лише `tickAction(ctx, 1)`; нова тривала дія додається одним класом. Тести перевіряють `start/tick/complete/interrupt` для подорожі, відпочинку, привалу, пошуку, лікаря, торгівлі й екіпірування (`contracts.test.ts`, `engine-core.test.ts`).
 
 **Де викликається.**
@@ -323,6 +330,8 @@ classDiagram
 - **відповідь API:** збирає видимі події операції (з урахуванням туману війни) для сповіщень клієнта;
 - **лічильники рейтингу:** вбиті, зачистки з вагою, зароблені талони;
 - **реакції годинника:** `ThreatNear` вмикає автосповільнення або автопаузу за прапорцями конфігу.
+
+Покрокова зустріч публікує `GroupArrivedAtPlayer` (лише для локації гравця, тож туман війни не порушується) і `EncounterResolved` після кожного рішення; обидві йдуть у журнал і в сповіщення клієнта тим самим шляхом.
 
 **Чому саме він.** Додати нового слухача (наприклад, досягнення) можна без зміни рушія; тест перевіряє, що `ThreatNear` один раз зменшує швидкість до ×1.
 

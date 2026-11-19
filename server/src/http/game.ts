@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { GameEngine, type OpResult } from '../engine/game';
-import { GameError, SLOTS, STATS, type Content, type DomainEvent, type RunState } from '../engine/types';
+import { ENCOUNTER_ACTIONS, GameError, SLOTS, STATS, type Content, type DomainEvent, type RunState } from '../engine/types';
 import { buildContentView, buildRunView, type RunView } from '../engine/view';
 import type { LeaderboardType, Repositories } from '../repo/interfaces';
 import type { AuthedRequest } from './auth';
@@ -79,6 +79,7 @@ const schemas = {
   spot: z.object({ spotId: id }),
   choice: z.object({ choiceId: id }),
   combat: z.object({ action: id, itemId: id.optional() }),
+  encounter: z.object({ action: z.enum(ENCOUNTER_ACTIONS) }),
   equip: z.object({ slot: z.enum(SLOTS as [string, ...string[]]), itemId: id.nullable() }),
   use: z.object({ itemId: id }),
   levelup: z.object({ stat: z.enum(STATS).optional() }),
@@ -148,6 +149,11 @@ export function gameRouter(service: GameService): Router {
   router.post('/runs/:id/combat', (req, res) => {
     const body = schemas.combat.parse(req.body);
     res.json(service.apply(user(req), runId(req), (e, run) => e.combat(run, body.action, body.itemId)));
+  });
+
+  router.post('/runs/:id/encounter', (req, res) => {
+    const { action } = schemas.encounter.parse(req.body);
+    res.json(service.apply(user(req), runId(req), (e, run) => e.encounter(run, action)));
   });
 
   router.post('/runs/:id/equip', (req, res) => {

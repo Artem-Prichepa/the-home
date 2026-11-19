@@ -22,6 +22,8 @@ import {
   type RunMode,
   type RunState,
   type SceneState,
+  type SpotResult,
+  type SpotState,
 } from '../types';
 import { activeCampAt, controlOf, damageUnit, effectiveDanger, hostileToPlayer } from '../world/common';
 import { applyEffects } from './effects';
@@ -108,6 +110,40 @@ function currentEvent(ctx: Ctx): { scene: SceneState; event: EventDef } {
 function sinkDeltas(run: RunState): Deltas {
   if (!run.lastOutcome) run.lastOutcome = { context: 'clear', textKey: null, roll: null, deltas: {} };
   return run.lastOutcome.deltas;
+}
+
+function cloneDeltas(d: Deltas): Deltas {
+  return { ...d, ...(d.items ? { items: d.items.map((i) => ({ ...i })) } : {}) };
+}
+
+/** Adds the numbers (and item counts) of `from` into `into`. */
+function mergeDeltas(into: Deltas, from: Deltas): void {
+  for (const key of ['hp', 'food', 'coupons', 'xp'] as const) {
+    const value = from[key];
+    if (value) into[key] = (into[key] ?? 0) + value;
+  }
+  if (!from.items?.length) return;
+  if (!into.items) into.items = [];
+  const list = into.items;
+  for (const it of from.items) {
+    const row = list.find((r) => r.id === it.id);
+    if (row) row.qty += it.qty;
+    else list.push({ ...it });
+  }
+}
+
+/** The spot whose search owns the scene (scenario stages and generic spot events). */
+function spotOfScene(run: RunState, scene: SceneState): SpotState | undefined {
+  if (!scene.spotId || (scene.context !== 'scenario' && scene.context !== 'spot')) return undefined;
+  return run.points[scene.locationId ?? run.locationId]?.spots[scene.spotId];
+}
+
+/** Remembers what a step of the search produced, so the plan can show it after the scene is over. */
+function recordSpotResult(run: RunState, scene: SceneState, entry: SpotResult): void {
+  const spot = spotOfScene(run, scene);
+  if (!spot) return;
+  if (!spot.results) spot.results = [];
+  spot.results.push(entry);
 }
 
 /** The whole scenario is finished: the point is cleared, the player gets points, XP and (on anomalies) an artifact. */
@@ -222,6 +258,12 @@ export function choose(ctx: Ctx, rng: Rng, choiceId: string): void {
   run.lastOutcome = { context: scene.context, textKey: `ev.${event.id}.o.${choice.id}.${key}`, roll, deltas };
   applyEffects(ctx, rng, outcome.fx, deltas, danger);
   if (run.hero.hp <= 0) return die(ctx, `event:${event.id}`);
+  recordSpotResult(run, scene, {
+    textKey: `ev.${event.id}.o.${choice.id}.${key}`,
+    degree: roll ? roll.degree : null,
+    deltas: cloneDeltas(deltas),
+    ...(outcome.combat ? { fought: true } : {}),
+  });
 
   const cont: Continuation = { next: outcome.next ?? null, exit: outcome.exit === true, travel: outcome.travel ?? null };
   if (outcome.combat) {
@@ -252,6 +294,7 @@ function leaveScene(ctx: Ctx): void {
   const { scene } = currentEvent(ctx);
   if (scene.context !== 'scenario' && scene.context !== 'spot') throw new GameError('cannot_leave_scene');
   run.lastOutcome = { context: scene.context, textKey: 'scene.left', roll: null, deltas: {} };
+  recordSpotResult(run, scene, { textKey: 'scene.left', degree: null, deltas: {} });
   run.scene = null;
   if (scene.context === 'scenario') {
     const point = run.points[scene.locationId ?? run.locationId];
@@ -266,7 +309,12 @@ export function afterCombatVictory(ctx: Ctx, rng: Rng, after: NonNullable<Combat
   const { run, content } = ctx;
   const scene = run.scene;
   if (!scene) return;
-  applyEffects(ctx, rng, after.winFx, sinkDeltas(run), sceneDanger(run, content, scene));
+  const extra: Deltas = {};
+  applyEffects(ctx, rng, after.winFx, extra, sceneDanger(run, content, scene));
+  mergeDeltas(sinkDeltas(run), extra);
+  const spot = spotOfScene(run, scene);
+  const last = spot?.results?.[spot.results.length - 1];
+  if (last) mergeDeltas(last.deltas, extra);
   if (run.hero.hp <= 0) return die(ctx, 'event:after_combat');
   continueScene(ctx, rng, { next: after.next, exit: after.exit, travel: after.travel });
 }

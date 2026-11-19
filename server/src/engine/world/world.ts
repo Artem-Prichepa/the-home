@@ -3,7 +3,7 @@ import type { Ctx } from '../events';
 import type { Rng } from '../rng';
 import type { Kind, Unit } from '../types';
 import { campCap, growthStrategies } from './campStrategies';
-import { activeCampAt, areHostile, damageUnit, pruneCooldowns, releaseControl, unitsAt } from './common';
+import { activeCampAt, areHostile, damageUnit, HOSTILE_PAIRS, pruneCooldowns, releaseControl, unitsAt } from './common';
 import { pickCampLocation } from './placement';
 import { resolveSkirmish, type Force } from './skirmish';
 import { unitStrategies } from './unitStrategies';
@@ -77,7 +77,9 @@ function moveUnits(ctx: Ctx, stepMinutes: number): void {
     unit.at = unit.edge.to;
     unit.edge = null;
     const near = !run.edge && (unit.at === run.locationId || ctx.graph.isAdjacent(unit.at, run.locationId));
-    ctx.emit('UnitArrived', { unitId: unit.id, kind: unit.kind, locationId: unit.at, size: unit.size, near });
+    // here: arrived on the player's own location (the standoff announces that itself).
+    const here = !run.edge && unit.at === run.locationId;
+    ctx.emit('UnitArrived', { unitId: unit.id, kind: unit.kind, locationId: unit.at, size: unit.size, near, here });
   }
 }
 
@@ -87,12 +89,6 @@ function decideUnits(ctx: Ctx, rng: Rng): void {
     unitStrategies[unit.kind].decide(unit, ctx, rng);
   }
 }
-
-const PAIRS: [Kind, Kind][] = [
-  ['mutants', 'mercs'],
-  ['allies', 'mutants'],
-  ['allies', 'mercs'],
-];
 
 /** Hostile forces that share a location fight every step (groups on roads do not interact). */
 function skirmishes(ctx: Ctx, rng: Rng): void {
@@ -108,7 +104,7 @@ function skirmishes(ctx: Ctx, rng: Rng): void {
         .reduce((n, u) => n + u.size, 0),
       garrison: camp && camp.kind === kind ? camp.pop : 0,
     });
-    for (const [ka, kb] of PAIRS) {
+    for (const [ka, kb] of HOSTILE_PAIRS) {
       if (!areHostile(ka, kb)) continue;
       const a = force(ka);
       const b = force(kb);

@@ -12,8 +12,8 @@ export const KINDS = ['mutants', 'mercs', 'allies'] as const;
 export type Kind = (typeof KINDS)[number];
 
 export type Degree = 'crit_success' | 'success' | 'failure' | 'crit_failure';
-export type RunMode = 'map' | 'travel' | 'plan' | 'scene' | 'combat' | 'dead';
-export type Speed = 1 | 2 | 4;
+export type RunMode = 'map' | 'travel' | 'plan' | 'scene' | 'combat' | 'encounter' | 'dead';
+export type Speed = 1 | 2 | 4 | 8;
 export type Slot = 'weapon' | 'armor' | 'artifact1' | 'artifact2' | 'artifact3';
 export const SLOTS: Slot[] = ['weapon', 'armor', 'artifact1', 'artifact2', 'artifact3'];
 
@@ -169,7 +169,7 @@ export interface RollPart {
 }
 
 export interface RollRecord {
-  type: 'attack' | 'melee' | 'enemy_attack' | 'check' | 'save' | 'initiative' | 'flee' | 'surprise';
+  type: 'attack' | 'melee' | 'enemy_attack' | 'check' | 'save' | 'initiative' | 'flee' | 'surprise' | 'stealth' | 'notice' | 'chase';
   who: 'player' | 'enemy';
   stat?: Stat;
   d20: number;
@@ -199,12 +199,23 @@ export interface EdgePos {
   total: number;
 }
 
+/** What one step of a spot search produced; kept so the plan can show the result afterwards. */
+export interface SpotResult {
+  textKey: string | null;
+  degree: Degree | null;
+  deltas: Deltas;
+  /** True when the step ended in a fight. */
+  fought?: boolean;
+}
+
 export interface SpotState {
   /** 'scenario' or an id of a generic spot event. */
   content: string;
   /** Approximate risk shown to the player: 0 quiet, 1 uneasy, 2 dangerous. */
   hint: 0 | 1 | 2;
   searched: boolean;
+  /** Results of the search, one entry per scene stage (absent until the spot is searched). */
+  results?: SpotResult[];
 }
 
 export interface PointState {
@@ -268,7 +279,7 @@ export interface Deltas {
 }
 
 export interface OutcomeView {
-  context: EventContext | 'combat' | 'clear' | 'npc';
+  context: EventContext | 'combat' | 'clear' | 'npc' | 'encounter';
   textKey: string | null;
   roll: RollRecord | null;
   deltas: Deltas;
@@ -304,6 +315,40 @@ export interface CombatEnemy {
   fleeDc: number;
   xp: number;
   icon: string;
+}
+
+/** Actions the player can take when a group shows up on their location. */
+export const ENCOUNTER_ACTIONS = ['hide', 'ambush', 'wait', 'flee', 'fight', 'parley'] as const;
+export type EncounterActionId = (typeof ENCOUNTER_ACTIONS)[number];
+
+/** How a step of an encounter ended. */
+export type EncounterResult = 'hidden' | 'unnoticed' | 'noticed' | 'combat' | 'left' | 'escaped' | 'paid';
+
+/**
+ * Turn-based standoff with a group on the player's location. Lives in the run (stored inside
+ * misc_json, no schema change) until it turns into a fight, an escape, or the group moves on.
+ */
+export interface EncounterState {
+  unitId: number;
+  kind: Kind;
+  size: number;
+  locationId: string;
+  /** arrival: first decision; hiding: the hero hid successfully; noticed: the group has seen the hero. */
+  phase: 'arrival' | 'hiding' | 'noticed';
+  noticed: boolean;
+  /** Who came to whom: the group walked in, or the hero walked into the group. */
+  arrivedBy: 'unit' | 'player';
+  /** Cover of the place where the hero is (0-2). */
+  cover: number;
+  /** Decisions taken so far. */
+  round: number;
+  /** Quiet turns in a row while the group did not notice the hero. */
+  quietWaits: number;
+  returnMode: RunMode;
+  /** Rolls of this encounter, newest last. */
+  log: RollRecord[];
+  /** Localisation key of the last step result (null before the first decision). */
+  lastKey: string | null;
 }
 
 export interface CombatState {
@@ -356,6 +401,7 @@ export interface RunState {
   action: ActionState | null;
   scene: SceneState | null;
   combat: CombatState | null;
+  encounter: EncounterState | null;
   lastOutcome: OutcomeView | null;
   modal: 'trade' | 'doctor' | null;
   points: Record<string, PointState>;
@@ -379,6 +425,8 @@ export interface RunState {
     threats: number[];
     /** Locations revealed by tips and radio: visible through the fog of war without a visit. */
     scouted: string[];
+    /** Game minute when the hero last arrived at a location (tells who walked into whom). */
+    lastArrivalMinute?: number;
     lastNight: boolean;
     hungerWarned: boolean;
   };

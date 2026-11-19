@@ -99,6 +99,7 @@ export class TravelCommand extends Command {
     run.prevLocationId = edge.from;
     run.locationId = at;
     run.edge = null;
+    run.misc.lastArrivalMinute = run.elapsedMinutes;
     if (!run.visited.includes(at)) run.visited.push(at);
 
     const route = (this.state.payload.route as string[]) ?? [];

@@ -325,20 +325,24 @@ describe('zones and road events', () => {
 });
 
 describe('encounters with the player', () => {
-  it('a hostile group on the player location: auto-pause and a fight, the action is interrupted', () => {
+  it('a hostile group on the player location: auto-pause and a standoff, the action is interrupted; fighting starts combat', () => {
     let run = makeRun({ empty: true });
     placeAt(run, 'depot');
     run = engine.searchSpot(run, 'crates').run;
     const unit = addUnit(run, 'mercs', 'depot');
     const r = engine.advance(run, 10);
     expect(r.applied).toBe(10);
-    expect(r.run.mode).toBe('combat');
-    expect(r.run.autoPause).toBe('combat');
-    expect(r.run.combat?.enemy.kind).toBe('mercs');
-    expect(r.run.combat?.unitId).toBe(unit.id);
+    expect(r.run.mode).toBe('encounter');
+    expect(r.run.autoPause).toBe('encounter');
+    expect(r.run.encounter).toMatchObject({ unitId: unit.id, kind: 'mercs', locationId: 'depot' });
     expect(r.run.action).toBeNull();
-    expect(r.events.map((e) => e.type)).toEqual(expect.arrayContaining(['PlayerEncounter', 'ActionInterrupted', 'CombatStarted']));
+    expect(r.events.map((e) => e.type)).toEqual(expect.arrayContaining(['GroupArrivedAtPlayer', 'ActionInterrupted']));
     expect(codeOf(() => engine.advance(r.run, 10))).toBe('clock_blocked');
+    const fight = engine.encounter(r.run, 'fight').run;
+    expect(fight.mode).toBe('combat');
+    expect(fight.combat?.enemy.kind).toBe('mercs');
+    expect(fight.combat?.unitId).toBe(unit.id);
+    expect(fight.encounter).toBeNull();
   });
 
   it('winning thins the group out and it leaves the player alone for a while', () => {
@@ -346,6 +350,7 @@ describe('encounters with the player', () => {
     placeAt(run, 'depot');
     addUnit(run, 'mercs', 'depot', { size: 5 });
     run = engine.advance(run, 10).run;
+    run = engine.encounter(run, 'fight').run;
     run.hero.hp = 999;
     (run.combat as NonNullable<typeof run.combat>).enemy.hp = 1;
     while (run.combat) run = engine.combat(run, 'melee').run;

@@ -261,6 +261,8 @@ export interface StartCombatOptions {
   unitId?: number | null;
   after?: CombatState['after'];
   surprise?: 'player' | 'enemy' | null;
+  /** Extra to the hero's initiative (e.g. attacking a group that has not noticed the hero yet). */
+  initiativeBonus?: number;
   returnMode: RunMode;
 }
 
@@ -276,6 +278,7 @@ export function startCombat(ctx: Ctx, rng: Rng, enemy: CombatEnemy, opts: StartC
     parts: [
       { key: 'per', value: sheet.mods.per },
       { key: 'level', value: sheet.level },
+      { key: 'ambush', value: opts.initiativeBonus ?? 0 },
     ],
     target: enemyInit,
   });

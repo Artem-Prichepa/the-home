@@ -3,7 +3,7 @@
     "stepMinutes": 10,
     "maxAdvanceMinutes": 30,
     "realSecondsPerMinute": 1,
-    "speeds": [1, 2, 4],
+    "speeds": [1, 2, 4, 8],
     "nightStartHour": 22,
     "nightEndHour": 5,
     "startHour": 8
@@ -12,7 +12,30 @@
     "scene": true,
     "modal": true,
     "threat": false,
-    "autoSlowOnThreat": true
+    "autoSlowOnThreat": true,
+    "encounter": true
+  },
+  "groupEncounter": {
+    "stealthDcBase": 10,
+    "coverBonus": 2,
+    "hideCoverMult": 2,
+    "nightStealthBonus": 2,
+    "dayStealthPenalty": 0,
+    "hiddenBonus": 3,
+    "noticedPenalty": 4,
+    "walkInPenalty": 2,
+    "firstLookPenalty": 3,
+    "noticeBonus": { "mutants": 3, "mercs": 4, "allies": 2 },
+    "noticePerSize": 0.5,
+    "chaseDcBase": 10,
+    "chasePerSize": 0.5,
+    "chaseKind": { "mutants": 2, "mercs": 0, "allies": 0 },
+    "chaseDamage": "1d6",
+    "ambush": { "rangedBonus": 2, "initiativeBonus": 4, "critWoundPct": 0.5 },
+    "fightInitiativeBonus": 2,
+    "waitLeaveAfter": 3,
+    "parley": { "dcBase": 12, "dcPerSize": 0.5, "tollPct": 25, "tollMin": 6 },
+    "cooldownHours": 4
   },
   "map": {
     "unitsPerPercent": 10,

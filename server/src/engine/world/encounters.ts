@@ -3,6 +3,7 @@ import { isNight } from '../clock';
 import { startCombat } from '../combat/combat';
 import { EnemyFactory, localKind } from '../combat/enemyFactory';
 import { rollCheck } from '../dice';
+import { autoWait, openEncounter } from '../encounter/encounter';
 import type { Ctx } from '../events';
 import { heroSheet } from '../hero/stats';
 import type { Rng } from '../rng';
@@ -67,7 +68,12 @@ function checkRoad(ctx: Ctx, rng: Rng): void {
   }
 }
 
-/** A hostile group and the player on the same location: auto-pause and a fight. Allies bring a friendly event. */
+/**
+ * A group and the player on the same location. A hostile group opens a turn-based standoff
+ * (auto-pause, the player chooses: hide, ambush, wait, flee, fight, parley). Allies never attack:
+ * they bring a friendly event instead. Only the player's own location is checked, so groups under
+ * the fog of war never trigger anything.
+ */
 function checkLocation(ctx: Ctx, rng: Rng): void {
   const { run, content } = ctx;
   if (run.edge || (run.mode !== 'plan' && run.mode !== 'map') || isHub(content, run.locationId)) return;
@@ -76,17 +82,9 @@ function checkLocation(ctx: Ctx, rng: Rng): void {
 
   const hostile = here.find((u) => hostileToPlayer(u.kind) && !isOnCooldown(run, `unit:${u.id}`));
   if (hostile) {
-    interruptAction(ctx, 'encounter');
-    ctx.emit('PlayerEncounter', { kind: hostile.kind, locationId: run.locationId, unitId: hostile.id });
-    const enemy = new EnemyFactory(content).create(
-      {
-        kind: hostile.kind,
-        danger: effectiveDanger(run, content, run.locationId),
-        night: isNight(run.elapsedMinutes, content.balance),
-      },
-      rng,
-    );
-    startCombat(ctx, rng, enemy, { origin: 'unit', unitId: hostile.id, returnMode: run.mode });
+    // The player walked in during this world step, or the group came to the player.
+    const walkedIn = run.elapsedMinutes - (run.misc.lastArrivalMinute ?? -Infinity) < content.balance.time.stepMinutes;
+    openEncounter(ctx, rng, hostile, walkedIn ? 'player' : 'unit');
     return;
   }
 
@@ -96,7 +94,7 @@ function checkLocation(ctx: Ctx, rng: Rng): void {
   const event = pickEvent(ctx, rng, 'friendly', 'allies');
   if (!event) return;
   setCooldown(run, `unit:${friend.id}`, enc.friendlyCooldownHours);
-  ctx.emit('PlayerEncounter', { kind: 'allies', locationId: run.locationId, unitId: friend.id });
+  ctx.emit('GroupArrivedAtPlayer', { unitId: friend.id, kind: 'allies', size: friend.size, locationId: run.locationId, friendly: true });
   openScene(ctx, event.id, {
     context: 'friendly',
     locationId: run.locationId,
@@ -187,6 +185,11 @@ function checkThreat(ctx: Ctx): void {
 export function playerWorldChecks(ctx: Ctx, rng: Rng): void {
   const { run } = ctx;
   if (run.status !== 'active') return;
+  // A standoff in progress: without the auto-pause the hero who does not answer keeps still.
+  if (run.encounter) {
+    if (!ctx.content.balance.autoPause.encounter) autoWait(ctx, rng);
+    return;
+  }
   checkThreat(ctx);
   if (run.mode === 'travel' && run.action?.type !== 'camp') checkRoad(ctx, rng);
   if (run.scene || run.combat) return;

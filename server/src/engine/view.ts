@@ -1,6 +1,7 @@
 import { campBlocked, campCost } from './actions/commands';
 import { clockStateOf, dayOf, hourOf, isNight, minuteOf } from './clock';
 import { availableCombatActions } from './combat/combat';
+import { encounterActionsView } from './encounter/encounter';
 import { createCtx } from './events';
 import { linkKey } from './graph';
 import { currentAmmo } from './hero/inventory';
@@ -8,8 +9,8 @@ import { needsStatChoice, xpThreshold } from './hero/leveling';
 import { heroSheet } from './hero/stats';
 import { buyPrice, doctorCost, sellPrice } from './run/prices';
 import { choiceBlocked, sceneDc } from './scenes/scenes';
-import type { Content, RunState } from './types';
-import { effectiveDanger, hostileToPlayer, isHub } from './world/common';
+import type { Content, Kind, RunState } from './types';
+import { activeCampAt, areHostile, effectiveDanger, HOSTILE_PAIRS, hostileToPlayer, isHub, unitsAt } from './world/common';
 import { campAttackChance } from './world/encounters';
 import { visibleLocations } from './world/visibility';
 import { hourlyChance, riskLevel, roadSegments, zonesOf } from './world/zones';
@@ -52,6 +53,8 @@ export function buildRunView(run: RunState, content: Content) {
         // Only the approximate risk is revealed, never the content.
         hint: point ? (point.spots[s.id]?.hint ?? 0) : null,
         searched: point ? (point.spots[s.id]?.searched ?? false) : false,
+        // What the search produced (only after the spot was searched): keys and numbers, no text.
+        results: point ? (point.spots[s.id]?.results ?? []) : [],
       })),
       hub: hub
         ? {
@@ -123,6 +126,25 @@ export function buildRunView(run: RunState, content: Content) {
     };
   }
 
+  // ----- standoff with a group on the player's location -----
+  let encounter = null;
+  if (run.encounter) {
+    const e = run.encounter;
+    encounter = {
+      kind: e.kind,
+      size: e.size,
+      locationId: e.locationId,
+      phase: e.phase,
+      noticed: e.noticed,
+      arrivedBy: e.arrivedBy,
+      cover: e.cover,
+      round: e.round,
+      lastKey: e.lastKey,
+      log: e.log,
+      actions: encounterActionsView(ctx),
+    };
+  }
+
   // ----- world under the fog of war -----
   const zones = zonesOf(run, content, graph);
   const visibleZones = zones.filter((z) => {
@@ -165,6 +187,20 @@ export function buildRunView(run: RunState, content: Content) {
         state: u.state,
         hostile: hostileToPlayer(u.kind),
       })),
+    // A fight in progress is shown only as a fact: who clashes where, never who is winning.
+    clashes: [...visible]
+      .sort()
+      .flatMap((locationId) => {
+        const here = unitsAt(run, locationId);
+        if (!here.length) return [];
+        const camp = activeCampAt(run, locationId);
+        const present = (kind: Kind) => here.some((u) => u.kind === kind) || (camp?.kind === kind && camp.pop > 0);
+        return HOSTILE_PAIRS.filter(([a, c]) => areHostile(a, c) && present(a) && present(c)).map(([a, c]) => ({
+          locationId,
+          a,
+          b: c,
+        }));
+      }),
     zones: visibleZones.map((z) => ({
       key: z.key,
       kind: z.kind,
@@ -253,6 +289,7 @@ export function buildRunView(run: RunState, content: Content) {
     camp,
     scene,
     combat,
+    encounter,
     lastOutcome: run.lastOutcome,
     world,
     journal: run.journal,

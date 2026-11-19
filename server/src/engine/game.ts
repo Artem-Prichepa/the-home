@@ -63,6 +63,7 @@ export class GameEngine {
       action: null,
       scene: null,
       combat: null,
+      encounter: null,
       lastOutcome: null,
       modal: null,
       points: {},
@@ -191,6 +192,11 @@ export class GameEngine {
     return this.play(state, (ops) => ops.camp(hours));
   }
 
+  /** One decision of a standoff with a group on the player's location. */
+  encounter(state: RunState, action: string): OpResult {
+    return this.play(state, (ops) => ops.encounter(action));
+  }
+
   levelUp(state: RunState, stat?: Stat): OpResult {
     return this.op(state, (ctx) => applyLevelUp(ctx, stat));
   }
@@ -203,6 +209,7 @@ export class GameEngine {
       ctx.run.action = null;
       ctx.run.scene = null;
       ctx.run.combat = null;
+      ctx.run.encounter = null;
       ctx.run.modal = null;
       ctx.run.deathCause = 'abandoned';
       ctx.emit('PlayerDied', { cause: 'abandoned' });

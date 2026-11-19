@@ -7,6 +7,7 @@ import {
   TravelCommand,
 } from '../actions/commands';
 import { combatAction } from '../combat/combat';
+import { EncounterCommand } from '../encounter/encounter';
 import type { Ctx } from '../events';
 import { countItem, itemDef, removeItem } from '../hero/inventory';
 import { heroSheet } from '../hero/stats';
@@ -29,6 +30,7 @@ export interface PlayerOps {
   combat(action: string, itemId?: string): void;
   equip(slot: Slot, itemId: string | null): void;
   useItem(itemId: string): void;
+  encounter(action: string): void;
 }
 
 /**
@@ -77,6 +79,9 @@ export abstract class ModeState implements PlayerOps {
   }
   equip(_slot: Slot, _itemId: string | null): void {
     this.deny('equip');
+  }
+  encounter(_action: string): void {
+    this.deny('encounter');
   }
   useItem(_itemId: string): void {
     this.deny('use_item');
@@ -205,6 +210,18 @@ class CombatModeState extends ModeState {
   }
 }
 
+/** A group shows up on the player's location: turn-based standoff, only its actions (and healing) are allowed. */
+class EncounterModeState extends ModeState {
+  readonly mode = 'encounter';
+
+  override encounter(action: string): void {
+    new EncounterCommand(this.ctx, this.rng, action).execute();
+  }
+  override useItem(itemId: string): void {
+    this.doUseItem(itemId);
+  }
+}
+
 /** The run is over: nothing is allowed. */
 class DeadState extends ModeState {
   readonly mode = 'dead';
@@ -216,6 +233,7 @@ const STATES: Record<RunMode, new (ctx: Ctx, rng: () => Rng) => ModeState> = {
   plan: PlanState,
   scene: SceneModeState,
   combat: CombatModeState,
+  encounter: EncounterModeState,
   dead: DeadState,
 };
 

@@ -92,6 +92,7 @@ export class Bot {
   private observe(events: DomainEvent[]): void {
     for (const e of events) {
       if (e.type === 'PlayerEncounter' && e.data.kind !== 'allies') this.result.locationEncounters++;
+      if (e.type === 'GroupArrivedAtPlayer' && !e.data.friendly) this.result.locationEncounters++;
       if (e.type === 'RoadEncounter') this.result.roadEncounters++;
       if (e.type === 'CombatStarted') {
         this.result.fights++;
@@ -155,6 +156,19 @@ export class Bot {
     const max = this.content.balance.hero.maxStat;
     const stat = order.find((s) => this.run.hero.stats[s] < max);
     if (!this.try(() => this.engine.levelUp(this.run, stat))) this.apply(this.engine.levelUp(this.run));
+  }
+
+  /** A group on the bot's location: run when hurt, strike from cover when unseen (the farmer keeps still), else fight. */
+  private standoff(): void {
+    const enc = this.run.encounter;
+    if (!enc) return;
+    const tryAction = (action: string): boolean => this.try(() => this.engine.encounter(this.run, action));
+    if (this.hpPct < this.cfg.homeAt && tryAction('flee')) return;
+    if (!enc.noticed) {
+      const first = this.style === 'farmer' ? 'wait' : 'ambush';
+      if (tryAction(first)) return;
+    }
+    if (!tryAction('fight')) tryAction('flee');
   }
 
   private fight(): void {
@@ -363,6 +377,7 @@ export class Bot {
       const run = this.run;
       if (run.hero.pendingLevelUps > 0) this.levelUp();
       else if (run.mode === 'combat') this.fight();
+      else if (run.mode === 'encounter') this.standoff();
       else if (run.mode === 'scene') this.choose();
       else if (run.mode === 'travel') {
         if (!run.action && run.edge) this.try(() => this.engine.travel(run, run.edge!.to)) || this.wait(10);

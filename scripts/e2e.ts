@@ -32,6 +32,7 @@ const MILESTONES = [
   'enter_point',
   'search_spot',
   'combat_rolls',
+  'group_encounter',
   'camp',
   'level_up',
   'death',
@@ -112,7 +113,7 @@ async function main(): Promise<void> {
     content.links.flatMap((l: Json) => (l.a === from ? [l.b] : l.b === from ? [l.a] : []));
   const isHub = (id: string): boolean => locs.get(id)?.kind === 'hub';
 
-  for (let attempt = 1; attempt <= 6 && done.size < MILESTONES.length; attempt++) {
+  for (let attempt = 1; attempt <= 10 && done.size < MILESTONES.length; attempt++) {
     const created = await call('POST', '/runs', { stats: { dex: 4, con: 2 } });
     assert(created.status === 201, `create run: ${JSON.stringify(created.body)}`);
     let run: Json = created.body.run;
@@ -200,6 +201,24 @@ async function main(): Promise<void> {
           const shown = log.find((x) => x.type === 'attack' || x.type === 'melee') ?? log[0];
           pass('combat_rolls', `${shown.type}: d20 ${shown.d20} + ${shown.parts.map((p: Json) => `${p.key} ${p.value}`).join(' + ')} = ${shown.total} vs ${shown.target} → ${shown.degree}`);
         }
+        continue;
+      }
+
+      if (run.encounter) {
+        // A group came to the hero's location: the clock is blocked until a decision is taken.
+        const enc = run.encounter;
+        const blocked = await call('POST', `/runs/${id}/advance`, { minutes: 10 });
+        assert(blocked.body.error?.code === 'clock_blocked', 'a standoff blocks the clock');
+        assert(run.clock.autoPause === 'encounter', 'the auto-pause reason is the encounter');
+        const open = enc.actions.filter((a: Json) => !a.disabled).map((a: Json) => a.id as string);
+        const action = !dying && hpPct < 0.3 && open.includes('flee') ? 'flee' : open.includes('ambush') ? 'ambush' : open.includes('hide') && !done.has('group_encounter') ? 'hide' : 'fight';
+        const r = await post('encounter', { action });
+        assert(r.status === 200, `encounter ${action}: ${JSON.stringify(r.body)}`);
+        const resolved = r.body.events.find((e: Json) => e.type === 'EncounterResolved');
+        assert(resolved, 'every decision is announced as EncounterResolved');
+        assert(run.journal.some((e: Json) => e.type === 'EncounterResolved'), 'the decision is in the journal');
+        assert(run.lastOutcome?.textKey?.startsWith(`enc.${action}.`), 'the result comes as a localisation key');
+        pass('group_encounter', `${enc.kind} ×${enc.size} at ${enc.locationId} (${enc.arrivedBy} arrived, ${enc.noticed ? 'noticed' : 'unseen'}): ${action} → ${resolved.data.result}`);
         continue;
       }
 
@@ -305,10 +324,17 @@ async function main(): Promise<void> {
       assert(r.status === 200, `travel ${here} → ${target}: ${JSON.stringify(r.body)}`);
     }
 
+    if (run.status === 'active') {
+      // The step budget ran out: show where the hero got stuck, then end the run to try again.
+      const tail = run.journal.slice(-6).map((e: Json) => e.type).join(', ');
+      console.log(`  ! run ${id} stuck: mode ${run.mode}, autoPause ${run.clock.autoPause}, paused ${run.clock.paused}, action ${run.action?.type ?? '-'}, at ${run.position.locationId}${run.position.edge ? ' (road)' : ''}, food ${run.resources.food}, hp ${run.hero.hp}; last events: ${tail}`);
+      await post('abandon');
+    }
     if (run.status === 'dead') {
       const died = events.concat(run.journal).find((e: Json) => e.type === 'PlayerDied');
       assert(run.deathCause, 'a dead run has a cause');
-      pass('death', `day ${run.clock.day}, cause ${run.deathCause}${died ? ', PlayerDied event' : ''}`);
+      // Giving up a stuck run ends it, but only a real death counts for the milestone.
+      if (run.deathCause !== 'abandoned') pass('death', `day ${run.clock.day}, cause ${run.deathCause}${died ? ', PlayerDied event' : ''}`);
       const after = await call('POST', `/runs/${id}/advance`, { minutes: 1 });
       assert(after.body.error?.code === 'run_over', 'a dead run rejects actions');
       for (const type of ['days', 'coupons', 'kills', 'clears']) {
