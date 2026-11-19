@@ -1,0 +1,111 @@
+{
+  "encounter": {
+    "label": "Encounter",
+    "arrived": {
+      "unit": "A group walks into {{location}}: {{kind}}, about {{size}}.",
+      "player": "You ran into a group at {{location}}: {{kind}}, about {{size}}."
+    },
+    "phase": {
+      "arrival": "They have not noticed you yet.",
+      "hiding": "You are hidden. They cannot see you.",
+      "noticed": "They have noticed you."
+    },
+    "action": {
+      "hide": "Hide",
+      "ambush": "Strike first, from cover",
+      "wait": "Keep still and wait",
+      "flee": "Run for the road",
+      "fight": "Step out and fight",
+      "parley": "Talk and pay your way out"
+    },
+    "reason": {
+      "noticed": "they have already seen you",
+      "cannot_talk": "there is no talking to them",
+      "need_coupons": "not enough chits"
+    },
+    "check": "check: {{stat}} · DC {{dc}}",
+    "passive": "they search · your stealth {{dc}}",
+    "cover": "cover: {{cover}}",
+    "round": "turn {{n}}",
+    "log": "Encounter rolls",
+    "pausedNote": "Time is stopped until you decide."
+  },
+  "enc": {
+    "hide": {
+      "crit_success": "You blend into the shadows so well that the group walks past and disappears round the bend.",
+      "success": "You are hidden. They look your way and see nothing but junk.",
+      "failure": "A tin can clinks under your foot. Heads turn your way.",
+      "crit_failure": "You hid in plain sight. They are not waiting for you to come out."
+    },
+    "ambush": {
+      "crit_success": "The first blow from cover lands perfectly: the enemy is wounded before the fight begins.",
+      "success": "You strike first, before they understand anything.",
+      "failure": "They spot you at the last moment, but you are still quicker.",
+      "crit_failure": "You take aim, and they were already aiming at you."
+    },
+    "wait": {
+      "crit_success": "They saw you first and did not wait.",
+      "success": "One of them looks straight at you. Spotted.",
+      "failure": "A little longer. They have not seen you and are in no hurry.",
+      "crit_failure": "They rummage, swear and move on without a single glance your way."
+    },
+    "flee": {
+      "crit_success": "You vanish so quietly they never knew anyone was here.",
+      "success": "You make it to the road while they look around.",
+      "failure": "You get away, but the chase catches you on the way.",
+      "crit_failure": "You run straight into them. There is nowhere left to run."
+    },
+    "fight": {
+      "default": "You step out of cover with your weapon ready."
+    },
+    "parley": {
+      "crit_success": "You talk so well they let you go for nothing. Not a single chit paid.",
+      "success": "A deal: some chits, and you go your separate ways.",
+      "failure": "The talk goes nowhere. Both sides reach for their weapons.",
+      "crit_failure": "While you were talking, they surrounded you."
+    }
+  },
+  "roll": {
+    "type": {
+      "stealth": "stealth",
+      "notice": "group's watch",
+      "chase": "chase"
+    },
+    "part": {
+      "ambush": "from cover",
+      "cover": "cover",
+      "night": "darkness",
+      "hidden": "hidden",
+      "noticed": "spotted",
+      "walk_in": "walked in openly",
+      "notice": "watchfulness",
+      "ranged": "shot from afar",
+      "first_look": "just walked in"
+    }
+  },
+  "clock": {
+    "reason": {
+      "encounter": "encounter"
+    }
+  },
+  "deathCause": {
+    "chased": "caught while running"
+  },
+  "events": {
+    "GroupArrivedAtPlayer_unit": "{{kind}} walk into {{location}}, where you are. Time stopped.",
+    "GroupArrivedAtPlayer_player": "You ran into a group ({{kind}}) at {{location}}. Time stopped.",
+    "GroupArrivedAtPlayer_allies": "Neighbors are coming to {{location}}.",
+    "EncounterResolved_hidden": "You hid.",
+    "EncounterResolved_unnoticed": "They did not notice you.",
+    "EncounterResolved_noticed": "They noticed you.",
+    "EncounterResolved_combat": "The encounter turned into a fight.",
+    "EncounterResolved_left": "{{kind}} moved on.",
+    "EncounterResolved_escaped": "You escaped to the road.",
+    "EncounterResolved_paid": "You paid your way out."
+  },
+  "errors": {
+    "no_encounter": "There is no encounter.",
+    "unknown_encounter_action": "Unknown action.",
+    "encounter_action_unavailable": "This action is not available now."
+  }
+}

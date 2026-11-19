@@ -37,7 +37,7 @@ export function useGame(): GameContextValue {
 
 /** Events that deserve a toast (the rest only go to the journal or drive the UI silently). */
 const TOAST_EVENTS = new Set([
-  'ThreatNear', 'PlayerEncounter', 'RoadZoneEntered', 'RoadZoneLeft', 'RoadEncounter', 'CampCollapsed', 'CampFounded',
+  'ThreatNear', 'PlayerEncounter', 'GroupArrivedAtPlayer', 'EncounterResolved', 'RoadZoneEntered', 'RoadZoneLeft', 'RoadEncounter', 'CampCollapsed', 'CampFounded',
   'LocationControlChanged', 'SkirmishResolved', 'HungerWarning', 'DayNightChanged', 'ActionCompleted',
   'ActionInterrupted', 'PointCleared', 'LevelUpReady', 'CampMade', 'CampBroken', 'ScenarioRefreshed', 'PlayerFled',
   'UnitArrived',
@@ -45,7 +45,7 @@ const TOAST_EVENTS = new Set([
 
 function worthToast(e: DomainEvent): boolean {
   if (!TOAST_EVENTS.has(e.type)) return false;
-  if (e.type === 'UnitArrived') return e.data.near === true && e.data.kind !== 'allies';
+  if (e.type === 'UnitArrived') return e.data.near === true && e.data.here !== true && e.data.kind !== 'allies';
   if (e.type === 'ActionCompleted') return e.data.action !== 'trade' && e.data.action !== 'equip';
   if (e.type === 'ActionInterrupted') return e.data.reason !== 'cancel' && e.data.reason !== 'stop' && e.data.reason !== 'return';
   return true;
@@ -87,7 +87,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setRun(res.run);
       pushToasts(res.events.filter(worthToast).map((event) => ({ id: toastSeq++, event })));
       // Bring the player to the screen where something now demands attention.
-      if (res.run && (res.run.scene || res.run.combat) && !(prev?.scene || prev?.combat)) setTab('journal');
+      if (res.run && (res.run.scene || res.run.combat || res.run.encounter) && !(prev?.scene || prev?.combat || prev?.encounter)) setTab('journal');
       if (res.run && res.run.mode === 'plan' && prev?.mode === 'travel') setTab('place');
     },
     [pushToasts],

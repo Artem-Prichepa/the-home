@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { cloneElement, useEffect, useId, useState, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RollRecord, RunView } from '../api';
 import { useGame } from '../game';
@@ -26,6 +26,51 @@ export function Btn({ primary, small, danger, className, children, ...rest }: Bt
       {children}
     </button>
   );
+}
+
+/**
+ * Hover / focus hint: explains what a control means. The text is linked with aria-describedby, so screen readers
+ * read it too, and it also opens when the control gets keyboard focus (or a tap on touch screens).
+ */
+export function Tip({ text, children }: { text: string; children: ReactElement<{ 'aria-describedby'?: string }> }) {
+  const id = useId();
+  return (
+    <span className="tip">
+      {cloneElement(children, { 'aria-describedby': id })}
+      <span role="tooltip" id={id} className="tip-box">
+        {text}
+      </span>
+    </span>
+  );
+}
+
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+const ROLL_TICKS = 9;
+const ROLL_TICK_MS = 70;
+
+/** Faces flicker for a moment, then settle on the real value; `rolling` is true meanwhile. */
+function useDiceRoll(animate: boolean | undefined, final: number): { rolling: boolean; face: number } {
+  const reduce = typeof window !== 'undefined' && !!window.matchMedia?.(REDUCED_MOTION).matches;
+  const enabled = !!animate && !reduce;
+  const [done, setDone] = useState(!enabled);
+  const [face, setFace] = useState(() => 1 + Math.floor(Math.random() * 20));
+  useEffect(() => {
+    if (!enabled) return;
+    setDone(false);
+    let n = 0;
+    const timer = window.setInterval(() => {
+      n += 1;
+      if (n >= ROLL_TICKS) {
+        window.clearInterval(timer);
+        setDone(true);
+      } else {
+        setFace(1 + Math.floor(Math.random() * 20));
+      }
+    }, ROLL_TICK_MS);
+    return () => window.clearInterval(timer);
+  }, [enabled, final]);
+  const rolling = enabled && !done;
+  return { rolling, face: rolling ? face : final };
 }
 
 export function Bar({ value, max, tone }: { value: number; max: number; tone: 'hp' | 'food' | 'xp' | 'plain' | 'danger' }) {
@@ -76,10 +121,13 @@ export function RollView({ roll, animate }: { roll: RollRecord; animate?: boolea
   const who = roll.who === 'enemy' ? t('roll.enemy') : t('roll.you');
   // With surprise the turn order is decided by the ambush, so the degree of the initiative roll does not matter.
   const surprise = roll.type === 'initiative' && roll.note?.startsWith('surprise_');
+  const { rolling, face } = useDiceRoll(animate, roll.d20);
+  const extreme = rolling ? '' : roll.d20 === 20 ? ' die-max' : roll.d20 === 1 ? ' die-min' : '';
+  const base = surprise ? `roll roll-surprise roll-${roll.who}` : `roll roll-${roll.degree} roll-${roll.who}`;
   return (
-    <div className={surprise ? `roll roll-surprise roll-${roll.who}` : `roll roll-${roll.degree} roll-${roll.who}`}>
-      <span className={`die${animate ? ' die-rolling' : ''}${roll.d20 === 20 ? ' die-max' : roll.d20 === 1 ? ' die-min' : ''}`} aria-label={`d20: ${roll.d20}`}>
-        {roll.d20}
+    <div className={`${base}${rolling ? ' roll-pending' : animate ? ' roll-revealed' : ''}`}>
+      <span className={`die${rolling ? ' die-rolling' : ''}${extreme}`} aria-label={`d20: ${roll.d20}`}>
+        {face}
       </span>
       <span className="roll-body">
         <span className="roll-head">

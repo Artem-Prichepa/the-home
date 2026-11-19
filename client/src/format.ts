@@ -50,6 +50,8 @@ export function useEventText(): (e: DomainEvent) => string {
       else if (e.type === 'SkirmishResolved') key += d.destroyed ? '_destroyed' : '_retreat';
       else if (e.type === 'CampBroken') key += d.reason === 'done' ? '_done' : '_broken';
       else if (e.type === 'PlayerEncounter') key += d.kind === 'allies' ? '_friendly' : d.camp ? '_camp' : '';
+      else if (e.type === 'GroupArrivedAtPlayer') key += d.friendly ? '_allies' : d.arrivedBy === 'player' ? '_player' : '_unit';
+      else if (e.type === 'EncounterResolved') key += `_${String(d.result)}`;
       else if (e.type === 'ActionInterrupted') key += d.reason === 'encounter' || d.reason === 'attack' ? '_danger' : '';
       return t(`events.${key}`, { ...params, defaultValue: '' });
     },

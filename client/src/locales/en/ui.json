@@ -169,6 +169,14 @@
     "action": { "attack": "Shoot (−1 round)", "melee": "Melee", "aim": "Aim (+2)", "defend": "Defend (+2 AC)", "item": "Item", "flee": "Flee" },
     "reason": { "no_ranged_weapon": "no ranged weapon", "no_ammo": "no rounds", "already_aiming": "already aiming", "no_items": "no items", "not_usable": "cannot be used" },
     "useItem": "{{item}} (×{{n}})",
+    "tip": {
+      "attack": "A shot with a ranged weapon. d20 + Dexterity + level + weapon bonus against the enemy's AC. Spends 1 round. A hit deals the weapon's damage, a critical success doubles it. Critical failure: a misfire, the weapon jams and one more round is lost.",
+      "melee": "A point-blank strike, no ammunition needed. d20 + Strength + level against the enemy's AC, Strength is added to the damage. Without a melee weapon you hit with whatever is at hand. Critical failure: you lose your balance and your AC drops for the enemy's turn.",
+      "aim": "Take aim: +2 to your next attack (ranged or melee). The bonus is spent on the strike. The action takes your turn, and the enemy gets to attack.",
+      "defend": "Take cover and guard: +2 AC until your next turn. The enemy has a harder time hitting you, but you do not hit anyone either.",
+      "item": "Use {{item}} instead of attacking: restores {{heal}} health and the item is spent. The enemy attacks meanwhile.",
+      "flee": "Try to break away. d20 + Dexterity + level against DC {{n}}. Success: you retreat to the previous place. Failure: the fight goes on. Critical failure: the enemy attacks twice."
+    },
     "flee": "Flee (DC {{n}})",
     "victory": "The enemy is dead.",
     "fled": "You broke away and fell back to the previous place."
@@ -205,6 +213,8 @@
     "foodNote": "Food is not carried as separate items: whatever you buy or find goes straight into the supply."
   },
   "plan": {
+    "enter": "Go to this spot",
+    "backToYard": "Back to the yard",
     "spot": "Spot",
     "service": "In the yard",
     "risk": "Risk estimate",
@@ -217,9 +227,56 @@
     "leave": "Out to the map",
     "refresh": "refreshes: day {{day}}, {{time}}",
     "roadLeft": "Still to walk: {{time}}",
-    "roadNote": "Only places have plans. On the road you can halt and make camp."
+    "roadNote": "Only places have plans. On the road you can halt and make camp.",
+    "result": "Search result",
+    "resultStep": "Stage {{n}}",
+    "resultFought": "Ended in a fight",
+    "resultNothing": "Nothing found and nothing lost.",
+    "resultMissing": "The spot was searched, but no result was recorded.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomReset": "Show all",
+    "zoomHint": "Mouse wheel or buttons: zoom. Drag the plan to move it."
   },
   "hint": { "quiet": "quiet", "uneasy": "uneasy", "dangerous": "dangerous" },
+  "hintTip": {
+    "quiet": "Quiet: no signs of danger. A rough guess that can be off by one step.",
+    "uneasy": "Uneasy: something is off (a trap, an ambush or a weak foe). The estimate is approximate.",
+    "dangerous": "Dangerous: something serious is likely hiding here. The estimate is approximate; the exact content shows only up close."
+  },
+  "room": {
+    "exit": "Leave to the yard",
+    "title": "Inside the spot",
+    "you": "you",
+    "mainHint": "This is the part you can search. Press “Search”.",
+    "empty": "Nothing interesting here.",
+    "mainOpen": "Already searched.",
+    "mainBlocked": "Cannot search right now.",
+    "obj": {
+      "cabinet": "Cabinet", "locker": "Locker", "crate": "Crate", "shelf": "Shelving", "generator": "Generator", "workbench": "Workbench",
+      "barrel": "Barrel", "pipes": "Pipes", "bed": "Bed", "table": "Table", "stove": "Stove", "stairs": "Stairs",
+      "rubble": "Rubble", "tree": "Tree", "well": "Well", "vehicle": "Wreck"
+    },
+    "look": {
+      "cabinet": "The doors hang crooked, but the lock was broken long ago.",
+      "locker": "A metal locker barely holding on to its hinges.",
+      "crate": "A wooden crate with faded markings.",
+      "shelf": "Shelving with the remains of someone's stash.",
+      "generator": "An old diesel generator. It hums while there is fuel left.",
+      "workbench": "A workbench buried in nuts and tools.",
+      "barrel": "A rusty barrel. Better not to smell what is inside.",
+      "pipes": "A web of pipes humming in the draught.",
+      "bed": "A sagging bed. Nobody has slept here for a while.",
+      "table": "A table with crumbs and empty cans.",
+      "stove": "A stove still warm from the coals.",
+      "stairs": "Stairs up and down, with a cold draught coming from them.",
+      "rubble": "A heap of debris: good for hiding, nothing valuable.",
+      "tree": "A lone tree, like a sentry.",
+      "well": "A well with murky water.",
+      "vehicle": "A gutted body, stripped for parts long ago."
+    }
+  },
+  "coverTip": "Cover: how well the place hides you from prying eyes. The better it is, the lower the chance of a night attack if you make camp here.",
   "cover": { "0": "none", "1": "so-so", "2": "solid" },
   "point": { "fresh": "untouched", "in_progress": "started", "recovering": "abandoned, recovering", "recovering_cleared": "cleared, recovering" },
   "npc": {
@@ -269,6 +326,7 @@
     "zoomOut": "Zoom out",
     "youAreHere": "you are here",
     "legend": { "zone": "zone of influence", "risk": "dangerous stretch", "fog": "unknown" },
+    "clash": "Two groups are fighting here",
     "current": "You are here",
     "selected": "Selected place",
     "danger": "Danger",

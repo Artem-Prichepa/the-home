@@ -1,13 +1,16 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Shell } from './components/Shell';
 import { GameProvider, useGame } from './game';
 import { AuthScreen, DeathScreen, LevelUpModal, NewRunScreen } from './screens/Screens';
-import { BoardTab } from './tabs/BoardTab';
-import { BagTab, HeroTab } from './tabs/HeroBagTabs';
-import { JournalTab } from './tabs/JournalTab';
-import { MapTab } from './tabs/MapTab';
-import { PlaceTab } from './tabs/PlaceTab';
+
+// Each tab is its own chunk: the first screen no longer downloads the map, the plan or the inventory code.
+const JournalTab = lazy(() => import('./tabs/JournalTab').then((m) => ({ default: m.JournalTab })));
+const MapTab = lazy(() => import('./tabs/MapTab').then((m) => ({ default: m.MapTab })));
+const PlaceTab = lazy(() => import('./tabs/PlaceTab').then((m) => ({ default: m.PlaceTab })));
+const HeroTab = lazy(() => import('./tabs/HeroBagTabs').then((m) => ({ default: m.HeroTab })));
+const BagTab = lazy(() => import('./tabs/HeroBagTabs').then((m) => ({ default: m.BagTab })));
+const BoardTab = lazy(() => import('./tabs/BoardTab').then((m) => ({ default: m.BoardTab })));
 
 function Screen() {
   const { t } = useTranslation();
@@ -24,12 +27,14 @@ function Screen() {
 
   return (
     <Shell>
-      {tab === 'journal' && <JournalTab />}
-      {tab === 'map' && <MapTab />}
-      {tab === 'place' && <PlaceTab />}
-      {tab === 'hero' && <HeroTab />}
-      {tab === 'bag' && <BagTab />}
-      {tab === 'board' && <BoardTab />}
+      <Suspense fallback={<div className="dim" role="status">{t('common.loading')}</div>}>
+        {tab === 'journal' && <JournalTab />}
+        {tab === 'map' && <MapTab />}
+        {tab === 'place' && <PlaceTab />}
+        {tab === 'hero' && <HeroTab />}
+        {tab === 'bag' && <BagTab />}
+        {tab === 'board' && <BoardTab />}
+      </Suspense>
       <LevelUpModal />
     </Shell>
   );

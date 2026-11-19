@@ -209,6 +209,23 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
                   );
                 })}
 
+              {run.world.clashes.map((c, i) => {
+                const p = at(c.locationId);
+                return (
+                  <g key={`${c.locationId}-${c.a}-${c.b}`} className="clash" transform={`translate(${p.x} ${p.y})`} aria-label={t('map.clash')}>
+                    <title>{t('map.clash')}</title>
+                    <circle className="clash-ring" r={3.2} />
+                    <g className={`clash-a dots-${c.a}`} style={{ animationDelay: `${i * 0.15}s` }}>
+                      <circle cx={-2.1} cy={0} r={1} />
+                    </g>
+                    <g className={`clash-b dots-${c.b}`} style={{ animationDelay: `${i * 0.15 + 0.55}s` }}>
+                      <circle cx={2.1} cy={0} r={1} />
+                    </g>
+                    <path className="clash-spark" d="M-0.9 -1.6 L0 -0.4 L0.9 -1.6 M-1.2 0.2 L0 0 L1.2 0.2 M-0.9 1.6 L0 0.4 L0.9 1.6" />
+                  </g>
+                );
+              })}
+
               {run.world.locations
                 .filter((l) => !l.visible)
                 .map((l) => {
@@ -330,7 +347,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
             )}
             {route && route.nodes.length > 1 && routeRisks.length === 0 && <p className="dim small">{t('map.noKnownRisk')}</p>}
             {target && !edge && (
-              <Btn primary disabled={busy || !!run.action || run.status !== 'active' || !!run.scene || !!run.combat} onClick={() => void go(target)}>
+              <Btn primary disabled={busy || !!run.action || run.status !== 'active' || !!run.scene || !!run.combat || !!run.encounter} onClick={() => void go(target)}>
                 {t('map.go')}
               </Btn>
             )}

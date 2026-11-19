@@ -2,9 +2,10 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RunView } from '../api';
 import { ItemIcon } from '../components/ItemIcon';
-import { Bar, Btn, Deltas, Panel, RollView } from '../components/ui';
+import { Bar, Btn, Deltas, Panel, RollView, Tip } from '../components/ui';
 import { clockText, dayOf, useEventText } from '../format';
 import { useGame } from '../game';
+import { EncounterPanel } from './EncounterPanel';
 
 function Outcome({ outcome }: { outcome: NonNullable<RunView['lastOutcome']> }) {
   const { t } = useTranslation();
@@ -79,7 +80,7 @@ function Combat() {
   const logRef = useRef<HTMLDivElement>(null);
   const combat = run?.combat;
   useEffect(() => {
-    logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
+    logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: 'smooth' });
   }, [combat?.log.length]);
   if (!run || !combat) return null;
   const { enemy } = combat;
@@ -115,34 +116,48 @@ function Combat() {
           {combat.defend && <span className="tag">{t('combat.defending')}</span>}
         </div>
       </Panel>
+      <Panel title={t('combat.actions')} className="combat-actions">
+        <div className="action-row">
+          <Tip text={t('combat.tip.attack')}>
+            <Btn primary disabled={busy || disabled('attack') !== null} onClick={() => void act('combat', { action: 'attack' })}>
+              {label('attack')}
+            </Btn>
+          </Tip>
+          <Tip text={t('combat.tip.melee')}>
+            <Btn disabled={busy} onClick={() => void act('combat', { action: 'melee' })}>
+              {label('melee')}
+            </Btn>
+          </Tip>
+          <Tip text={t('combat.tip.aim')}>
+            <Btn disabled={busy || disabled('aim') !== null} onClick={() => void act('combat', { action: 'aim' })}>
+              {label('aim')}
+            </Btn>
+          </Tip>
+          <Tip text={t('combat.tip.defend')}>
+            <Btn disabled={busy} onClick={() => void act('combat', { action: 'defend' })}>
+              {label('defend')}
+            </Btn>
+          </Tip>
+          {heals.map((h) => (
+            <Tip key={h.id} text={t('combat.tip.item', { item: t(`items.${h.id}.name`), heal: items.get(h.id)?.heal ?? 0 })}>
+              <Btn disabled={busy} onClick={() => void act('combat', { action: 'item', itemId: h.id })}>
+                {t('combat.useItem', { item: t(`items.${h.id}.name`), n: h.qty })}
+              </Btn>
+            </Tip>
+          ))}
+          <Tip text={t('combat.tip.flee', { n: combat.fleeDc })}>
+            <Btn danger disabled={busy} onClick={() => void act('combat', { action: 'flee' })}>
+              {t('combat.flee', { n: combat.fleeDc })}
+            </Btn>
+          </Tip>
+        </div>
+      </Panel>
       <Panel title={t('combat.log')} className="combat-log">
         <div className="rolls" ref={logRef}>
           {combat.log.map((r, i) => (
             <RollView key={i} roll={r} animate={i >= combat.log.length - 2} />
           ))}
         </div>
-      </Panel>
-      <Panel title={t('combat.actions')} className="combat-actions">
-        <Btn primary disabled={busy || disabled('attack') !== null} onClick={() => void act('combat', { action: 'attack' })}>
-          {label('attack')}
-        </Btn>
-        <Btn disabled={busy} onClick={() => void act('combat', { action: 'melee' })}>
-          {label('melee')}
-        </Btn>
-        <Btn disabled={busy || disabled('aim') !== null} onClick={() => void act('combat', { action: 'aim' })}>
-          {label('aim')}
-        </Btn>
-        <Btn disabled={busy} onClick={() => void act('combat', { action: 'defend' })}>
-          {label('defend')}
-        </Btn>
-        {heals.map((h) => (
-          <Btn key={h.id} disabled={busy} onClick={() => void act('combat', { action: 'item', itemId: h.id })}>
-            {t('combat.useItem', { item: t(`items.${h.id}.name`), n: h.qty })}
-          </Btn>
-        ))}
-        <Btn danger disabled={busy} onClick={() => void act('combat', { action: 'flee' })}>
-          {t('combat.flee', { n: combat.fleeDc })}
-        </Btn>
       </Panel>
     </div>
   );
@@ -200,7 +215,7 @@ export function JournalTab() {
   return (
     <div className="grid-main">
       <div className="col">
-        {run.combat ? <Combat /> : run.scene ? <Scene /> : <Situation />}
+        {run.combat ? <Combat /> : run.encounter ? <EncounterPanel /> : run.scene ? <Scene /> : <Situation />}
         {run.lastOutcome && <Outcome outcome={run.lastOutcome} />}
       </div>
       <div className="col col-side">

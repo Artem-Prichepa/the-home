@@ -29,11 +29,13 @@ export function LangSwitch() {
   );
 }
 
-/** Pause and speed buttons with hotkeys: Space toggles pause, 1 / 2 / 4 pick the speed. */
+const SPEED_KEYS: Record<string, number> = { '1': 1, '2': 2, '3': 4, '4': 8 };
+
+/** Pause and speed buttons with hotkeys: Space toggles pause, 1 / 2 / 3 / 4 pick ×1 / ×2 / ×4 / ×8. */
 function TimeControls() {
   const { t } = useTranslation();
   const { run, act, content } = useGame();
-  const speeds = content?.config.time.speeds ?? [1, 2, 4];
+  const speeds = content?.config.time.speeds ?? [1, 2, 4, 8];
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -44,13 +46,14 @@ function TimeControls() {
       if (e.code === 'Space') {
         e.preventDefault();
         if (!run.clock.autoPause) void act('clock', { paused: !run.clock.paused });
-      } else if (e.key === '1') void act('clock', { speed: 1 });
-      else if (e.key === '2') void act('clock', { speed: 2 });
-      else if (e.key === '3' || e.key === '4') void act('clock', { speed: 4 });
+      } else {
+        const speed = SPEED_KEYS[e.key];
+        if (speed !== undefined && speeds.includes(speed)) void act('clock', { speed });
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [run, act]);
+  }, [run, act, speeds]);
 
   if (!run) return null;
   const { clock } = run;
@@ -73,7 +76,7 @@ function TimeControls() {
           type="button"
           className={`tc${clock.speed === s && !stopped ? ' on' : clock.speed === s ? ' sel' : ''}`}
           onClick={() => void act('clock', { speed: s })}
-          title={`×${s} (${s === 4 ? '4' : s})`}
+          title={`×${s} (${Object.keys(SPEED_KEYS).find((k) => SPEED_KEYS[k] === s) ?? s})`}
           aria-pressed={clock.speed === s}
         >
           ×{s}
@@ -165,19 +168,17 @@ function Resources() {
         <b className={resources.food <= 3 ? 'low' : ''}>{resources.food}</b>
         <Bar value={resources.food} max={16} tone="food" />
       </div>
-      <div className="res" title={ammoDef ? t(`items.${ammoDef.id}.name`) : t('res.noAmmo')}>
+      <div className="res res-narrow" title={ammoDef ? t(`items.${ammoDef.id}.name`) : t('res.noAmmo')}>
         <span className="res-label">
           <ItemIcon id="item_ammo" size={16} /> {t('res.ammo')}
         </span>
         <b className={resources.ammo && resources.ammo.count <= 4 ? 'low' : ''}>{resources.ammo ? resources.ammo.count : '—'}</b>
-        <Bar value={resources.ammo?.count ?? 0} max={30} tone="plain" />
       </div>
-      <div className="res" title={t('res.couponsFull')}>
+      <div className="res res-narrow" title={t('res.couponsFull')}>
         <span className="res-label">
           <ItemIcon id="item_coupons" size={16} /> {t('res.coupons')}
         </span>
         <b>{resources.coupons}</b>
-        <Bar value={1} max={1} tone="plain" />
       </div>
       <div className="res res-narrow" title={t('res.acFull')}>
         <span className="res-label">
@@ -220,7 +221,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { tab, setTab, run, login, signOut } = useGame();
   const attention: Partial<Record<Tab, boolean>> = {
-    journal: !!(run?.scene || run?.combat),
+    journal: !!(run?.scene || run?.combat || run?.encounter),
     hero: (run?.hero.pendingLevelUps ?? 0) > 0,
   };
   return (

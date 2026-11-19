@@ -1746,3 +1746,585 @@ input:focus {
     animation: none !important;
   }
 }
+
+/* ---------- tooltips ---------- */
+.tip {
+  position: relative;
+  display: inline-flex;
+}
+.tip-box {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  z-index: 20;
+  width: max-content;
+  max-width: 260px;
+  padding: 7px 10px;
+  background: #0c0e09;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s;
+}
+.tip:hover .tip-box,
+.tip:focus-within .tip-box {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ---------- combat layout: enemy, actions, log at the bottom ---------- */
+.combat {
+  grid-template-columns: minmax(0, 1fr);
+}
+.combat-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.combat-log {
+  max-height: 260px;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.roll-pending .roll-body {
+  opacity: 0.25;
+}
+.roll-revealed .roll-body {
+  animation: roll-reveal 0.3s ease-out;
+}
+@keyframes roll-reveal {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- detailed plan with zoom ---------- */
+.plan-layer {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  transition: transform 0.12s ease-out;
+}
+.plan-zoomed {
+  cursor: grab;
+}
+.plan-layer .spot {
+  transform: translate(-50%, -50%) scale(calc(1 / var(--k, 1)));
+}
+.plan-compass {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--dim);
+  font-size: 9px;
+  pointer-events: none;
+}
+.plan-zoom {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.plan-zoom button {
+  width: 26px;
+  height: 26px;
+  background: #0c0e09;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--text);
+  cursor: pointer;
+}
+.plan-zoom button:hover:not(:disabled) {
+  border-color: var(--dim);
+}
+.plan-zoom button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.plan-ground {
+  fill: #1a1f12;
+  fill-opacity: 0.8;
+}
+.plan-tick {
+  fill: none;
+  stroke: #6f8a4a;
+  stroke-opacity: 0.4;
+  stroke-width: 0.15;
+}
+.plan-rail line {
+  stroke: #8a8e78;
+  stroke-opacity: 0.55;
+  stroke-width: 0.3;
+}
+.plan-rail .plan-tie {
+  stroke: #5a4a33;
+  stroke-width: 0.5;
+}
+.plan-anomaly ellipse {
+  fill: none;
+  stroke: var(--warn);
+  stroke-opacity: 0.3;
+  stroke-width: 0.3;
+  stroke-dasharray: 1 1.4;
+}
+.plan-post {
+  fill: #c9c8b0;
+  fill-opacity: 0.4;
+}
+.plan-road-base {
+  fill: none;
+  stroke: #0c0e09;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-opacity: 0.5;
+}
+.plan-road {
+  fill: none;
+  stroke: #3a3626;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-opacity: 0.7;
+}
+.plan-path {
+  stroke-dasharray: 1.2 1.6;
+}
+.plan-tent {
+  fill: #232819;
+  stroke: #c9c8b0;
+  stroke-opacity: 0.4;
+  stroke-width: 0.25;
+}
+.plan-fire {
+  fill: var(--warn);
+  fill-opacity: 0.8;
+}
+.plan-tree ellipse {
+  fill: #1e2b17;
+  stroke: #6f8a4a;
+  stroke-opacity: 0.4;
+  stroke-width: 0.2;
+}
+.plan-rubble {
+  fill: #23251c;
+  stroke: #c9c8b0;
+  stroke-opacity: 0.3;
+  stroke-width: 0.2;
+}
+.plan-crystal {
+  fill: var(--good);
+  fill-opacity: 0.35;
+  stroke: var(--good);
+  stroke-opacity: 0.6;
+  stroke-width: 0.15;
+}
+.plan-crate rect,
+.plan-crate ellipse {
+  fill: #2a2418;
+  stroke: #c9c8b0;
+  stroke-opacity: 0.35;
+  stroke-width: 0.2;
+}
+.plan-building .plan-shadow {
+  fill: #000;
+  fill-opacity: 0.35;
+  stroke: none;
+}
+.plan-building .plan-roof {
+  fill: #22271a;
+  stroke-opacity: 0.2;
+}
+.plan-building .plan-inner {
+  fill: #15180f;
+}
+.plan-building .plan-window,
+.plan-building .plan-door {
+  stroke: var(--warn);
+  stroke-opacity: 0.7;
+  stroke-width: 0.5;
+}
+.plan-building .plan-breach {
+  fill: #0c0e09;
+  stroke: none;
+}
+
+/* ---------- result of a search ---------- */
+.spot-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.spot-result {
+  padding: 8px 10px;
+  background: var(--panel-2);
+  border-left: 2px solid var(--dim);
+}
+.spot-result p {
+  margin: 4px 0;
+}
+.spot-result.result-success,
+.spot-result.result-crit_success {
+  border-left-color: var(--good);
+}
+.spot-result.result-failure,
+.spot-result.result-crit_failure {
+  border-left-color: var(--bad);
+}
+
+/* ---------- inside of a spot ---------- */
+.room {
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #0c0e09;
+}
+.room-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.room-floor {
+  fill: #14180f;
+}
+.room-wall {
+  fill: none;
+  stroke: #c9c8b0;
+  stroke-opacity: 0.5;
+  stroke-width: 1.2;
+}
+.room-door {
+  stroke: var(--warn);
+  stroke-width: 1.2;
+}
+.room-door-arc {
+  fill: none;
+  stroke: var(--warn);
+  stroke-opacity: 0.4;
+  stroke-width: 0.3;
+  stroke-dasharray: 1 1;
+}
+.room-obj {
+  cursor: pointer;
+  outline: none;
+}
+.room-obj > *:not(.room-hit) {
+  fill: #232819;
+  stroke: #c9c8b0;
+  stroke-opacity: 0.5;
+  stroke-width: 0.4;
+}
+.room-hit {
+  fill: transparent;
+  stroke: none;
+}
+.room-on > *:not(.room-hit),
+.room-obj:focus-visible > *:not(.room-hit) {
+  stroke: var(--accent);
+  stroke-opacity: 1;
+}
+.room-main > *:not(.room-hit) {
+  stroke: var(--warn);
+  stroke-opacity: 0.9;
+}
+.room-main:not(.room-open) {
+  animation: room-pulse 1.8s ease-in-out infinite;
+}
+.room-open > *:not(.room-hit) {
+  stroke: var(--good);
+  fill-opacity: 0.6;
+}
+@keyframes room-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+.room-loot {
+  fill: var(--good);
+  fill-opacity: 0.8;
+}
+.room-hero circle {
+  fill: var(--accent);
+}
+.room-hero path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.5;
+}
+.room-label {
+  fill: var(--dim);
+  font-size: 3px;
+  text-transform: uppercase;
+}
+.room-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.room-info b {
+  color: #f1f0dc;
+}
+.room-info span {
+  color: var(--dim);
+}
+.room-todo {
+  color: var(--warn);
+  font-style: normal;
+}
+.room-done {
+  color: var(--good);
+  font-style: normal;
+}
+
+/* ---------- a fight on the map: only the fact, never the result ---------- */
+.clash-ring {
+  fill: none;
+  stroke: var(--bad);
+  stroke-width: 0.3;
+  stroke-opacity: 0.7;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: clash-ring 1.1s ease-out infinite;
+}
+.clash-a,
+.clash-b {
+  animation: clash-lunge-a 1.1s ease-in-out infinite;
+}
+.clash-b {
+  animation-name: clash-lunge-b;
+}
+.clash-spark {
+  fill: none;
+  stroke: #f1f0dc;
+  stroke-width: 0.35;
+  stroke-linecap: round;
+  animation: clash-spark 1.1s ease-out infinite;
+}
+@keyframes clash-lunge-a {
+  0%, 60%, 100% { transform: translateX(0); }
+  30% { transform: translateX(1.4px); }
+}
+@keyframes clash-lunge-b {
+  0%, 60%, 100% { transform: translateX(0); }
+  75% { transform: translateX(-1.4px); }
+}
+@keyframes clash-spark {
+  0%, 25% { opacity: 0; }
+  35% { opacity: 1; }
+  70%, 100% { opacity: 0; }
+}
+@keyframes clash-ring {
+  from { transform: scale(0.6); opacity: 0.9; }
+  to { transform: scale(1.5); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clash-ring { opacity: 0.6; transform: none; }
+  .clash-spark { opacity: 1; }
+  .plan-layer { transition: none; }
+}
+
+/* ---------- more detail on the plan ---------- */
+.plan-building .plan-roof {
+  fill-opacity: 0.55;
+}
+.plan-furn rect,
+.plan-furn circle {
+  fill: #2c2a1c;
+  stroke: #c9c8b0;
+  stroke-opacity: 0.45;
+  stroke-width: 0.15;
+}
+.plan-furn line {
+  stroke: #c9c8b0;
+  stroke-opacity: 0.35;
+  stroke-width: 0.12;
+}
+.plan-building .plan-furn-box {
+  fill: #3a3220;
+  stroke-opacity: 0.45;
+}
+.plan-building .plan-ridge {
+  stroke: #c9c8b0;
+  stroke-opacity: 0.12;
+  stroke-width: 0.15;
+}
+.plan-building .plan-vent,
+.plan-building .plan-chimney {
+  fill: #0f120a;
+  stroke: #c9c8b0;
+  stroke-opacity: 0.4;
+  stroke-width: 0.2;
+}
+.plan-puddle {
+  fill: #20303a;
+  fill-opacity: 0.45;
+  stroke: #5a7a8a;
+  stroke-opacity: 0.35;
+  stroke-width: 0.15;
+}
+.plan-stone {
+  fill: #33342a;
+  stroke: #c9c8b0;
+  stroke-opacity: 0.25;
+  stroke-width: 0.1;
+}
+.plan-wire {
+  fill: none;
+  stroke: #8a8e78;
+  stroke-opacity: 0.35;
+  stroke-width: 0.15;
+}
+.plan-sandbags {
+  fill: none;
+  stroke: #8a7a52;
+  stroke-opacity: 0.7;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+}
+.plan-lamp circle:not(.plan-lamp-glow) {
+  fill: #f0d27a;
+}
+.plan-lamp-glow {
+  fill: #f0d27a;
+  fill-opacity: 0.07;
+}
+.plan-bench rect {
+  fill: #3a3220;
+  stroke: #c9c8b0;
+  stroke-opacity: 0.4;
+  stroke-width: 0.15;
+}
+.plan-bench line {
+  stroke: #c9c8b0;
+  stroke-opacity: 0.35;
+  stroke-width: 0.2;
+}
+.plan-barrel circle {
+  fill: #3a2a1a;
+  stroke: var(--warn);
+  stroke-opacity: 0.5;
+  stroke-width: 0.15;
+}
+.plan-barrel circle + circle {
+  fill: #1a120a;
+}
+.plan-log {
+  fill: #4a3a22;
+  stroke: #c9c8b0;
+  stroke-opacity: 0.3;
+  stroke-width: 0.1;
+}
+.plan-sandbag {
+  fill: #6b5d3a;
+  stroke: #c9c8b0;
+  stroke-opacity: 0.35;
+  stroke-width: 0.12;
+}
+.plan-crate .plan-pallet {
+  fill: #1f1b12;
+  stroke-opacity: 0.25;
+}
+
+.room-exit {
+  cursor: pointer;
+  outline: none;
+}
+.room-exit:hover .room-door,
+.room-exit:focus-visible .room-door {
+  stroke: var(--accent);
+}
+.col > .room {
+  margin: 0;
+  border-radius: 4px;
+}
+.col > .room .room-info {
+  font-size: 13px;
+  padding: 10px 14px;
+}
+
+.room-search {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+.plan-tree circle {
+  fill: #2a3d1f;
+  stroke: #6f8a4a;
+  stroke-opacity: 0.55;
+  stroke-width: 0.15;
+}
+.plan-tree circle + circle {
+  fill: #3a5229;
+  stroke: none;
+}
+.plan-rubble-crack {
+  fill: none;
+  stroke: #c9c8b0;
+  stroke-opacity: 0.25;
+  stroke-width: 0.1;
+}
+
+/* ---------- painted art ---------- */
+.plan-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+.icon-raster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 4px;
+}
+.map {
+  background-image: linear-gradient(rgba(12, 14, 9, 0.55), rgba(12, 14, 9, 0.55)), url('/art/maps/zone-map.webp');
+  background-size: cover;
+  background-position: center;
+}
+.plan-building .plan-roof,
+.plan-building .plan-inner {
+  fill: url(#plan-metal);
+}
+.plan-ground {
+  fill: url(#plan-dirt);
+}
