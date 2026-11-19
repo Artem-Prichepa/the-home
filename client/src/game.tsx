@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api, ApiError, hasToken, setToken, type ContentView, type DomainEvent, type RunResponse, type RunView } from './api';
-import { GameContext, type GameContextValue, type Tab, type Toast } from './gameContext';
-
+import { GameContext, TAB_PATHS, type GameContextValue, type Tab, type Toast } from './gameContext';
 
 /** Events that deserve a toast (the rest only go to the journal or drive the UI silently). */
 const TOAST_EVENTS = new Set([
@@ -21,17 +21,62 @@ function worthToast(e: DomainEvent): boolean {
 
 let toastSeq = 1;
 
+/**
+ * Session state: these fields change together (signing in loads content and the run, signing out clears
+ * all of them), so they live in one reducer instead of five independent useState calls.
+ */
+interface Session {
+  login: string;
+  content: ContentView | null;
+  run: RunView | null;
+  loading: boolean;
+  loadError: string | null;
+}
+
+type SessionAction =
+  | { type: 'loading' }
+  | { type: 'loaded'; content: ContentView; run: RunView | null }
+  | { type: 'loadFailed'; code: string }
+  | { type: 'signedIn'; login: string }
+  | { type: 'signedOut' }
+  | { type: 'run'; run: RunView | null };
+
+function sessionReducer(state: Session, action: SessionAction): Session {
+  switch (action.type) {
+    case 'loading':
+      return { ...state, loading: true, loadError: null };
+    case 'loaded':
+      return { ...state, loading: false, loadError: null, content: action.content, run: action.run };
+    case 'loadFailed':
+      return { ...state, loading: false, loadError: action.code };
+    case 'signedIn':
+      return { ...state, login: action.login };
+    case 'signedOut':
+      return { login: '', content: null, run: null, loading: false, loadError: null };
+    case 'run':
+      return { ...state, run: action.run };
+  }
+}
+
+const initialSession = (): Session => ({
+  login: localStorage.getItem('login') ?? '',
+  content: null,
+  run: null,
+  loading: hasToken(),
+  loadError: null,
+});
+
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [login, setLogin] = useState(localStorage.getItem('login') ?? '');
-  const [content, setContent] = useState<ContentView | null>(null);
-  const [run, setRun] = useState<RunView | null>(null);
-  const [loading, setLoading] = useState(hasToken());
-  const [tab, setTab] = useState<Tab>('place');
+  const [session, dispatch] = useReducer(sessionReducer, undefined, initialSession);
+  const { login, content, run, loading, loadError } = session;
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
   const inFlight = useRef(false);
   const runRef = useRef<RunView | null>(null);
   runRef.current = run;
+
+  const goTo = useCallback((tab: Tab) => navigate(TAB_PATHS[tab]), [navigate]);
 
   const pushToasts = useCallback((list: Toast[]) => {
     if (!list.length) return;
@@ -44,40 +89,38 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(() => {
     setToken('');
     localStorage.removeItem('login');
-    setLogin('');
-    setRun(null);
-    setContent(null);
+    dispatch({ type: 'signedOut' });
   }, []);
 
   const applyResponse = useCallback(
     (res: RunResponse) => {
       const prev = runRef.current;
-      setRun(res.run);
+      dispatch({ type: 'run', run: res.run });
       pushToasts(res.events.filter(worthToast).map((event) => ({ id: toastSeq++, event })));
       // Bring the player to the screen where something now demands attention.
-      if (res.run && (res.run.scene || res.run.combat || res.run.encounter) && !(prev?.scene || prev?.combat || prev?.encounter)) setTab('journal');
-      if (res.run && res.run.mode === 'plan' && prev?.mode === 'travel') setTab('place');
+      if (res.run && (res.run.scene || res.run.combat || res.run.encounter) && !(prev?.scene || prev?.combat || prev?.encounter)) goTo('journal');
+      if (res.run && res.run.mode === 'plan' && prev?.mode === 'travel') goTo('place');
     },
-    [pushToasts],
+    [pushToasts, goTo],
   );
 
   const load = useCallback(async () => {
-    setLoading(true);
+    dispatch({ type: 'loading' });
     try {
       const [c, r] = await Promise.all([api<ContentView>('GET', '/content'), api<RunResponse>('GET', '/runs/current')]);
-      setContent(c);
-      setRun(r.run);
-      if (r.run?.scene || r.run?.combat) setTab('journal');
+      dispatch({ type: 'loaded', content: c, run: r.run });
+      if (r.run?.scene || r.run?.combat || r.run?.encounter) goTo('journal');
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) signOut();
-    } finally {
-      setLoading(false);
+      else dispatch({ type: 'loadFailed', code: e instanceof ApiError ? e.code : 'internal_error' });
     }
-  }, [signOut]);
+  }, [signOut, goTo]);
 
+  // Load once on start when a token is stored; later loads happen after signing in or on "retry".
+  const loadOnStart = useRef(load);
   useEffect(() => {
-    if (hasToken()) void load();
-  }, [load]);
+    if (hasToken()) void loadOnStart.current();
+  }, []);
 
   const act = useCallback(
     async (path: string, body?: unknown): Promise<boolean> => {
@@ -115,16 +158,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
       api<RunResponse>('POST', `/runs/${r.id}/advance`, { minutes })
         .then(applyResponse)
         .catch((e: unknown) => {
-          // A paused or blocked clock is not an error for the player: just resync.
           if (e instanceof ApiError && e.status === 401) signOut();
-          else if (e instanceof ApiError && e.status === 409) void api<RunResponse>('GET', '/runs/current').then((res) => setRun(res.run));
+          // A paused or blocked clock is not an error for the player: just resync.
+          else if (e instanceof ApiError && e.status === 409) {
+            void api<RunResponse>('GET', '/runs/current').then((res) => dispatch({ type: 'run', run: res.run }));
+          }
+          // Lost connection or a server error: tell the player (the next tick retries).
+          else if (e instanceof ApiError) pushToasts([{ id: toastSeq++, error: { code: e.code, params: e.params } }]);
         })
         .finally(() => {
           inFlight.current = false;
         });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [applyResponse, secondsPerMinute, signOut]);
+  }, [applyResponse, secondsPerMinute, signOut, pushToasts]);
 
   const signIn = useCallback(
     async (mode: 'login' | 'register', name: string, password: string): Promise<string | null> => {
@@ -132,7 +179,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         const res = await api<{ token: string; login: string }>('POST', `/auth/${mode}`, { login: name, password });
         setToken(res.token);
         localStorage.setItem('login', res.login);
-        setLogin(res.login);
+        dispatch({ type: 'signedIn', login: res.login });
         await load();
         return null;
       } catch (e) {
@@ -142,21 +189,25 @@ export function GameProvider({ children }: { children: ReactNode }) {
     [load],
   );
 
-  const startRun = useCallback(async (stats: Record<string, number>, force = false): Promise<string | null> => {
-    try {
-      const res = await api<RunResponse>('POST', '/runs', { stats, force });
-      setRun(res.run);
-      setTab('place');
-      return null;
-    } catch (e) {
-      return e instanceof ApiError ? e.code : 'internal_error';
-    }
-  }, []);
+  const startRun = useCallback(
+    async (stats: Record<string, number>, force = false): Promise<string | null> => {
+      try {
+        const res = await api<RunResponse>('POST', '/runs', { stats, force });
+        dispatch({ type: 'run', run: res.run });
+        goTo('place');
+        return null;
+      } catch (e) {
+        return e instanceof ApiError ? e.code : 'internal_error';
+      }
+    },
+    [goTo],
+  );
 
+  const reload = useCallback(() => void load(), [load]);
   const items = useMemo(() => new Map((content?.items ?? []).map((i) => [i.id, i])), [content]);
 
   const value: GameContextValue = {
-    login, content, run, loading, tab, setTab, toasts, dismissToast, items, act, signIn, signOut, startRun, busy,
+    login, content, run, loading, loadError, reload, goTo, toasts, dismissToast, items, act, signIn, signOut, startRun, busy,
   };
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }

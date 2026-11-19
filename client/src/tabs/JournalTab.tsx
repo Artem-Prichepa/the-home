@@ -165,7 +165,7 @@ function Combat() {
 
 function Situation() {
   const { t } = useTranslation();
-  const { run, setTab } = useGame();
+  const { run, goTo } = useGame();
   if (!run) return null;
   const where = run.position.edge
     ? t('journal.onRoad', { from: t(`loc.${run.position.edge.from}.name`), to: t(`loc.${run.position.edge.to}.name`) })
@@ -176,8 +176,8 @@ function Situation() {
       {!run.position.edge && <p className="dim">{t(`loc.${run.position.locationId}.desc`)}</p>}
       {run.clock.paused && !run.clock.autoPause && <p className="warn-text">{t('journal.pausedHint')}</p>}
       <div className="row">
-        {!run.position.edge && <Btn onClick={() => setTab('place')}>{t('journal.toPlace')}</Btn>}
-        <Btn onClick={() => setTab('map')}>{t('journal.toMap')}</Btn>
+        {!run.position.edge && <Btn onClick={() => goTo('place')}>{t('journal.toPlace')}</Btn>}
+        <Btn onClick={() => goTo('map')}>{t('journal.toMap')}</Btn>
       </div>
     </Panel>
   );

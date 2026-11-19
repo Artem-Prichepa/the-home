@@ -39,7 +39,7 @@ export function ItemEffects({ item }: { item: ItemView }) {
 
 export function HeroTab() {
   const { t } = useTranslation();
-  const { run, items, act, setTab } = useGame();
+  const { run, items, act, goTo } = useGame();
   if (!run) return null;
   const { hero } = run;
   const canChange = run.mode === 'plan' || run.mode === 'map';
@@ -137,7 +137,7 @@ export function HeroTab() {
               );
             })}
           </div>
-          <Btn onClick={() => setTab('bag')}>{t('hero.toBag')}</Btn>
+          <Btn onClick={() => goTo('bag')}>{t('hero.toBag')}</Btn>
         </Panel>
         <Panel title={t('hero.record')}>
           <dl className="kv">

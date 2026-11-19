@@ -1,0 +1,10 @@
+{
+  "routes": {
+    "retry": "Try again",
+    "notFound": {
+      "title": "Nothing here",
+      "text": "The PDA has no record of {{path}}. Perhaps a warp erased it.",
+      "back": "Back to the main screen"
+    }
+  }
+}

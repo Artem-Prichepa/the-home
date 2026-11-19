@@ -163,6 +163,7 @@ i {
 }
 
 .tab {
+  text-decoration: none;
   position: relative;
   display: flex;
   align-items: center;

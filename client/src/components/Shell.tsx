@@ -1,7 +1,8 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clockText, useDuration, useErrorText, useEventText } from '../format';
-import { useGame, type Tab } from '../gameContext';
+import { NavLink } from 'react-router-dom';
+import { TAB_PATHS, useGame, type Tab } from '../gameContext';
 import { LANGS, setLang } from '../i18n';
 import { ItemIcon } from './ItemIcon';
 import { Bar } from './ui';
@@ -221,7 +222,7 @@ function Toasts() {
 /** The PDA frame: tabs on top with the clock on the right, the resource strip below, content inside. */
 export function Shell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
-  const { tab, setTab, run, login, signOut } = useGame();
+  const { run, login, signOut } = useGame();
   const attention: Partial<Record<Tab, boolean>> = {
     journal: !!(run?.scene || run?.combat || run?.encounter),
     hero: (run?.hero.pendingLevelUps ?? 0) > 0,
@@ -231,10 +232,15 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="topbar">
         <nav className="tabs" aria-label={t('tabs.label')}>
           {TABS.map((id) => (
-            <button key={id} type="button" className={`tab${tab === id ? ' on' : ''}${attention[id] ? ' alert' : ''}`} onClick={() => setTab(id)} aria-current={tab === id}>
+            <NavLink
+              key={id}
+              to={TAB_PATHS[id]}
+              end={id === 'journal'}
+              className={({ isActive }) => `tab${isActive ? ' on' : ''}${attention[id] ? ' alert' : ''}`}
+            >
               <ItemIcon id={TAB_ICONS[id]} size={18} className="tab-icon" />
               <span>{t(`tabs.${id}`)}</span>
-            </button>
+            </NavLink>
           ))}
         </nav>
         <ClockBlock />

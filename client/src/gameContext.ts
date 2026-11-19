@@ -4,6 +4,16 @@ import type { ContentView, DomainEvent, ItemView, RunView } from './api';
 /** Shared game state of the client: the context object, its shape and the hook to read it. */
 export type Tab = 'journal' | 'map' | 'place' | 'hero' | 'bag' | 'board';
 
+/** Each tab is a route; the active tab is read from the URL, not kept in state. */
+export const TAB_PATHS: Record<Tab, string> = {
+  journal: '/',
+  map: '/map',
+  place: '/place',
+  hero: '/hero',
+  bag: '/bag',
+  board: '/board',
+};
+
 export interface Toast {
   id: number;
   event?: DomainEvent;
@@ -15,8 +25,12 @@ export interface GameContextValue {
   content: ContentView | null;
   run: RunView | null;
   loading: boolean;
-  tab: Tab;
-  setTab(tab: Tab): void;
+  /** Error code of the last failed initial load (null when it succeeded). */
+  loadError: string | null;
+  /** Loads the content and the current run again (after a failed load). */
+  reload(): void;
+  /** Opens a tab (navigates to its route). */
+  goTo(tab: Tab): void;
   toasts: Toast[];
   dismissToast(id: number): void;
   items: Map<string, ItemView>;

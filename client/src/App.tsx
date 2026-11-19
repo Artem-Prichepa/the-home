@@ -1,50 +1,130 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Shell } from './components/Shell';
 import { GameProvider } from './game';
 import { useGame } from './gameContext';
+import { NotFoundScreen } from './screens/NotFound';
 import { AuthScreen, DeathScreen, LevelUpModal, NewRunScreen } from './screens/Screens';
 
-// Each tab is its own chunk: the first screen no longer downloads the map, the plan or the inventory code.
+// Each tab is its own chunk: the first screen does not download the map, the plan or the inventory code.
 const JournalTab = lazy(() => import('./tabs/JournalTab').then((m) => ({ default: m.JournalTab })));
 const MapTab = lazy(() => import('./tabs/MapTab').then((m) => ({ default: m.MapTab })));
 const PlaceTab = lazy(() => import('./tabs/PlaceTab').then((m) => ({ default: m.PlaceTab })));
 const HeroTab = lazy(() => import('./tabs/HeroBagTabs').then((m) => ({ default: m.HeroTab })));
 const BagTab = lazy(() => import('./tabs/HeroBagTabs').then((m) => ({ default: m.BagTab })));
 const BoardTab = lazy(() => import('./tabs/BoardTab').then((m) => ({ default: m.BoardTab })));
+// A gallery of every icon for visual checks, not part of the main bundle.
+const IconsPage = lazy(() => import('./dev/IconsPage').then((m) => ({ default: m.IconsPage })));
 
-function Screen() {
+function Loading() {
   const { t } = useTranslation();
-  const { login, run, loading, tab } = useGame();
+  return (
+    <div className="device device-center dim" role="status">
+      {t('common.loading')}
+    </div>
+  );
+}
 
-  useEffect(() => {
-    document.title = t('app.title');
-  }, [t]);
+/** Routes that need a signed-in player: without a login the player is sent to /login (and back afterwards). */
+function RequireAuth() {
+  const { t } = useTranslation();
+  const { login, loading, loadError, reload } = useGame();
+  const location = useLocation();
+  if (!login) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  if (loading) return <Loading />;
+  if (loadError) {
+    return (
+      <div className="device device-center" role="alert">
+        <p className="error">{t(`errors.${loadError}`, { defaultValue: t('errors.generic', { code: loadError }) })}</p>
+        <button type="button" className="btn btn-primary" onClick={reload}>
+          {t('routes.retry')}
+        </button>
+      </div>
+    );
+  }
+  return <Outlet />;
+}
 
-  if (!login) return <AuthScreen />;
-  if (loading) return <div className="device device-center dim">{t('common.loading')}</div>;
-  if (!run) return <NewRunScreen />;
-  if (run.status === 'dead') return <DeathScreen />;
-
+/** The PDA with its tabs: only for an active run (otherwise to the start of a new one or to the death screen). */
+function GameLayout() {
+  const { t } = useTranslation();
+  const { run } = useGame();
+  if (!run) return <Navigate to="/new-run" replace />;
+  if (run.status === 'dead') return <Navigate to="/dead" replace />;
   return (
     <Shell>
-      <Suspense fallback={<div className="dim" role="status">{t('common.loading')}</div>}>
-        {tab === 'journal' && <JournalTab />}
-        {tab === 'map' && <MapTab />}
-        {tab === 'place' && <PlaceTab />}
-        {tab === 'hero' && <HeroTab />}
-        {tab === 'bag' && <BagTab />}
-        {tab === 'board' && <BoardTab />}
+      <Suspense
+        fallback={
+          <div className="dim" role="status">
+            {t('common.loading')}
+          </div>
+        }
+      >
+        <Outlet />
       </Suspense>
       <LevelUpModal />
     </Shell>
   );
 }
 
+function LoginRoute() {
+  const { login } = useGame();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from;
+  if (login) return <Navigate to={from && from !== '/login' ? from : '/'} replace />;
+  return <AuthScreen />;
+}
+
+function NewRunRoute() {
+  const { run } = useGame();
+  const navigate = useNavigate();
+  if (run?.status === 'active') return <Navigate to="/" replace />;
+  return <NewRunScreen onCancel={run?.status === 'dead' ? () => navigate('/dead') : undefined} />;
+}
+
+function DeadRoute() {
+  const { run } = useGame();
+  if (run?.status !== 'dead') return <Navigate to="/" replace />;
+  return <DeathScreen />;
+}
+
+function TitleSync() {
+  const { t } = useTranslation();
+  useEffect(() => {
+    document.title = t('app.title');
+  }, [t]);
+  return null;
+}
+
 export default function App() {
   return (
     <GameProvider>
-      <Screen />
+      <TitleSync />
+      <Routes>
+        <Route path="/login" element={<LoginRoute />} />
+        <Route
+          path="/dev/icons"
+          element={
+            <Suspense fallback={<Loading />}>
+              <IconsPage />
+            </Suspense>
+          }
+        />
+        <Route element={<RequireAuth />}>
+          <Route path="/new-run" element={<NewRunRoute />} />
+          <Route path="/dead" element={<DeadRoute />} />
+          <Route element={<GameLayout />}>
+            <Route index element={<JournalTab />} />
+            <Route path="map" element={<MapTab />} />
+            <Route path="place" element={<PlaceTab />} />
+            <Route path="hero" element={<HeroTab />} />
+            <Route path="bag" element={<BagTab />} />
+            <Route path="board" element={<BoardTab />} />
+          </Route>
+        </Route>
+        <Route path="*" element={<NotFoundScreen />} />
+      </Routes>
     </GameProvider>
   );
 }

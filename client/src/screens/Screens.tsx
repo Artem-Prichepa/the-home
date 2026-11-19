@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { STATS, type Stat } from '../api';
 import { ItemIcon } from '../components/ItemIcon';
 import { LangSwitch } from '../components/Shell';
@@ -131,10 +132,10 @@ export function NewRunScreen({ force = false, onCancel }: { force?: boolean; onC
 export function DeathScreen() {
   const { t } = useTranslation();
   const { run } = useGame();
-  const [view, setView] = useState<'death' | 'new' | 'board'>('death');
+  const navigate = useNavigate();
+  const [view, setView] = useState<'death' | 'board'>('death');
   useEffect(() => setView('death'), [run?.id]);
   if (!run) return null;
-  if (view === 'new') return <NewRunScreen onCancel={() => setView('death')} />;
   const cause = (run.deathCause ?? 'unknown').split(':');
   const killer = cause[0] === 'killed' && cause[1] ? t(`enemies.${cause[1]}`) : '';
   return (
@@ -171,7 +172,7 @@ export function DeathScreen() {
           </div>
           <p className="dim small">{t('death.note')}</p>
           <div className="row">
-            <Btn primary onClick={() => setView('new')}>
+            <Btn primary onClick={() => navigate('/new-run')}>
               {t('death.newRun')}
             </Btn>
             <Btn onClick={() => setView('board')}>{t('tabs.board')}</Btn>

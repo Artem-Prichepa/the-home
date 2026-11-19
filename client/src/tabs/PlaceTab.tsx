@@ -576,7 +576,7 @@ function DoctorModal({ plan }: { plan: Plan }) {
 
 function SpotPanel({ plan, spot, inside, onEnter, onBack }: { plan: Plan; spot: Spot; inside: boolean; onEnter: () => void; onBack: () => void }) {
   const { t } = useTranslation();
-  const { run, act, busy, setTab } = useGame();
+  const { run, act, busy, goTo } = useGame();
   const duration = useDuration();
   if (!run) return null;
   const name = t(`loc.${plan.id}.spots.${spot.id}`);
@@ -611,7 +611,7 @@ function SpotPanel({ plan, spot, inside, onEnter, onBack }: { plan: Plan; spot: 
             primary
             disabled={busy || !idle}
             onClick={async () => {
-              if (await act('plan', { open: false })) setTab('map');
+              if (await act('plan', { open: false })) goTo('map');
             }}
           >
             {t('npc.exit.open')}
@@ -658,7 +658,7 @@ function SpotPanel({ plan, spot, inside, onEnter, onBack }: { plan: Plan; spot: 
 
 export function PlaceTab() {
   const { t } = useTranslation();
-  const { run, act, setTab, busy } = useGame();
+  const { run, act, goTo, busy } = useGame();
   const duration = useDuration();
   const [selected, setSelected] = useState<string | null>(null);
   /** The spot whose interior is shown instead of the yard plan (purely a view: no game time passes). */
@@ -685,7 +685,7 @@ export function PlaceTab() {
             </>
           )}
           <p className="dim">{t('plan.roadNote')}</p>
-          <Btn onClick={() => setTab('map')}>{t('journal.toMap')}</Btn>
+          <Btn onClick={() => goTo('map')}>{t('journal.toMap')}</Btn>
           {!run.action && <CampBox />}
         </Panel>
       </div>
@@ -721,7 +721,7 @@ export function PlaceTab() {
             <Btn
               disabled={busy || !inPlan || !!run.action}
               onClick={async () => {
-                if (await act('plan', { open: false })) setTab('map');
+                if (await act('plan', { open: false })) goTo('map');
               }}
             >
               {t('plan.leave')}
