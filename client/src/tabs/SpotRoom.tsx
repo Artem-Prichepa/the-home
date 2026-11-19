@@ -1,6 +1,9 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RunView } from '../api';
+import { cx } from '../cx';
+import s from './SpotRoom.module.css';
+import ui from '../components/ui.module.css';
 
 type Plan = NonNullable<RunView['plan']>;
 type Spot = Plan['spots'][number];
@@ -296,8 +299,8 @@ export function SpotRoom({ plan, spot, canSearch, searching, onSearch, onExit }:
   const showSearch = current.main && !spot.searched && !searching;
 
   return (
-    <div className="room">
-      <svg className="room-svg" viewBox="0 0 100 64" role="group" aria-label={t('room.title')}>
+    <div className={s.room}>
+      <svg className={s.roomSvg} viewBox="0 0 100 64" role="group" aria-label={t('room.title')}>
         <defs>
           <pattern id="room-tiles" width="8" height="8" patternUnits="userSpaceOnUse">
             <path d="M8 0H0V8" fill="none" stroke="#c9c8b0" strokeOpacity="0.07" strokeWidth="0.25" />
@@ -309,11 +312,11 @@ export function SpotRoom({ plan, spot, canSearch, searching, onSearch, onExit }:
             <image href="/art/textures/wood-floor.webp" width="50" height="50" preserveAspectRatio="none" />
           </pattern>
         </defs>
-        <rect width="100" height="64" className="room-floor" style={{ fill: `url(#room-${plan.type === 'hub' || plan.type === 'wild' ? 'wood' : 'concrete'})` }} />
+        <rect width="100" height="64" className={s.roomFloor} style={{ fill: `url(#room-${plan.type === 'hub' || plan.type === 'wild' ? 'wood' : 'concrete'})` }} />
         <rect width="100" height="64" fill="url(#room-tiles)" />
-        <path className="room-wall" d="M2 2H98V62H56M44 62H2V2" />
+        <path className={s.roomWall} d="M2 2H98V62H56M44 62H2V2" />
         <g
-          className="room-exit"
+          className={s.roomExit}
           role="button"
           tabIndex={0}
           aria-label={t('room.exit')}
@@ -326,14 +329,14 @@ export function SpotRoom({ plan, spot, canSearch, searching, onSearch, onExit }:
           }}
         >
           <title>{t('room.exit')}</title>
-          <rect className="room-hit" x="40" y="54" width="20" height="10" />
-          <path className="room-door" d="M44 62H56" />
-          <path className="room-door-arc" d="M44 62a12 12 0 0 1 12 -12" />
+          <rect className={s.roomHit} x="40" y="54" width="20" height="10" />
+          <path className={s.roomDoor} d="M44 62H56" />
+          <path className={s.roomDoorArc} d="M44 62a12 12 0 0 1 12 -12" />
         </g>
 
         {objects.map((o, i) => {
           const open = o.main && spot.searched;
-          const cls = `room-obj${o.main ? ' room-main' : ''}${open ? ' room-open' : ''}${shown === i ? ' room-on' : ''}`;
+          const cls = cx(s.roomObj, o.main && s.roomMain, open && s.roomOpen, shown === i && s.roomOn);
           return (
             <g
               key={`${o.kind}${i}`}
@@ -350,7 +353,7 @@ export function SpotRoom({ plan, spot, canSearch, searching, onSearch, onExit }:
               onKeyDown={(e) => onKey(e, i)}
             >
               <title>{t(`room.obj.${o.kind}`)}</title>
-              <circle className="room-hit" r="8" />
+              <circle className={s.roomHit} r="8" />
               <Glyph kind={o.kind} open={open} />
             </g>
           );
@@ -358,23 +361,23 @@ export function SpotRoom({ plan, spot, canSearch, searching, onSearch, onExit }:
 
         {found.map((_, i) => {
           const m = objects[mainIdx];
-          return <path key={`loot${i}`} className="room-loot" d={`M${m.x - 6 + i * 3} ${m.y + 8}l1 -1.4l1 1.4l-1 1.4z`} />;
+          return <path key={`loot${i}`} className={s.roomLoot} d={`M${m.x - 6 + i * 3} ${m.y + 8}l1 -1.4l1 1.4l-1 1.4z`} />;
         })}
 
-        <g className="room-hero" transform="translate(50 54)">
+        <g className={s.roomHero} transform="translate(50 54)">
           <circle r="2.6" />
           <path d="M0 -2.6v-2.4M-1.4 -3.6l1.4 -1.4l1.4 1.4" />
         </g>
-        <text className="room-label" x="50" y="48.6" textAnchor="middle">
+        <text className={s.roomLabel} x="50" y="48.6" textAnchor="middle">
           {t('room.you')}
         </text>
       </svg>
-      <div className="room-info" aria-live="polite">
+      <div className={s.roomInfo} aria-live="polite">
         <b>{t(`room.obj.${current.kind}`)}</b>
         <span>{t(`room.look.${current.kind}`)}</span>
-        {status && <em className={spot.searched ? 'room-done' : 'room-todo'}>{status}</em>}
+        {status && <em className={spot.searched ? s.roomDone : s.roomTodo}>{status}</em>}
         {showSearch && (
-          <button type="button" className="btn btn-primary room-search" disabled={!canSearch} onClick={onSearch}>
+          <button type="button" className={cx(ui.btn, ui.btnPrimary, s.roomSearch)} disabled={!canSearch} onClick={onSearch}>
             {t('plan.search')}
           </button>
         )}

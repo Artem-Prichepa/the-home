@@ -2,16 +2,36 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Poin
 import { useTranslation } from 'react-i18next';
 import type { ItemView, RunView } from '../api';
 import { ItemIcon } from '../components/ItemIcon';
+import { classOf, rarityTextClass, riskLevelClass, swatchHintClass, type Hint } from '../components/classMaps';
 import { Bar, Btn, Deltas, Panel, Tip } from '../components/ui';
 import { clockText, dayOf, useDuration } from '../format';
 import { useGame } from '../gameContext';
 import { ItemEffects } from './HeroBagTabs';
 import { SpotRoom } from './SpotRoom';
+import { cx } from '../cx';
+import s from './PlaceTab.module.css';
+import ui from '../components/ui.module.css';
 
 type Plan = NonNullable<RunView['plan']>;
 type Spot = Plan['spots'][number];
 
-const RISK = ['quiet', 'uneasy', 'dangerous'] as const;
+const RISK = ['quiet', 'uneasy', 'dangerous'] as const satisfies readonly Hint[];
+
+// Value -> CSS-module class tables (module class names are hashed, so they cannot be built from strings).
+const hintTextClass: Record<Hint, string> = { quiet: s.hintQuiet, uneasy: s.hintUneasy, dangerous: s.hintDangerous };
+const spotHintClass: Record<Hint | 'done' | 'npc', string> = {
+  quiet: s.spotQuiet,
+  uneasy: s.spotUneasy,
+  dangerous: s.spotDangerous,
+  done: s.spotDone,
+  npc: s.spotNpc,
+};
+const resultClass: Record<NonNullable<Spot['results']>[number]['degree'] & string, string> = {
+  crit_success: s.resultCritSuccess,
+  success: s.resultSuccess,
+  failure: s.resultFailure,
+  crit_failure: s.resultCritFailure,
+};
 
 /** Where the hub's services stand on the painted camp-yard background (percent of the frame). */
 const HUB_SPOTS: Record<string, { x: number; y: number }> = {
@@ -30,10 +50,10 @@ export function CampBox() {
   if (camp.blocked === 'not_here' || camp.blocked === 'in_hub') return null;
   if (run.action?.type === 'camp') {
     return (
-      <div className="campbox">
-        <p className="label">{t('camp.title')}</p>
+      <div className={s.campbox}>
+        <p className={cx(s.label, ui.label)}>{t('camp.title')}</p>
         <p>{t('camp.resting')}</p>
-        {camp.attackRisk && <p className={`risk-text risk-level-${camp.attackRisk}`}>{t('camp.attackRisk', { risk: t(`risk.${camp.attackRisk}`) })}</p>}
+        {camp.attackRisk && <p className={classOf(riskLevelClass, camp.attackRisk)}>{t('camp.attackRisk', { risk: t(`risk.${camp.attackRisk}`) })}</p>}
         <Btn small onClick={() => void act('action/cancel', { how: 'cancel' })}>
           {t('camp.breakCamp')}
         </Btn>
@@ -41,11 +61,11 @@ export function CampBox() {
     );
   }
   return (
-    <div className="campbox">
-      <p className="label">{t('camp.title')}</p>
-      <p className="dim small">{t('camp.cost', { food: camp.cost.food, kits: camp.cost.kits })}</p>
-      {camp.blocked && <p className="warn-text small">{t(`camp.blocked.${camp.blocked}`)}</p>}
-      <div className="row">
+    <div className={s.campbox}>
+      <p className={cx(s.label, ui.label)}>{t('camp.title')}</p>
+      <p className={cx(ui.dim, ui.small)}>{t('camp.cost', { food: camp.cost.food, kits: camp.cost.kits })}</p>
+      {camp.blocked && <p className={cx(ui.warnText, ui.small)}>{t(`camp.blocked.${camp.blocked}`)}</p>}
+      <div className={ui.row}>
         {camp.hoursOptions.map((h) => (
           <Btn key={h} small disabled={busy || camp.blocked !== null} onClick={() => void act('camp', { hours: h })}>
             {t('camp.hours', { n: h })}
@@ -75,15 +95,15 @@ interface Dot {
  * place type (trees, rubble, containers and rails, anomaly rings, tents). No text: the SVG is stretched.
  */
 function PlanSketch({ plan }: { plan: Plan }) {
-  const entry = plan.spots.find((s) => s.npc === 'exit') ?? { x: 50, y: 96 };
+  const entry = plan.spots.find((sp) => sp.npc === 'exit') ?? { x: 50, y: 96 };
   const h = (key: string) => hash(`${plan.id}:${key}`);
-  const buildings = plan.spots.map((s) => ({
-    id: s.id,
-    x: s.x,
-    y: s.y,
-    w: 14 + hash(`${plan.id}${s.id}w`) * 14,
-    h: 12 + hash(`${plan.id}${s.id}h`) * 12,
-    round: hash(`${s.id}r`) > 0.7,
+  const buildings = plan.spots.map((sp) => ({
+    id: sp.id,
+    x: sp.x,
+    y: sp.y,
+    w: 14 + hash(`${plan.id}${sp.id}w`) * 14,
+    h: 12 + hash(`${plan.id}${sp.id}h`) * 12,
+    round: hash(`${sp.id}r`) > 0.7,
   }));
   /** A point is free when it is inside the fence and not on a building, the gate or the entry road. */
   const free = (x: number, y: number, pad: number) =>
@@ -137,15 +157,15 @@ function PlanSketch({ plan }: { plan: Plan }) {
       const fh = 1 + hash(`${b.id}fh${i}`) * 1.2;
       const x = side === 1 ? left + w - fw : side === 3 ? left : left + hash(`${b.id}fx${i}`) * (w - fw);
       const y = side === 0 ? top : side === 2 ? top + hh - fh : top + hash(`${b.id}fy${i}`) * (hh - fh);
-      if (k < 0.25) return <g key={i} className="plan-furn"><rect x={x} y={y} width={fw + 1} height={fh} /><line x1={x + 0.7} y1={y} x2={x + 0.7} y2={y + fh} /></g>;
-      if (k < 0.5) return <g key={i} className="plan-furn"><rect x={x} y={y} width={fw} height={fh} /><circle cx={x + fw / 2} cy={y + fh / 2} r={0.3} /></g>;
-      if (k < 0.75) return <g key={i} className="plan-furn"><rect x={x} y={y} width={fw + 0.8} height={0.8} /><line x1={x + 0.9} y1={y} x2={x + 0.9} y2={y + 0.8} /><line x1={x + 1.8} y1={y} x2={x + 1.8} y2={y + 0.8} /></g>;
-      return <rect key={i} className="plan-furn plan-furn-box" x={x} y={y} width={1.3} height={1.3} />;
+      if (k < 0.25) return <g key={i} className={s.planFurn}><rect x={x} y={y} width={fw + 1} height={fh} /><line x1={x + 0.7} y1={y} x2={x + 0.7} y2={y + fh} /></g>;
+      if (k < 0.5) return <g key={i} className={s.planFurn}><rect x={x} y={y} width={fw} height={fh} /><circle cx={x + fw / 2} cy={y + fh / 2} r={0.3} /></g>;
+      if (k < 0.75) return <g key={i} className={s.planFurn}><rect x={x} y={y} width={fw + 0.8} height={0.8} /><line x1={x + 0.9} y1={y} x2={x + 0.9} y2={y + 0.8} /><line x1={x + 1.8} y1={y} x2={x + 1.8} y2={y + 0.8} /></g>;
+      return <rect key={i} className={cx(s.planFurn, s.planFurnBox)} x={x} y={y} width={1.3} height={1.3} />;
     });
   };
 
   return (
-    <svg className="plan-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <svg className={s.planSvg} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <pattern id="plan-grid" width="5" height="5" patternUnits="userSpaceOnUse">
           <path d="M5 0H0V5" fill="none" stroke="#c9c8b0" strokeOpacity="0.06" strokeWidth="0.15" />
@@ -162,51 +182,51 @@ function PlanSketch({ plan }: { plan: Plan }) {
       </defs>
       <rect width="100" height="100" fill="#13160e" />
       {[0, 1, 2, 3, 4].map((i) => (
-        <ellipse key={`g${i}`} className="plan-ground" cx={12 + h(`g${i}x`) * 76} cy={14 + h(`g${i}y`) * 72} rx={10 + h(`g${i}w`) * 14} ry={6 + h(`g${i}h`) * 8} />
+        <ellipse key={`g${i}`} className={s.planGround} cx={12 + h(`g${i}x`) * 76} cy={14 + h(`g${i}y`) * 72} rx={10 + h(`g${i}w`) * 14} ry={6 + h(`g${i}h`) * 8} />
       ))}
       <rect width="100" height="100" fill="url(#plan-grid)" />
       {grass.map((p, i) => (
         <g key={`gr${i}`} transform={at(p.x, p.y)}>
-          <path className="plan-tick" d={`M0 0l${0.2 + p.k * 0.3} ${-0.7 - p.k * 0.4}M0.4 0l-0.15 -0.6`} />
+          <path className={s.planTick} d={`M0 0l${0.2 + p.k * 0.3} ${-0.7 - p.k * 0.4}M0.4 0l-0.15 -0.6`} />
         </g>
       ))}
 
       {type === 'depot' && (
-        <g className="plan-rail">
+        <g className={s.planRail}>
           <line x1="0" y1={railY} x2="100" y2={railY} />
           <line x1="0" y1={railY + 1.6} x2="100" y2={railY + 1.6} />
           {Array.from({ length: 34 }, (_, i) => (
-            <line key={i} className="plan-tie" x1={i * 3 + 1} y1={railY - 0.5} x2={i * 3 + 1} y2={railY + 2.1} />
+            <line key={i} className={s.planTie} x1={i * 3 + 1} y1={railY - 0.5} x2={i * 3 + 1} y2={railY + 2.1} />
           ))}
         </g>
       )}
       {core && (
-        <g className="plan-anomaly">
+        <g className={s.planAnomaly}>
           {[5, 9, 14].map((r) => (
             <ellipse key={r} cx={core.x} cy={core.y} rx={r} ry={r * 0.9} />
           ))}
         </g>
       )}
 
-      <path className="plan-fence" d={`M4 5H96V95H${gate + 6}M${gate - 6} 95H4V5`} />
-      <rect className="plan-post" x={gate - 6.4} y="94" width="0.8" height="2" />
-      <rect className="plan-post" x={gate + 5.6} y="94" width="0.8" height="2" />
+      <path className={s.planFence} d={`M4 5H96V95H${gate + 6}M${gate - 6} 95H4V5`} />
+      <rect className={s.planPost} x={gate - 6.4} y="94" width="0.8" height="2" />
+      <rect className={s.planPost} x={gate + 5.6} y="94" width="0.8" height="2" />
       {[
         [4, 5],
         [96, 5],
         [96, 95],
         [4, 95],
       ].map(([x, y]) => (
-        <rect key={`${x}-${y}`} className="plan-post" x={x - 0.5} y={y - 0.6} width="1" height="1.2" />
+        <rect key={`${x}-${y}`} className={s.planPost} x={x - 0.5} y={y - 0.6} width="1" height="1.2" />
       ))}
 
-      {plan.spots.map((s) => {
-        const d = `M${entry.x} ${entry.y} Q ${(entry.x + s.x) / 2 + (hash(s.id) - 0.5) * 20} ${(entry.y + s.y) / 2} ${s.x} ${s.y}`;
+      {plan.spots.map((sp) => {
+        const d = `M${entry.x} ${entry.y} Q ${(entry.x + sp.x) / 2 + (hash(sp.id) - 0.5) * 20} ${(entry.y + sp.y) / 2} ${sp.x} ${sp.y}`;
         return (
-          <g key={`p-${s.id}`}>
-            <path className="plan-road-base" d={d} />
-            <path className="plan-road" d={d} />
-            <path className="plan-path" d={d} />
+          <g key={`p-${sp.id}`}>
+            <path className={s.planRoadBase} d={d} />
+            <path className={s.planRoad} d={d} />
+            <path className={s.planPath} d={d} />
           </g>
         );
       })}
@@ -214,40 +234,40 @@ function PlanSketch({ plan }: { plan: Plan }) {
       {/* The sketch is stretched to the frame, so small round things are drawn in a counter-scaled group to stay round. */}
       {puddles.map((p, i) => (
         <g key={`pud${i}`} transform={at(p.x, p.y)}>
-          <ellipse className="plan-puddle" rx={1.6 + p.k * 1.6} ry={0.9 + p.k * 0.7} />
+          <ellipse className={s.planPuddle} rx={1.6 + p.k * 1.6} ry={0.9 + p.k * 0.7} />
         </g>
       ))}
       {stones.map((p, i) => (
         <g key={`st${i}`} transform={at(p.x, p.y)}>
-          <circle className="plan-stone" r={0.25 + p.k * 0.3} />
+          <circle className={s.planStone} r={0.25 + p.k * 0.3} />
         </g>
       ))}
       {wire.map((x) => (
         <g key={`w${x}`} transform={at(x, 6.4)}>
-          <path className="plan-wire" d="M-0.5 0l0.5 -0.7l0.5 0.7M-0.5 -0.7l1 0.7" />
+          <path className={s.planWire} d="M-0.5 0l0.5 -0.7l0.5 0.7M-0.5 -0.7l1 0.7" />
         </g>
       ))}
       {[-1, 1].flatMap((side) =>
         [0, 1, 2].map((i) => (
           <g key={`sb${side}${i}`} transform={at(gate + side * (8 + i * 2.6), 90.6)}>
-            <rect className="plan-sandbag" x="-1.1" y="-0.55" width="2.2" height="1.1" rx="0.5" />
+            <rect className={s.planSandbag} x="-1.1" y="-0.55" width="2.2" height="1.1" rx="0.5" />
           </g>
         )),
       )}
       {lamps.map((p, i) => (
-        <g key={`lamp${i}`} className="plan-lamp" transform={at(p.x, p.y)}>
-          <circle className="plan-lamp-glow" r="5" />
+        <g key={`lamp${i}`} className={s.planLamp} transform={at(p.x, p.y)}>
+          <circle className={s.planLampGlow} r="5" />
           <circle r="0.55" />
         </g>
       ))}
       {benches.map((p, i) => (
-        <g key={`bench${i}`} className="plan-bench" transform={at(p.x, p.y)}>
+        <g key={`bench${i}`} className={s.planBench} transform={at(p.x, p.y)}>
           <rect x="-1.6" y="-0.35" width="3.2" height="0.7" />
           <line x1="-1.6" y1="-0.8" x2="1.6" y2="-0.8" />
         </g>
       ))}
       {barrels.map((p, i) => (
-        <g key={`bar${i}`} className="plan-barrel" transform={at(p.x, p.y)}>
+        <g key={`bar${i}`} className={s.planBarrel} transform={at(p.x, p.y)}>
           <circle r="0.8" />
           <circle r="0.4" />
         </g>
@@ -257,32 +277,32 @@ function PlanSketch({ plan }: { plan: Plan }) {
           const fy = Math.max(60, entry.y - 14);
           return (
             <g key={`log${i}`} transform={at(entry.x, fy)}>
-              <rect className="plan-log" x={Math.cos((i * Math.PI) / 3) * 2.6 - 0.8} y={Math.sin((i * Math.PI) / 3) * 2.6 - 0.3} width="1.6" height="0.6" rx="0.3" />
+              <rect className={s.planLog} x={Math.cos((i * Math.PI) / 3) * 2.6 - 0.8} y={Math.sin((i * Math.PI) / 3) * 2.6 - 0.3} width="1.6" height="0.6" rx="0.3" />
             </g>
           );
         })}
       {tents.map((p, i) => (
-        <path key={`tent${i}`} className="plan-tent" d={`M${p.x - 2.4} ${p.y + 1.6}L${p.x} ${p.y - 2}L${p.x + 2.4} ${p.y + 1.6}ZM${p.x} ${p.y - 2}V${p.y + 1.6}`} />
+        <path key={`tent${i}`} className={s.planTent} d={`M${p.x - 2.4} ${p.y + 1.6}L${p.x} ${p.y - 2}L${p.x + 2.4} ${p.y + 1.6}ZM${p.x} ${p.y - 2}V${p.y + 1.6}`} />
       ))}
-      {tents.length > 0 && <circle className="plan-fire" cx={entry.x} cy={Math.max(60, entry.y - 14)} r="1.3" />}
+      {tents.length > 0 && <circle className={s.planFire} cx={entry.x} cy={Math.max(60, entry.y - 14)} r="1.3" />}
       {trees.map((p, i) => (
-        <g key={`tree${i}`} className="plan-tree" transform={at(p.x, p.y)}>
+        <g key={`tree${i}`} className={s.planTree} transform={at(p.x, p.y)}>
           <circle r={1 + p.k * 0.9} />
           <circle cx={-0.3} cy={-0.3} r={0.45 + p.k * 0.35} />
         </g>
       ))}
       {rubble.map((p, i) => (
         <g key={`rub${i}`} transform={at(p.x, p.y)}>
-          <path className="plan-rubble" d={`M-1.2 0.5l0.5 -1l1.1 -0.4l1 0.6l-0.3 0.9l-1.4 0.3zM1.4 0.8l0.6 -0.4l0.5 0.4l-0.4 0.4z`} />
-          <path className="plan-rubble-crack" d="M-0.6 -0.2l0.8 0.6" />
+          <path className={s.planRubble} d={`M-1.2 0.5l0.5 -1l1.1 -0.4l1 0.6l-0.3 0.9l-1.4 0.3zM1.4 0.8l0.6 -0.4l0.5 0.4l-0.4 0.4z`} />
+          <path className={s.planRubbleCrack} d="M-0.6 -0.2l0.8 0.6" />
         </g>
       ))}
       {crystals.map((p, i) => (
-        <path key={`cr${i}`} className="plan-crystal" d={`M${p.x} ${p.y}l${0.7} ${-2 - p.k * 1.4}l${0.7} ${2 + p.k * 1.4}z`} />
+        <path key={`cr${i}`} className={s.planCrystal} d={`M${p.x} ${p.y}l${0.7} ${-2 - p.k * 1.4}l${0.7} ${2 + p.k * 1.4}z`} />
       ))}
       {crates.map((p, i) => (
-        <g key={`crate${i}`} className="plan-crate" transform={at(p.x, p.y)}>
-          <rect className="plan-pallet" x="-2" y="-1.4" width="4" height="2.8" />
+        <g key={`crate${i}`} className={s.planCrate} transform={at(p.x, p.y)}>
+          <rect className={s.planPallet} x="-2" y="-1.4" width="4" height="2.8" />
           {p.k > 0.55 ? <circle cx={-0.7} cy={0} r="0.8" /> : <rect x="-1.6" y="-1" width="1.6" height="1.6" />}
           {p.k < 0.6 && <rect x="0.2" y="-0.8" width="1.5" height="1.4" />}
         </g>
@@ -294,36 +314,36 @@ function PlanSketch({ plan }: { plan: Plan }) {
         const windows = Math.max(2, Math.floor(b.w / 5));
         const split = hash(`${b.id}d`);
         return (
-          <g key={b.id} className="plan-building">
+          <g key={b.id} className={s.planBuilding}>
             {b.round ? (
               <>
-                <ellipse className="plan-shadow" cx={b.x + 0.9} cy={b.y + 1} rx={b.w / 2} ry={b.h / 2} />
+                <ellipse className={s.planShadow} cx={b.x + 0.9} cy={b.y + 1} rx={b.w / 2} ry={b.h / 2} />
                 <ellipse cx={b.x} cy={b.y} rx={b.w / 2} ry={b.h / 2} />
-                <ellipse className="plan-roof" cx={b.x} cy={b.y} rx={b.w / 2 - 0.6} ry={b.h / 2 - 0.6} />
-                <ellipse className="plan-inner" cx={b.x} cy={b.y} rx={b.w / 4} ry={b.h / 4} />
+                <ellipse className={s.planRoof} cx={b.x} cy={b.y} rx={b.w / 2 - 0.6} ry={b.h / 2 - 0.6} />
+                <ellipse className={s.planInner} cx={b.x} cy={b.y} rx={b.w / 4} ry={b.h / 4} />
                 <ellipse cx={b.x} cy={b.y} rx={b.w / 2 - 0.6} ry={b.h / 2 - 0.6} fill="url(#plan-hatch)" stroke="none" />
-                <circle className="plan-vent" cx={b.x} cy={b.y} r="0.9" />
+                <circle className={s.planVent} cx={b.x} cy={b.y} r="0.9" />
                 {Array.from({ length: 6 }, (_, i) => (
-                  <line key={i} className="plan-ridge" x1={b.x} y1={b.y} x2={b.x + Math.cos((i * Math.PI) / 3) * (b.w / 2 - 0.8)} y2={b.y + Math.sin((i * Math.PI) / 3) * (b.h / 2 - 0.8)} />
+                  <line key={i} className={s.planRidge} x1={b.x} y1={b.y} x2={b.x + Math.cos((i * Math.PI) / 3) * (b.w / 2 - 0.8)} y2={b.y + Math.sin((i * Math.PI) / 3) * (b.h / 2 - 0.8)} />
                 ))}
               </>
             ) : (
               <>
-                <rect className="plan-shadow" x={left + 0.9} y={top + 1} width={b.w} height={b.h} rx="0.6" />
+                <rect className={s.planShadow} x={left + 0.9} y={top + 1} width={b.w} height={b.h} rx="0.6" />
                 <rect x={left} y={top} width={b.w} height={b.h} rx="0.6" />
-                <rect className="plan-roof" x={left + 0.6} y={top + 0.6} width={b.w - 1.2} height={b.h - 1.2} />
+                <rect className={s.planRoof} x={left + 0.6} y={top + 0.6} width={b.w - 1.2} height={b.h - 1.2} />
                 <rect x={left + 0.6} y={top + 0.6} width={b.w - 1.2} height={b.h - 1.2} fill="url(#plan-hatch)" stroke="none" />
                 {furnish(b)}
-                <line className="plan-ridge" x1={left + 1} y1={b.y} x2={left + b.w - 1} y2={b.y} />
-                <rect className="plan-vent" x={left + b.w - 3.2} y={top + 1.2} width="1.6" height="1.6" />
-                {hash(`${b.id}ch`) > 0.5 && <rect className="plan-chimney" x={left + 1.6} y={top + 1.2} width="1.4" height="1.4" />}
-                {split > 0.4 && <line className="plan-wall" x1={left + b.w * (0.35 + split * 0.3)} y1={top} x2={left + b.w * (0.35 + split * 0.3)} y2={top + b.h * 0.65} />}
-                {split > 0.7 && <line className="plan-wall" x1={left} y1={top + b.h * 0.55} x2={left + b.w * 0.45} y2={top + b.h * 0.55} />}
+                <line className={s.planRidge} x1={left + 1} y1={b.y} x2={left + b.w - 1} y2={b.y} />
+                <rect className={s.planVent} x={left + b.w - 3.2} y={top + 1.2} width="1.6" height="1.6" />
+                {hash(`${b.id}ch`) > 0.5 && <rect className={s.planChimney} x={left + 1.6} y={top + 1.2} width="1.4" height="1.4" />}
+                {split > 0.4 && <line x1={left + b.w * (0.35 + split * 0.3)} y1={top} x2={left + b.w * (0.35 + split * 0.3)} y2={top + b.h * 0.65} />}
+                {split > 0.7 && <line x1={left} y1={top + b.h * 0.55} x2={left + b.w * 0.45} y2={top + b.h * 0.55} />}
                 {Array.from({ length: windows }, (_, i) => (
-                  <line key={i} className="plan-window" x1={left + ((i + 1) * b.w) / (windows + 1)} y1={top - 0.5} x2={left + ((i + 1) * b.w) / (windows + 1)} y2={top + 0.6} />
+                  <line key={i} className={s.planWindow} x1={left + ((i + 1) * b.w) / (windows + 1)} y1={top - 0.5} x2={left + ((i + 1) * b.w) / (windows + 1)} y2={top + 0.6} />
                 ))}
-                <line className="plan-door" x1={b.x - 1.2} y1={top + b.h} x2={b.x + 1.2} y2={top + b.h} />
-                {type === 'ruins' && hash(`${b.id}c`) > 0.35 && <path className="plan-breach" d={`M${left + b.w} ${top}l${-4 - hash(`${b.id}k`) * 3} 0l${2} ${3.2}l${2} ${-0.8}z`} />}
+                <line className={s.planDoor} x1={b.x - 1.2} y1={top + b.h} x2={b.x + 1.2} y2={top + b.h} />
+                {type === 'ruins' && hash(`${b.id}c`) > 0.35 && <path className={s.planBreach} d={`M${left + b.w} ${top}l${-4 - hash(`${b.id}k`) * 3} 0l${2} ${3.2}l${2} ${-0.8}z`} />}
               </>
             )}
           </g>
@@ -379,7 +399,7 @@ function ZoomPlan({ dim, children }: { dim: boolean; children: ReactNode }) {
   }, [zoomAt]);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (view.k <= 1 || (e.target as HTMLElement).closest('.spot, .plan-zoom')) return;
+    if (view.k <= 1 || (e.target as HTMLElement).closest(`.${s.spot}, .${s.planZoom}`)) return;
     drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -398,20 +418,20 @@ function ZoomPlan({ dim, children }: { dim: boolean; children: ReactNode }) {
   return (
     <div
       ref={box}
-      className={`plan${dim ? ' plan-dim' : ''}${view.k > 1 ? ' plan-zoomed' : ''}`}
+      className={cx(s.plan, dim && s.planDim, view.k > 1 && s.planZoomed)}
       style={view.k > 1 ? { touchAction: 'none' } : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
       onPointerCancel={onPointerEnd}
     >
-      <div className="plan-layer" style={layer}>
+      <div className={s.planLayer} style={layer}>
         {children}
       </div>
-      <div className="plan-compass" aria-hidden="true">
+      <div className={s.planCompass} aria-hidden="true">
         <span>N</span>
       </div>
-      <div className="plan-zoom" role="group" aria-label={t('plan.zoomHint')}>
+      <div className={s.planZoom} role="group" aria-label={t('plan.zoomHint')}>
         <button type="button" onClick={() => zoomAt(1.4)} disabled={view.k >= MAX_ZOOM} aria-label={t('plan.zoomIn')} title={t('plan.zoomIn')}>
           +
         </button>
@@ -431,22 +451,22 @@ function SpotResults({ spot }: { spot: Spot }) {
   const { t } = useTranslation();
   const results = spot.results ?? [];
   return (
-    <div className="spot-results">
-      <p className="label">{t('plan.result')}</p>
-      {results.length === 0 && <p className="dim small">{t('plan.resultMissing')}</p>}
+    <div className={s.spotResults}>
+      <p className={cx(s.label, ui.label)}>{t('plan.result')}</p>
+      {results.length === 0 && <p className={cx(ui.dim, ui.small)}>{t('plan.resultMissing')}</p>}
       {results.map((r, i) => {
         const text = r.textKey ? t(r.textKey, { defaultValue: '' }) : '';
         const nothing = Object.keys(r.deltas).length === 0 && !text;
         return (
-          <div key={i} className={`spot-result${r.degree ? ` result-${r.degree}` : ''}`}>
-            <div className="tags">
-              {results.length > 1 && <span className="tag">{t('plan.resultStep', { n: i + 1 })}</span>}
-              {r.degree && <span className="tag">{t(`degree.${r.degree}`)}</span>}
+          <div key={i} className={cx(s.spotResult, r.degree && resultClass[r.degree])}>
+            <div className={ui.tags}>
+              {results.length > 1 && <span className={ui.tag}>{t('plan.resultStep', { n: i + 1 })}</span>}
+              {r.degree && <span className={ui.tag}>{t(`degree.${r.degree}`)}</span>}
             </div>
             {text && <p>{text}</p>}
             <Deltas deltas={r.deltas} />
-            {nothing && <p className="dim small">{t('plan.resultNothing')}</p>}
-            {r.fought && <p className="dim small">{t('plan.resultFought')}</p>}
+            {nothing && <p className={cx(ui.dim, ui.small)}>{t('plan.resultNothing')}</p>}
+            {r.fought && <p className={cx(ui.dim, ui.small)}>{t('plan.resultFought')}</p>}
           </div>
         );
       })}
@@ -463,9 +483,9 @@ function TradeModal({ plan }: { plan: Plan }) {
   if (!run || !plan.hub) return null;
   const hub = plan.hub;
   const row = (side: 'buy' | 'sell', id: string, price: number, def: ItemView, have?: number) => (
-    <button key={`${side}-${id}`} type="button" className={`trade-row${pick?.side === side && pick.id === id ? ' on' : ''}`} onClick={() => setPick({ side, id })}>
+    <button key={`${side}-${id}`} type="button" className={cx(s.tradeRow, pick?.side === side && pick.id === id && s.on)} onClick={() => setPick({ side, id })}>
       <ItemIcon id={def.icon} rarity={def.rarity} size={30} malus={!!def.malus} />
-      <span className="trade-name">
+      <span className={s.tradeName}>
         {t(`items.${id}.name`)}
         {have !== undefined && <i> ×{have}</i>}
       </span>
@@ -473,52 +493,52 @@ function TradeModal({ plan }: { plan: Plan }) {
     </button>
   );
   const current = pick ? items.get(pick.id) : undefined;
-  const price = pick ? (pick.side === 'buy' ? hub.stock.find((s) => s.id === pick.id)?.price : hub.sell.find((s) => s.id === pick.id)?.price) ?? 0 : 0;
+  const price = pick ? (pick.side === 'buy' ? hub.stock.find((offer) => offer.id === pick.id)?.price : hub.sell.find((offer) => offer.id === pick.id)?.price) ?? 0 : 0;
   const have = pick ? (run.inventory.find((i) => i.id === pick.id)?.qty ?? 0) : 0;
   const maxQty = pick?.side === 'sell' ? have : price > 0 ? Math.floor(run.resources.coupons / price) : 0;
   const amount = Math.max(1, Math.min(qty, Math.max(1, maxQty)));
   return (
-    <div className="modal-back" role="dialog" aria-modal="true" aria-label={t('trade.title')}>
-      <div className="modal modal-wide">
-        <div className="modal-head">
+    <div className={ui.modalBack} role="dialog" aria-modal="true" aria-label={t('trade.title')}>
+      <div className={cx(ui.modal, s.modalWide)}>
+        <div className={ui.modalHead}>
           <h1>
             {t('trade.title')} · {t(`loc.${plan.id}.spots.trader`)}
           </h1>
-          <span className="dim">
+          <span className={ui.dim}>
             {t('res.coupons')}: <b>{run.resources.coupons}</b>
           </span>
           <Btn primary onClick={() => void act('npc', { npcId: 'trader', action: 'close' })}>
             {t('trade.done')}
           </Btn>
         </div>
-        <div className="trade">
-          <Panel title={t('trade.yours')}>
-            {hub.sell.length === 0 && <p className="dim">{t('trade.nothing')}</p>}
-            {hub.sell.map((s) => {
-              const def = items.get(s.id);
-              const inv = run.inventory.find((i) => i.id === s.id);
-              return def && inv ? row('sell', s.id, s.price, def, inv.qty) : null;
+        <div className={s.trade}>
+          <Panel title={t('trade.yours')} className={s.panel}>
+            {hub.sell.length === 0 && <p className={ui.dim}>{t('trade.nothing')}</p>}
+            {hub.sell.map((offer) => {
+              const def = items.get(offer.id);
+              const inv = run.inventory.find((i) => i.id === offer.id);
+              return def && inv ? row('sell', offer.id, offer.price, def, inv.qty) : null;
             })}
           </Panel>
-          <Panel title={t('trade.stock')}>
-            {hub.stock.map((s) => {
-              const def = items.get(s.id);
-              return def ? row('buy', s.id, s.price, def) : null;
+          <Panel title={t('trade.stock')} className={s.panel}>
+            {hub.stock.map((offer) => {
+              const def = items.get(offer.id);
+              return def ? row('buy', offer.id, offer.price, def) : null;
             })}
           </Panel>
-          <Panel title={pick ? t(`trade.${pick.side}`) : t('trade.pick')}>
+          <Panel title={pick ? t(`trade.${pick.side}`) : t('trade.pick')} className={s.panel}>
             {current && pick ? (
               <>
-                <div className="item-head">
+                <div className={ui.itemHead}>
                   <ItemIcon id={current.icon} rarity={current.rarity} size={52} malus={!!current.malus} />
                   <div>
                     <h1>{t(`items.${current.id}.name`)}</h1>
-                    <span className={`rarity-text rarity-${current.rarity}`}>{t(`rarity.${current.rarity}`)}</span>
+                    <span className={cx(ui.rarityText, classOf(rarityTextClass, current.rarity))}>{t(`rarity.${current.rarity}`)}</span>
                   </div>
                 </div>
-                <p className="dim small">{t(`items.${current.id}.desc`)}</p>
+                <p className={cx(ui.dim, ui.small)}>{t(`items.${current.id}.desc`)}</p>
                 <ItemEffects item={current} />
-                <div className="stepper">
+                <div className={ui.stepper}>
                   <button type="button" onClick={() => setQty(Math.max(1, amount - 1))} aria-label="−">
                     −
                   </button>
@@ -530,7 +550,7 @@ function TradeModal({ plan }: { plan: Plan }) {
                     {t('trade.max')}
                   </button>
                 </div>
-                <dl className="kv">
+                <dl className={ui.kv}>
                   <dt>{t('trade.price')}</dt>
                   <dd>{price}</dd>
                   <dt>{t('trade.total')}</dt>
@@ -542,7 +562,7 @@ function TradeModal({ plan }: { plan: Plan }) {
                 {run.lastOutcome?.context === 'npc' && <Deltas deltas={run.lastOutcome.deltas} />}
               </>
             ) : (
-              <p className="dim">{t('trade.hint')}</p>
+              <p className={ui.dim}>{t('trade.hint')}</p>
             )}
           </Panel>
         </div>
@@ -558,12 +578,12 @@ function DoctorModal({ plan }: { plan: Plan }) {
   if (!run || !plan.hub) return null;
   const cost = plan.hub.doctorCost;
   return (
-    <div className="modal-back" role="dialog" aria-modal="true" aria-label={t('doctor.title')}>
-      <Panel className="modal" title={t(`loc.${plan.id}.spots.doctor`)}>
+    <div className={ui.modalBack} role="dialog" aria-modal="true" aria-label={t('doctor.title')}>
+      <Panel className={ui.modal} title={t(`loc.${plan.id}.spots.doctor`)}>
         <h1>{t('doctor.title')}</h1>
         <p>{cost > 0 ? t('doctor.offer', { cost, time: duration(30) }) : t('doctor.healthy')}</p>
-        <p className="dim small">{t('doctor.note')}</p>
-        <div className="row">
+        <p className={cx(ui.dim, ui.small)}>{t('doctor.note')}</p>
+        <div className={ui.row}>
           <Btn primary disabled={busy || cost <= 0 || run.resources.coupons < cost} onClick={() => void act('npc', { npcId: 'doctor', action: 'heal' })}>
             {t('doctor.heal', { cost })}
           </Btn>
@@ -587,7 +607,7 @@ function SpotPanel({ plan, spot, inside, onEnter, onBack }: { plan: Plan; spot: 
     return (
       <Panel title={t('plan.service')}>
         <h1>{name}</h1>
-        <p className="dim">{t(`npc.${spot.npc}.desc`)}</p>
+        <p className={ui.dim}>{t(`npc.${spot.npc}.desc`)}</p>
         {spot.npc === 'doctor' && (
           <Btn primary disabled={busy || !idle} onClick={() => void act('npc', { npcId: 'doctor', action: 'open' })}>
             {t('npc.doctor.open')}
@@ -626,9 +646,9 @@ function SpotPanel({ plan, spot, inside, onEnter, onBack }: { plan: Plan; spot: 
   return (
     <Panel title={t('plan.spot')}>
       <h1>{name}</h1>
-      <dl className="kv">
+      <dl className={ui.kv}>
         <dt>{t('plan.risk')}</dt>
-        <dd className={`hint hint-${hint}`}>
+        <dd className={hintTextClass[hint]}>
           <Tip text={t(`hintTip.${hint}`)}>
             <span tabIndex={0}>{spot.searched ? t('plan.searched') : t(`hint.${hint}`)}</span>
           </Tip>
@@ -642,7 +662,7 @@ function SpotPanel({ plan, spot, inside, onEnter, onBack }: { plan: Plan; spot: 
           </Tip>
         </dd>
       </dl>
-      <p className="dim small">{t('plan.riskNote')}</p>
+      <p className={cx(ui.dim, ui.small)}>{t('plan.riskNote')}</p>
       {inside ? (
         <Btn onClick={onBack}>{t('plan.backToYard')}</Btn>
       ) : (
@@ -673,7 +693,7 @@ export function PlaceTab() {
   if (!run.plan) {
     const edge = run.position.edge;
     return (
-      <div className="grid-main">
+      <div className={ui.gridMain}>
         <Panel title={t('map.onRoad')}>
           {edge && (
             <>
@@ -681,10 +701,10 @@ export function PlaceTab() {
                 {t(`loc.${edge.from}.name`)} → {t(`loc.${edge.to}.name`)}
               </h1>
               <Bar value={edge.elapsed} max={edge.total} tone="plain" />
-              <p className="dim">{t('plan.roadLeft', { time: duration(edge.total - edge.elapsed) })}</p>
+              <p className={ui.dim}>{t('plan.roadLeft', { time: duration(edge.total - edge.elapsed) })}</p>
             </>
           )}
-          <p className="dim">{t('plan.roadNote')}</p>
+          <p className={ui.dim}>{t('plan.roadNote')}</p>
           <Btn onClick={() => goTo('map')}>{t('journal.toMap')}</Btn>
           {!run.action && <CampBox />}
         </Panel>
@@ -693,22 +713,22 @@ export function PlaceTab() {
   }
 
   const plan = run.plan;
-  const insideSpot = plan.spots.find((s) => s.id === insideId && !s.npc);
-  const spot = insideSpot ?? plan.spots.find((s) => s.id === selected) ?? plan.spots[0];
+  const insideSpot = plan.spots.find((sp) => sp.id === insideId && !sp.npc);
+  const spot = insideSpot ?? plan.spots.find((sp) => sp.id === selected) ?? plan.spots[0];
   const inPlan = run.mode === 'plan';
   const searchingHere = !!insideSpot && run.action?.type === 'search' && run.action.payload.spotId === insideSpot.id;
   const stateKey = plan.pointState ? `point.${plan.pointState}${plan.pointState === 'recovering' && plan.cleared ? '_cleared' : ''}` : null;
 
   return (
-    <div className="grid-main">
-      <div className="col">
-        <div className="plan-head">
+    <div className={ui.gridMain}>
+      <div className={ui.col}>
+        <div className={s.planHead}>
           <div>
             <h1>
               {t(`loc.${plan.id}.name`)}
               {insideSpot && ` › ${t(`loc.${plan.id}.spots.${insideSpot.id}`)}`}
             </h1>
-            <span className="dim">
+            <span className={ui.dim}>
               {t(`locType.${plan.type}`)}
               {plan.kind === 'point' && ` · ${t('map.danger')} ${plan.danger}`}
               {stateKey && ` · ${t(stateKey)}`}
@@ -741,46 +761,46 @@ export function PlaceTab() {
         <>
         <ZoomPlan key={plan.id} dim={!inPlan}>
           {plan.type === 'hub' ? (
-            <img className="plan-art" src="/art/locations/camp-yard.webp" alt="" width={1280} height={801} decoding="async" draggable={false} />
+            <img className={s.planArt} src="/art/locations/camp-yard.webp" alt="" width={1280} height={801} decoding="async" draggable={false} />
           ) : (
             <PlanSketch plan={plan} />
           )}
-          {plan.spots.map((s, i) => {
-            const hint = s.npc ? 'npc' : s.searched ? 'done' : RISK[s.hint ?? 0];
+          {plan.spots.map((sp, i) => {
+            const hint = sp.npc ? 'npc' : sp.searched ? 'done' : RISK[sp.hint ?? 0];
             // The painted camp yard has fixed buildings, so the hub's services stand at them.
-            const hubKey = plan.type === 'hub' ? (s.npc ?? (s.icon === 'map_exit' ? 'exit' : '')) : '';
-            const pos = HUB_SPOTS[hubKey] ?? { x: s.x, y: s.y };
+            const hubKey = plan.type === 'hub' ? (sp.npc ?? (sp.icon === 'map_exit' ? 'exit' : '')) : '';
+            const pos = HUB_SPOTS[hubKey] ?? { x: sp.x, y: sp.y };
             return (
               <button
-                key={s.id}
+                key={sp.id}
                 type="button"
-                className={`spot spot-${hint}${spot?.id === s.id ? ' on' : ''}`}
+                className={cx(s.spot, spotHintClass[hint], spot?.id === sp.id && s.on)}
                 style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                onClick={() => setSelected(s.id)}
-                aria-pressed={spot?.id === s.id}
+                onClick={() => setSelected(sp.id)}
+                aria-pressed={spot?.id === sp.id}
               >
-                <span className="spot-n">{s.icon ? <ItemIcon id={s.icon} size={22} /> : i + 1}</span>
-                <span className="spot-name">{t(`loc.${plan.id}.spots.${s.id}`)}</span>
+                <span className={s.spotN}>{sp.icon ? <ItemIcon id={sp.icon} size={22} /> : i + 1}</span>
+                <span className={s.spotName}>{t(`loc.${plan.id}.spots.${sp.id}`)}</span>
               </button>
             );
           })}
         </ZoomPlan>
         {plan.kind === 'point' && (
-          <div className="legend">
+          <div className={ui.legend}>
             {RISK.map((r) => (
               <span key={r}>
-                <i className={`swatch swatch-${r}`} /> {t(`hint.${r}`)}
+                <i className={cx(ui.swatch, swatchHintClass[r])} /> {t(`hint.${r}`)}
               </span>
             ))}
             <span>
-              <i className="swatch swatch-done" /> {t('plan.searched')}
+              <i className={cx(ui.swatch, ui.swatchDone)} /> {t('plan.searched')}
             </span>
           </div>
         )}
         </>
         )}
       </div>
-      <div className="col col-side">
+      <div className={ui.col}>
         {spot && <SpotPanel plan={plan} spot={spot} inside={!!insideSpot} onEnter={() => setInsideId(spot.id)} onBack={() => setInsideId(null)} />}
         {plan.kind === 'point' && (
           <Panel title={t('camp.panel')}>

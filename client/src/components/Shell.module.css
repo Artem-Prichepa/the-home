@@ -1,0 +1,319 @@
+/* components/Shell.module.css: styles of this component (CSS module, class names are local). */
+.topbar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: #0e110a;
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+}
+
+.tab {
+  text-decoration: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 12px 12px;
+  background: none;
+  border: 0;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.tab .tabIcon {
+  display: none;
+}
+.tab:hover {
+  color: var(--text);
+}
+.tab.on {
+  color: #f1f0dc;
+  font-weight: 700;
+}
+.tab.on::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 0;
+  height: 3px;
+  background: var(--accent);
+  box-shadow: 0 0 14px 3px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.tab.on::before {
+  content: '';
+  position: absolute;
+  inset: 40% 0 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
+  pointer-events: none;
+}
+.tab.alert span::after {
+  content: ' ●';
+  color: var(--bad);
+}
+
+.clock {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.clockText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  min-width: 132px;
+}
+.clockDay b {
+  color: #f1f0dc;
+  font-size: 12px;
+}
+.clockState {
+  color: var(--dim);
+}
+.clockState.warn {
+  color: var(--warn);
+}
+
+.timeControls {
+  display: flex;
+  gap: 3px;
+}
+.tc {
+  min-width: 30px;
+  height: 28px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-size: 11px;
+  color: var(--dim);
+}
+.tc:hover:not(:disabled) {
+  border-color: var(--dim);
+  color: var(--text);
+}
+.tc.sel {
+  border-color: var(--dim);
+  color: var(--text);
+}
+.tc.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #12140d;
+  font-weight: 700;
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.brandSub,
+.brandUser {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+
+.lang button {
+  padding: 0 2px;
+  background: none;
+  border: 0;
+  color: var(--dim);
+  font-size: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+}
+.lang button.on {
+  color: #f1f0dc;
+  font-weight: 700;
+}
+.lang button:hover {
+  color: var(--text);
+}
+
+.resources {
+  display: flex;
+  gap: 18px;
+}
+.res {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  min-width: 92px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.resNarrow {
+  min-width: 56px;
+}
+.resLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--dim);
+}
+.res b {
+  justify-self: end;
+  font-size: 12px;
+  color: #f1f0dc;
+}
+.res b.low {
+  color: var(--bad);
+}
+.res .bar {
+  grid-column: 1 / -1;
+  margin-top: 3px;
+}
+
+.actionBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 16px;
+  border-bottom: 1px solid var(--line);
+  background: #0e110a;
+  font-size: 11px;
+}
+.actionBar .bar {
+  flex: 1;
+  height: 4px;
+}
+.actionName {
+  color: #f1f0dc;
+}
+.actionLeft {
+  color: var(--dim);
+  min-width: 80px;
+  text-align: right;
+}
+
+.content {
+  flex: 1;
+  padding: 16px;
+  overflow: auto;
+}
+
+.toasts {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(360px, calc(100vw - 36px));
+}
+.toast {
+  padding: 9px 12px;
+  background: #171b11f2;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 3px;
+  text-align: left;
+  font-size: 12px;
+  animation: toast-in 0.2s ease-out;
+}
+.toastWarn {
+  border-left-color: var(--warn);
+}
+.toastError {
+  border-left-color: var(--bad);
+  color: #f3b3ad;
+}
+@media (max-width: 860px) {
+  .topbar {
+    justify-content: flex-end;
+    padding: 0 10px;
+  }
+  .tabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 15;
+    justify-content: space-around;
+    background: #0e110a;
+    border-top: 1px solid var(--line);
+  }
+  .tab {
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    padding: 7px 2px 8px;
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+  .tab .tabIcon {
+    display: inline-flex;
+  }
+  .tab.on::after {
+    bottom: auto;
+    top: 0;
+  }
+  .tab.on::before {
+    inset: 0 0 50%;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
+  }
+  .titlebar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .brandSub {
+    display: none;
+  }
+  .brandUser {
+    margin-left: auto;
+  }
+  .resources {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px 12px;
+  }
+  .res,
+.resNarrow {
+    min-width: 0;
+  }
+  .resNarrow {
+    display: none;
+  }
+  .content {
+    padding: 10px;
+  }
+  .toasts {
+    bottom: 66px;
+    right: 10px;
+  }
+  .actionBar {
+    flex-wrap: wrap;
+    padding: 6px 10px;
+  }
+}
+@keyframes toast-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}

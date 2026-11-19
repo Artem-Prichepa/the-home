@@ -1,0 +1,129 @@
+/* tabs/SpotRoom.module.css: styles of this component (CSS module, class names are local). */
+.room {
+  margin: 10px 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #0c0e09;
+}
+.roomSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.roomFloor {
+  fill: #14180f;
+}
+.roomWall {
+  fill: none;
+  stroke: #c9c8b0;
+  stroke-opacity: 0.5;
+  stroke-width: 1.2;
+}
+.roomDoor {
+  stroke: var(--warn);
+  stroke-width: 1.2;
+}
+.roomDoorArc {
+  fill: none;
+  stroke: var(--warn);
+  stroke-opacity: 0.4;
+  stroke-width: 0.3;
+  stroke-dasharray: 1 1;
+}
+.roomObj {
+  cursor: pointer;
+  outline: none;
+}
+.roomObj > *:not(.roomHit) {
+  fill: #232819;
+  stroke: #c9c8b0;
+  stroke-opacity: 0.5;
+  stroke-width: 0.4;
+}
+.roomHit {
+  fill: transparent;
+  stroke: none;
+}
+.roomOn > *:not(.roomHit),
+.roomObj:focus-visible > *:not(.roomHit) {
+  stroke: var(--accent);
+  stroke-opacity: 1;
+}
+.roomMain > *:not(.roomHit) {
+  stroke: var(--warn);
+  stroke-opacity: 0.9;
+}
+.roomMain:not(.roomOpen) {
+  animation: room-pulse 1.8s ease-in-out infinite;
+}
+.roomOpen > *:not(.roomHit) {
+  stroke: var(--good);
+  fill-opacity: 0.6;
+}
+.roomLoot {
+  fill: var(--good);
+  fill-opacity: 0.8;
+}
+.roomHero circle {
+  fill: var(--accent);
+}
+.roomHero path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 0.5;
+}
+.roomLabel {
+  fill: var(--dim);
+  font-size: 3px;
+  text-transform: uppercase;
+}
+.roomInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.roomInfo b {
+  color: #f1f0dc;
+}
+.roomInfo span {
+  color: var(--dim);
+}
+.roomTodo {
+  color: var(--warn);
+  font-style: normal;
+}
+.roomDone {
+  color: var(--good);
+  font-style: normal;
+}
+
+.roomExit {
+  cursor: pointer;
+  outline: none;
+}
+.roomExit:hover .roomDoor,
+.roomExit:focus-visible .roomDoor {
+  stroke: var(--accent);
+}
+.room.room {
+  margin: 0;
+  border-radius: 4px;
+}
+.room.room .roomInfo {
+  font-size: 13px;
+  padding: 10px 14px;
+}
+
+.roomSearch {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+@keyframes room-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}

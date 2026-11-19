@@ -2,13 +2,24 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ContentView, Kind, RunView } from '../api';
 import { ItemIcon } from '../components/ItemIcon';
+import { classOf, swatchKindClass, type RiskLevel } from '../components/classMaps';
 import { Bar, Btn, Panel } from '../components/ui';
 import { findRoute, roadKey, useDuration } from '../format';
 import { useGame } from '../gameContext';
 import { CampBox } from './PlaceTab';
+import { cx } from '../cx';
+import s from './MapTab.module.css';
+import ui from '../components/ui.module.css';
 
 const KINDS: Kind[] = ['mutants', 'mercs', 'allies'];
 type Filter = Kind | 'zones' | 'risk';
+
+// Value -> CSS-module class tables (module class names are hashed, so they cannot be built from strings).
+const zoneClass: Record<Kind, string> = { mutants: s.zoneMutants, mercs: s.zoneMercs, allies: s.zoneAllies };
+const dotsClass: Record<Kind, string> = { mutants: s.dotsMutants, mercs: s.dotsMercs, allies: s.dotsAllies };
+const riskKindClass: Record<Kind, string> = { mutants: s.riskMutants, mercs: s.riskMercs, allies: s.riskAllies };
+const riskLevelClass: Record<RiskLevel, string | undefined> = { low: undefined, medium: s.riskMedium, high: s.riskHigh };
+const riskTextClass: Record<Kind, string> = { mutants: s.riskTextMutants, mercs: s.riskTextMercs, allies: s.riskTextAllies };
 
 interface Pt {
   x: number;
@@ -26,9 +37,9 @@ function ring(index: number, count: number, radius: number): Pt {
 
 function Danger({ value }: { value: number }) {
   return (
-    <span className="pips" aria-label={String(value)}>
+    <span className={s.pips} aria-label={String(value)}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <i key={i} className={i <= value ? 'on' : ''} />
+        <i key={i} className={i <= value ? s.on : undefined} />
       ))}
     </span>
   );
@@ -79,10 +90,10 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
     ? route.nodes.slice(0, -1).flatMap((from, i) => {
         const to = route.nodes[i + 1];
         const road = model.roads.get(roadKey(from, to));
-        return (road?.segments ?? []).map((s) => {
+        return (road?.segments ?? []).map((seg) => {
           // The stretch is closer to whichever end of the road it touches.
-          const near = (s.t0 + s.t1) / 2 < 0.5 ? road?.a : road?.b;
-          return { key: `${from}-${to}-${s.kind}-${s.t0}`, kind: s.kind, risk: s.risk, near: near ?? to };
+          const near = (seg.t0 + seg.t1) / 2 < 0.5 ? road?.a : road?.b;
+          return { key: `${from}-${to}-${seg.kind}-${seg.t0}`, kind: seg.kind, risk: seg.risk, near: near ?? to };
         });
       })
     : [];
@@ -101,17 +112,17 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
   const shown = (k: Kind) => filters[k];
 
   return (
-    <div className="grid-main grid-map">
-      <div className="col">
-        <div className="map-toolbar">
-          <div className="segmented" role="group" aria-label={t('map.filters')}>
+    <div className={cx(ui.gridMain, s.gridMap)}>
+      <div className={ui.col}>
+        <div className={s.mapToolbar}>
+          <div className={ui.segmented} role="group" aria-label={t('map.filters')}>
             {(['mutants', 'mercs', 'allies', 'zones', 'risk'] as Filter[]).map((f) => (
-              <button key={f} type="button" className={filters[f] ? 'on' : ''} onClick={() => toggle(f)} aria-pressed={filters[f]}>
+              <button key={f} type="button" className={filters[f] ? ui.on : undefined} onClick={() => toggle(f)} aria-pressed={filters[f]}>
                 {f === 'zones' ? t('map.filter.zones') : f === 'risk' ? t('map.filter.risk') : t(`kind.${f}`)}
               </button>
             ))}
           </div>
-          <div className="zoom" role="group" aria-label={t('map.zoom')}>
+          <div className={s.zoom} role="group" aria-label={t('map.zoom')}>
             <button type="button" onClick={() => setZoom(Math.max(1, zoom - 0.5))} disabled={zoom <= 1} aria-label={t('map.zoomOut')}>
               −
             </button>
@@ -121,9 +132,9 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
             </button>
           </div>
         </div>
-        <div className="map-viewport">
-          <div className="map" style={{ width: `calc(${zoom} * min(100%, 100vh - 270px))` }}>
-            <svg viewBox="0 0 100 100" className="map-svg" aria-hidden="true">
+        <div className={s.mapViewport}>
+          <div className={s.map} style={{ width: `calc(${zoom} * min(100%, 100vh - 270px))` }}>
+            <svg viewBox="0 0 100 100" className={s.mapSvg} aria-hidden="true">
               <defs>
                 <filter id="map-noise" x="0" y="0" width="100%" height="100%">
                   <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="4" seed="7" />
@@ -148,7 +159,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
                   .map((z) => (
                     <circle
                       key={z.key}
-                      className={`zone zone-${z.kind}`}
+                      className={cx(s.zone, zoneClass[z.kind])}
                       r={z.r}
                       style={{ transform: `translate(${z.x}px, ${z.y}px)`, transition: z.key.startsWith('unit') && running ? `transform ${stepSeconds}s linear` : 'none' }}
                     />
@@ -158,17 +169,18 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
                 const a = at(l.a);
                 const b = at(l.b);
                 const key = roadKey(l.a, l.b);
-                return <line key={key} className={`road${routeEdges.has(key) ? ' road-route' : ''}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
+                return <line key={key} className={cx(s.road, routeEdges.has(key) && s.roadRoute)} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
               })}
 
               {filters.risk &&
                 run.world.roads.flatMap((r) =>
                   r.segments
-                    .filter((s) => shown(s.kind))
-                    .map((s, i) => {
-                      const p1 = lerp(at(r.a), at(r.b), s.t0);
-                      const p2 = lerp(at(r.a), at(r.b), s.t1);
-                      return <line key={`${r.key}-${i}`} className={`risk risk-${s.kind} risk-${s.risk}`} x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} />;
+                    .filter((seg) => shown(seg.kind))
+                    .map((seg, i) => {
+                      const p1 = lerp(at(r.a), at(r.b), seg.t0);
+                      const p2 = lerp(at(r.a), at(r.b), seg.t1);
+                      const cls = cx(s.risk, riskKindClass[seg.kind], classOf(riskLevelClass, seg.risk));
+                      return <line key={`${r.key}-${i}`} className={cls} x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} />;
                     }),
                 )}
 
@@ -178,7 +190,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
                   const p = at(c.locationId);
                   const n = Math.min(14, c.pop);
                   return (
-                    <g key={c.id} className={`dots dots-${c.kind}`} transform={`translate(${p.x} ${p.y})`}>
+                    <g key={c.id} className={dotsClass[c.kind]} transform={`translate(${p.x} ${p.y})`}>
                       {Array.from({ length: n }, (_, i) => {
                         const d = ring(i, n, 4.4);
                         return <circle key={i} cx={d.x} cy={d.y} r={0.55} />;
@@ -197,10 +209,10 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
                   return (
                     <g
                       key={u.id}
-                      className={`unit dots-${u.kind}`}
+                      className={cx(s.unit, dotsClass[u.kind])}
                       style={{ transform: `translate(${p.x}px, ${p.y}px)`, transition: u.edge && running ? `transform ${stepSeconds}s linear` : 'transform 0.4s' }}
                     >
-                      <circle className="unit-ring" r={1.9} />
+                      <circle className={s.unitRing} r={1.9} />
                       {Array.from({ length: n }, (_, i) => {
                         const d = ring(i, n, 1.1);
                         return <circle key={i} cx={d.x} cy={d.y} r={0.42} />;
@@ -212,16 +224,16 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
               {run.world.clashes.map((c, i) => {
                 const p = at(c.locationId);
                 return (
-                  <g key={`${c.locationId}-${c.a}-${c.b}`} className="clash" transform={`translate(${p.x} ${p.y})`} aria-label={t('map.clash')}>
+                  <g key={`${c.locationId}-${c.a}-${c.b}`} transform={`translate(${p.x} ${p.y})`} aria-label={t('map.clash')}>
                     <title>{t('map.clash')}</title>
-                    <circle className="clash-ring" r={3.2} />
-                    <g className={`clash-a dots-${c.a}`} style={{ animationDelay: `${i * 0.15}s` }}>
+                    <circle className={s.clashRing} r={3.2} />
+                    <g className={cx(s.clashA, dotsClass[c.a])} style={{ animationDelay: `${i * 0.15}s` }}>
                       <circle cx={-2.1} cy={0} r={1} />
                     </g>
-                    <g className={`clash-b dots-${c.b}`} style={{ animationDelay: `${i * 0.15 + 0.55}s` }}>
+                    <g className={cx(s.clashB, dotsClass[c.b])} style={{ animationDelay: `${i * 0.15 + 0.55}s` }}>
                       <circle cx={2.1} cy={0} r={1} />
                     </g>
-                    <path className="clash-spark" d="M-0.9 -1.6 L0 -0.4 L0.9 -1.6 M-1.2 0.2 L0 0 L1.2 0.2 M-0.9 1.6 L0 0.4 L0.9 1.6" />
+                    <path className={s.clashSpark} d="M-0.9 -1.6 L0 -0.4 L0.9 -1.6 M-1.2 0.2 L0 0 L1.2 0.2 M-0.9 1.6 L0 0.4 L0.9 1.6" />
                   </g>
                 );
               })}
@@ -230,63 +242,61 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
                 .filter((l) => !l.visible)
                 .map((l) => {
                   const p = at(l.id);
-                  return <circle key={l.id} className="fog" cx={p.x} cy={p.y} r={9} filter="url(#map-blur)" />;
+                  return <circle key={l.id} className={s.fog} cx={p.x} cy={p.y} r={9} filter="url(#map-blur)" />;
                 })}
 
-              <g className="player" style={{ transform: `translate(${playerPos.x}px, ${playerPos.y}px)`, transition: moving && running ? 'transform 1s linear' : 'transform 0.3s' }}>
-                <circle className="player-pulse" r={3.4} />
-                <circle className="player-dot" r={1.3} />
+              <g style={{ transform: `translate(${playerPos.x}px, ${playerPos.y}px)`, transition: moving && running ? 'transform 1s linear' : 'transform 0.3s' }}>
+                <circle className={s.playerPulse} r={3.4} />
+                <circle className={s.playerDot} r={1.3} />
               </g>
             </svg>
 
             {content.locations.map((l) => {
               const w = model.world.get(l.id);
-              const cls = ['loc', l.kind === 'hub' && 'loc-hub', sel === l.id && 'on', !w?.visited && 'loc-unvisited', w?.controlledBy && 'loc-held', !edge && here === l.id && 'loc-here']
-                .filter(Boolean)
-                .join(' ');
+              const cls = cx(s.loc, l.kind === 'hub' && s.locHub, sel === l.id && s.on, !w?.visited && s.locUnvisited, w?.controlledBy && s.locHeld);
               return (
                 <button key={l.id} type="button" className={cls} style={{ left: `${l.x}%`, top: `${l.y}%` }} onClick={() => setSelected(l.id)} aria-pressed={sel === l.id}>
-                  <ItemIcon id={l.icon} size={26} />
-                  <span className="loc-name">
+                  <ItemIcon id={l.icon} size={26} className={s.icon} />
+                  <span className={s.locName}>
                     {t(`loc.${l.id}.name`)}
                     {l.kind === 'point' && <i> {w?.danger ?? l.danger}</i>}
                   </span>
-                  {!edge && here === l.id && <span className="loc-you">{t('map.youAreHere')}</span>}
+                  {!edge && here === l.id && <span className={s.locYou}>{t('map.youAreHere')}</span>}
                 </button>
               );
             })}
           </div>
         </div>
-        <div className="legend">
+        <div className={ui.legend}>
           {KINDS.map((k) => (
             <span key={k}>
-              <i className={`swatch swatch-${k}`} /> {t(`kind.${k}`)}
+              <i className={cx(ui.swatch, swatchKindClass[k])} /> {t(`kind.${k}`)}
             </span>
           ))}
           <span>
-            <i className="swatch swatch-zone" /> {t('map.legend.zone')}
+            <i className={cx(ui.swatch, ui.swatchZone)} /> {t('map.legend.zone')}
           </span>
           <span>
-            <i className="swatch swatch-risk" /> {t('map.legend.risk')}
+            <i className={cx(ui.swatch, ui.swatchRisk)} /> {t('map.legend.risk')}
           </span>
           <span>
-            <i className="swatch swatch-fog" /> {t('map.legend.fog')}
+            <i className={cx(ui.swatch, ui.swatchFog)} /> {t('map.legend.fog')}
           </span>
         </div>
       </div>
 
-      <div className="col col-side">
+      <div className={ui.col}>
         {selDef && (
           <Panel title={sel === here && !edge ? t('map.current') : t('map.selected')}>
-            <div className="item-head">
+            <div className={ui.itemHead}>
               <ItemIcon id={selDef.icon} size={44} />
               <div>
                 <h1>{t(`loc.${sel}.name`)}</h1>
-                <span className="dim">{t(`locType.${selDef.type}`)}</span>
+                <span className={ui.dim}>{t(`locType.${selDef.type}`)}</span>
               </div>
             </div>
-            <p className="dim small">{t(`loc.${sel}.desc`)}</p>
-            <dl className="kv">
+            <p className={cx(ui.dim, ui.small)}>{t(`loc.${sel}.desc`)}</p>
+            <dl className={ui.kv}>
               {selDef.kind === 'point' && (
                 <>
                   <dt>{t('map.danger')}</dt>
@@ -300,13 +310,13 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
               {selDef.kind === 'hub' && (
                 <>
                   <dt>{t('map.state')}</dt>
-                  <dd className="good">{t('map.safe')}</dd>
+                  <dd className={ui.good}>{t('map.safe')}</dd>
                 </>
               )}
               {selWorld?.controlledBy && (
                 <>
                   <dt>{t('map.heldBy')}</dt>
-                  <dd className="bad">{t(`kindOne.${selWorld.controlledBy}`)}</dd>
+                  <dd className={ui.bad}>{t(`kindOne.${selWorld.controlledBy}`)}</dd>
                 </>
               )}
               {selCamp && (
@@ -316,7 +326,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
                 </>
               )}
               {selUnits.map((u) => (
-                <div key={u.id} className="kv-row">
+                <div key={u.id} className={s.kvRow}>
                   <dt>{t('map.group', { kind: t(`kind.${u.kind}`) })}</dt>
                   <dd>{t('map.pop', { n: u.size })}</dd>
                 </div>
@@ -324,7 +334,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
               {!selWorld?.visible && (
                 <>
                   <dt>{t('map.fog')}</dt>
-                  <dd className="dim">{t('map.fogNote')}</dd>
+                  <dd className={ui.dim}>{t('map.fogNote')}</dd>
                 </>
               )}
               {route && route.nodes.length > 1 && (
@@ -337,15 +347,15 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
               )}
             </dl>
             {routeRisks.length > 0 && (
-              <ul className="risks">
+              <ul className={s.risks}>
                 {routeRisks.map((r) => (
-                  <li key={r.key} className={`risk-line risk-text-${r.kind}`}>
+                  <li key={r.key} className={riskTextClass[r.kind]}>
                     {t('map.riskLine', { kind: t(`kindOne.${r.kind}`), near: t(`loc.${r.near}.name`), risk: t(`risk.${r.risk}`) })}
                   </li>
                 ))}
               </ul>
             )}
-            {route && route.nodes.length > 1 && routeRisks.length === 0 && <p className="dim small">{t('map.noKnownRisk')}</p>}
+            {route && route.nodes.length > 1 && routeRisks.length === 0 && <p className={cx(ui.dim, ui.small)}>{t('map.noKnownRisk')}</p>}
             {target && !edge && (
               <Btn primary disabled={busy || !!run.action || run.status !== 'active' || !!run.scene || !!run.combat || !!run.encounter} onClick={() => void go(target)}>
                 {t('map.go')}
@@ -363,9 +373,9 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
               {t(`loc.${edge.from}.name`)} → {t(`loc.${edge.to}.name`)}
             </p>
             <Bar value={edge.elapsed} max={edge.total} tone="plain" />
-            <p className="dim small">{duration(edge.total - edge.elapsed)}</p>
+            <p className={cx(ui.dim, ui.small)}>{duration(edge.total - edge.elapsed)}</p>
             {run.action?.type === 'travel' && (
-              <div className="row">
+              <div className={ui.row}>
                 <Btn small onClick={() => void act('action/cancel', { how: 'stop' })}>
                   {t('action.halt')}
                 </Btn>
@@ -376,7 +386,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
             )}
             {!run.action && run.mode === 'travel' && (
               <>
-                <div className="row">
+                <div className={ui.row}>
                   <Btn small primary onClick={() => void act('travel', { to: edge.to })}>
                     {t('map.continueTo', { location: t(`loc.${edge.to}.name`) })}
                   </Btn>
@@ -391,11 +401,11 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
         )}
 
         <Panel title={t('map.worldNow')}>
-          <dl className="kv">
+          <dl className={ui.kv}>
             {KINDS.map((k) => (
-              <div key={k} className="kv-row">
+              <div key={k} className={s.kvRow}>
                 <dt>
-                  <i className={`swatch swatch-${k}`} /> {t(`kindOne.${k}`)}
+                  <i className={cx(ui.swatch, swatchKindClass[k])} /> {t(`kindOne.${k}`)}
                 </dt>
                 <dd>
                   {t('map.worldCount', {
@@ -408,7 +418,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
             <dt>{t('map.held')}</dt>
             <dd>{run.world.locations.filter((l) => l.controlledBy).length}</dd>
           </dl>
-          <p className="dim small">{t('map.worldNote')}</p>
+          <p className={cx(ui.dim, ui.small)}>{t('map.worldNote')}</p>
         </Panel>
       </div>
     </div>

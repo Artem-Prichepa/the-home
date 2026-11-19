@@ -6,6 +6,8 @@ import { GameProvider } from './game';
 import { useGame } from './gameContext';
 import { NotFoundScreen } from './screens/NotFound';
 import { AuthScreen, DeathScreen, LevelUpModal, NewRunScreen } from './screens/Screens';
+import { cx } from './cx';
+import ui from './components/ui.module.css';
 
 // Each tab is its own chunk: the first screen does not download the map, the plan or the inventory code.
 const JournalTab = lazy(() => import('./tabs/JournalTab').then((m) => ({ default: m.JournalTab })));
@@ -20,7 +22,7 @@ const IconsPage = lazy(() => import('./dev/IconsPage').then((m) => ({ default: m
 function Loading() {
   const { t } = useTranslation();
   return (
-    <div className="device device-center dim" role="status">
+    <div className={cx(ui.device, ui.deviceCenter, ui.dim)} role="status">
       {t('common.loading')}
     </div>
   );
@@ -35,9 +37,9 @@ function RequireAuth() {
   if (loading) return <Loading />;
   if (loadError) {
     return (
-      <div className="device device-center" role="alert">
-        <p className="error">{t(`errors.${loadError}`, { defaultValue: t('errors.generic', { code: loadError }) })}</p>
-        <button type="button" className="btn btn-primary" onClick={reload}>
+      <div className={cx(ui.device, ui.deviceCenter)} role="alert">
+        <p className={ui.error}>{t(`errors.${loadError}`, { defaultValue: t('errors.generic', { code: loadError }) })}</p>
+        <button type="button" className={cx(ui.btn, ui.btnPrimary)} onClick={reload}>
           {t('routes.retry')}
         </button>
       </div>
@@ -56,7 +58,7 @@ function GameLayout() {
     <Shell>
       <Suspense
         fallback={
-          <div className="dim" role="status">
+          <div className={ui.dim} role="status">
             {t('common.loading')}
           </div>
         }

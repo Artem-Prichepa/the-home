@@ -3,7 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { STATS, type ItemView } from '../api';
 import { ItemIcon } from '../components/ItemIcon';
 import { Bar, Btn, Panel } from '../components/ui';
+import { classOf, rarityTextClass } from '../components/classMaps';
 import { useGame } from '../gameContext';
+import { cx } from '../cx';
+import s from './HeroBagTabs.module.css';
+import ui from '../components/ui.module.css';
 
 const SLOTS = ['weapon', 'armor', 'artifact1', 'artifact2', 'artifact3'] as const;
 type Slot = (typeof SLOTS)[number];
@@ -27,9 +31,9 @@ export function ItemEffects({ item }: { item: ItemView }) {
   for (const [k, v] of Object.entries(item.mods ?? {})) lines.push({ text: `${t(`mod.${k}`)} ${signed(v ?? 0)}${k === 'hungerPct' ? '%' : ''}` });
   for (const [k, v] of Object.entries(item.malus ?? {})) lines.push({ text: `${t(`mod.${k}`)} ${signed(v ?? 0)}${k === 'hungerPct' ? '%' : ''}`, bad: true });
   return (
-    <ul className="effects">
+    <ul className={s.effects}>
       {lines.map((l, i) => (
-        <li key={i} className={l.bad ? 'bad' : ''}>
+        <li key={i} className={l.bad ? cx(ui.bad, s.bad) : undefined}>
           {l.text}
         </li>
       ))}
@@ -44,64 +48,64 @@ export function HeroTab() {
   const { hero } = run;
   const canChange = run.mode === 'plan' || run.mode === 'map';
   return (
-    <div className="grid-main">
-      <div className="col">
+    <div className={ui.gridMain}>
+      <div className={ui.col}>
         <Panel title={t('hero.title')}>
-          <div className="hero-head">
-            <div className="tile">
-              <span className="label">{t('res.level')}</span>
+          <div className={s.heroHead}>
+            <div className={ui.tile}>
+              <span className={cx(s.label, ui.label)}>{t('res.level')}</span>
               <b>{hero.level}</b>
             </div>
-            <div className="tile">
-              <span className="label">{t('res.hp')}</span>
+            <div className={ui.tile}>
+              <span className={cx(s.label, ui.label)}>{t('res.hp')}</span>
               <b>
                 {hero.hp}/{hero.maxHp}
               </b>
             </div>
-            <div className="tile">
-              <span className="label">{t('res.ac')}</span>
+            <div className={ui.tile}>
+              <span className={cx(s.label, ui.label)}>{t('res.ac')}</span>
               <b>{hero.ac}</b>
             </div>
-            <div className="tile tile-wide">
-              <span className="label">
+            <div className={cx(ui.tile, s.tileWide)}>
+              <span className={cx(s.label, ui.label)}>
                 {t('res.xp')} {hero.level >= hero.levelCap ? '' : `${hero.xp}/${hero.xpNext}`}
               </span>
               <Bar value={hero.level >= hero.levelCap ? 1 : hero.xp} max={hero.level >= hero.levelCap ? 1 : hero.xpNext} tone="xp" />
             </div>
           </div>
-          <div className="stat-rows">
-            {STATS.map((s) => {
-              const diff = hero.stats[s] - hero.baseStats[s];
+          <div className={ui.statRows}>
+            {STATS.map((stat) => {
+              const diff = hero.stats[stat] - hero.baseStats[stat];
               return (
-                <div className="stat-row" key={s}>
-                  <ItemIcon id={`stat_${s}`} size={34} />
-                  <div className="stat-name">
-                    <b>{t(`stat.${s}.name`)}</b>
-                    <span className="dim small">{t(`stat.${s}.desc`)}</span>
+                <div className={ui.statRow} key={stat}>
+                  <ItemIcon id={`stat_${stat}`} size={34} className={ui.icon} />
+                  <div className={ui.statName}>
+                    <b>{t(`stat.${stat}.name`)}</b>
+                    <span className={cx(ui.dim, ui.small)}>{t(`stat.${stat}.desc`)}</span>
                   </div>
-                  <b className="stat-value">
-                    {hero.stats[s]}
-                    {diff !== 0 && <i className={diff > 0 ? 'good' : 'bad'}> ({signed(diff)})</i>}
+                  <b className={s.statValue}>
+                    {hero.stats[stat]}
+                    {diff !== 0 && <i className={diff > 0 ? ui.good : ui.bad}> ({signed(diff)})</i>}
                   </b>
-                  <span className="stat-mod">{signed(hero.mods[s])}</span>
+                  <span className={ui.statMod}>{signed(hero.mods[stat])}</span>
                 </div>
               );
             })}
           </div>
-          <p className="dim small">{t('hero.formula')}</p>
+          <p className={cx(ui.dim, ui.small)}>{t('hero.formula')}</p>
         </Panel>
         <Panel title={t('hero.layers')}>
-          <table className="layers">
+          <table className={s.layers}>
             <tbody>
               {hero.layers.map((layer, i) => (
                 <tr key={i}>
-                  <td className="dim">{t(`hero.layer.${layer.source}`)}</td>
+                  <td className={ui.dim}>{t(`hero.layer.${layer.source}`)}</td>
                   <td>{layer.source === 'base' ? t('hero.layer.baseName') : layer.source === 'temp' ? t(`hero.temp.${layer.id}`, { defaultValue: layer.id }) : t(`items.${layer.id}.name`)}</td>
                   <td>
                     {Object.entries(layer.mods)
                       .filter(([, v]) => v !== 0)
                       .map(([k, v]) => (
-                        <span key={k} className={`chip${layer.source !== 'base' && ((v ?? 0) < 0 || k === 'hungerPct' || k === 'dexPenalty') ? ' bad' : ''}`}>
+                        <span key={k} className={cx(s.chip, layer.source !== 'base' && ((v ?? 0) < 0 || k === 'hungerPct' || k === 'dexPenalty') && cx(ui.bad, s.bad))}>
                           {t(`mod.${k}`)} {layer.source === 'base' ? v : signed(v ?? 0)}
                         </span>
                       ))}
@@ -112,19 +116,19 @@ export function HeroTab() {
           </table>
         </Panel>
       </div>
-      <div className="col col-side">
+      <div className={ui.col}>
         <Panel title={t('hero.gear')}>
-          <div className="slots">
+          <div className={s.slots}>
             {SLOTS.map((slot) => {
               const id = run.equipment[slot];
               const def = id ? items.get(id) : undefined;
               const index = slot.startsWith('artifact') ? Number(slot.slice(8)) : 0;
               const locked = index > hero.artifactSlots;
               return (
-                <div className={`slot${locked ? ' locked' : ''}`} key={slot}>
+                <div className={cx(s.slot, locked && s.locked)} key={slot}>
                   <ItemIcon id={def?.icon ?? 'default'} rarity={def?.rarity} size={44} malus={!!def?.malus} label={def ? t(`items.${def.id}.name`) : undefined} />
-                  <div className="slot-body">
-                    <span className="label">{t(`slot.${slot.replace(/\d/, '')}`)}</span>
+                  <div className={s.slotBody}>
+                    <span className={cx(s.label, ui.label)}>{t(`slot.${slot.replace(/\d/, '')}`)}</span>
                     <b>{locked ? t('hero.slotLocked', { n: index === 2 ? 4 : 8 }) : def ? t(`items.${def.id}.name`) : t('hero.slotEmpty')}</b>
                     {def && <ItemEffects item={def} />}
                   </div>
@@ -140,7 +144,7 @@ export function HeroTab() {
           <Btn onClick={() => goTo('bag')}>{t('hero.toBag')}</Btn>
         </Panel>
         <Panel title={t('hero.record')}>
-          <dl className="kv">
+          <dl className={ui.kv}>
             <dt>{t('board.col.days')}</dt>
             <dd>{run.counters.days}</dd>
             <dt>{t('board.col.kills')}</dt>
@@ -174,38 +178,38 @@ export function BagTab() {
     def.type === 'weapon' ? 'weapon' : def.type === 'armor' ? 'armor' : def.type === 'artifact' ? (freeArtifactSlot ?? 'artifact1') : null;
 
   return (
-    <div className="grid-main">
-      <Panel title={t('bag.title')} className="bag">
-        {rows.length === 0 && <p className="dim">{t('bag.empty')}</p>}
-        <div className="item-grid">
+    <div className={ui.gridMain}>
+      <Panel title={t('bag.title')}>
+        {rows.length === 0 && <p className={ui.dim}>{t('bag.empty')}</p>}
+        <div className={s.itemGrid}>
           {rows.map((r) => (
-            <button key={r.id} type="button" className={`item-cell${current?.id === r.id ? ' on' : ''}`} onClick={() => setSelected(r.id)}>
+            <button key={r.id} type="button" className={cx(s.itemCell, current?.id === r.id && s.on)} onClick={() => setSelected(r.id)}>
               <ItemIcon id={r.def.icon} rarity={r.def.rarity} size={46} malus={!!r.def.malus} label={t(`items.${r.id}.name`)} />
-              <span className="item-name">{t(`items.${r.id}.name`)}</span>
-              <span className="item-qty">×{r.qty}</span>
+              <span className={s.itemName}>{t(`items.${r.id}.name`)}</span>
+              <span className={s.itemQty}>×{r.qty}</span>
             </button>
           ))}
         </div>
       </Panel>
-      <div className="col col-side">
+      <div className={ui.col}>
         {current && (
           <Panel title={t(`itemType.${current.def.type}`)}>
-            <div className="item-head">
+            <div className={ui.itemHead}>
               <ItemIcon id={current.def.icon} rarity={current.def.rarity} size={60} malus={!!current.def.malus} />
               <div>
                 <h1>{t(`items.${current.id}.name`)}</h1>
-                <span className={`rarity-text rarity-${current.def.rarity}`}>{t(`rarity.${current.def.rarity}`)}</span>
+                <span className={cx(ui.rarityText, classOf(rarityTextClass, current.def.rarity))}>{t(`rarity.${current.def.rarity}`)}</span>
               </div>
             </div>
-            <p className="dim">{t(`items.${current.id}.desc`)}</p>
+            <p className={ui.dim}>{t(`items.${current.id}.desc`)}</p>
             <ItemEffects item={current.def} />
-            <dl className="kv">
+            <dl className={ui.kv}>
               <dt>{t('bag.qty')}</dt>
               <dd>{current.qty}</dd>
               <dt>{t('bag.value')}</dt>
               <dd>{current.def.price}</dd>
             </dl>
-            <div className="row">
+            <div className={ui.row}>
               {slotFor(current.def) && (
                 <Btn primary disabled={!canChange} onClick={() => void act('equip', { slot: slotFor(current.def), itemId: current.id })}>
                   {t('bag.equip')}
@@ -217,17 +221,17 @@ export function BagTab() {
                 </Btn>
               )}
             </div>
-            {slotFor(current.def) && <p className="dim small">{t('bag.equipNote')}</p>}
+            {slotFor(current.def) && <p className={cx(ui.dim, ui.small)}>{t('bag.equipNote')}</p>}
           </Panel>
         )}
         <Panel title={t('bag.carried')}>
-          <dl className="kv">
+          <dl className={ui.kv}>
             <dt>{t('res.food')}</dt>
             <dd>{run.resources.food}</dd>
             <dt>{t('res.coupons')}</dt>
             <dd>{run.resources.coupons}</dd>
           </dl>
-          <p className="dim small">{t('bag.foodNote')}</p>
+          <p className={cx(ui.dim, ui.small)}>{t('bag.foodNote')}</p>
         </Panel>
       </div>
     </div>

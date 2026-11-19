@@ -225,3 +225,12 @@
 | `[ ]` | 0 |
 
 Наступний пункт: рішення автора щодо `[!]` (OPEN_QUESTIONS #1, #2, #5).
+
+## Вимоги курсу
+
+Завдання з `agent-task-course-requirements.md`. Перевірки після кожного кроку: `cd client && npm run lint && npm run typecheck && npm run build`, `cd server && npm run lint && npm run typecheck && npm test`.
+
+- [x] ESLint: плоский конфіг, `typescript-eslint`, `react-hooks`, `react-refresh`, `no-explicit-any` = error, скрипти `lint`, збірка клієнта запускає лінтер; усі зауваження виправлено без глобальних вимкнень (`npm run lint`: 0 помилок, 0 попереджень).
+- [x] React Router 6: маршрути `/`, `/map`, `/place`, `/hero`, `/bag`, `/board`, `/login`, `/new-run`, `/dead`, `/dev/icons`, `*` (404); захищена обгортка з `<Outlet>`; вкладки — `NavLink`; стан вкладки прибрано; ліниві вкладки лишились; `vercel.json` і `_redirects` (знімки: прямі адреси, оновлення сторінки, «назад», 404).
+- [x] Context API + `useReducer` для сесії, обґрунтування в `DECISIONS.md` («Вимоги курсу»).
+- [x] CSS-модулі: 11 модулів + `base.css`, `styles.css` видалено, `cx()`, явні таблиці для динамічних класів, без `:global`; знімки 20 екранів до/після збігаються (див. `DECISIONS.md`). Взаємодія перевірена в headless Edge: `:focus-visible` з клавіатури, `prefers-reduced-motion` зупиняє анімації, підказка `Tip` відкривається з фокусу, зум плану масштабує, перетягування фону зсуває план, а натискання на місце — ні (`.closest()` із класами модуля). Взаємодія перевірена в headless Edge: `:focus-visible` з клавіатури, `prefers-reduced-motion` зупиняє анімації, підказка `Tip` відкривається з фокусу, зум плану масштабує, перетягування фону зсуває план, натискання на місце — ні (`.closest()` з класами модуля).

@@ -1,0 +1,29 @@
+/* tabs/BoardTab.module.css: styles of this component (CSS module, class names are local). */
+.board table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+}
+.board th {
+  padding: 6px 8px;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--dim);
+  text-align: left;
+}
+.board td {
+  padding: 7px 8px;
+  border-top: 1px solid var(--line-soft);
+}
+.board tr.me td {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-top: 1px solid var(--accent);
+  border-bottom: 1px solid var(--accent);
+}
+@media (max-width: 860px) {
+  .hideNarrow {
+    display: none;
+  }
+}

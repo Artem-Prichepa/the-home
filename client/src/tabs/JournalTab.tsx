@@ -2,10 +2,14 @@ import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RunView } from '../api';
 import { ItemIcon } from '../components/ItemIcon';
+import { tagKindClass } from '../components/classMaps';
 import { Bar, Btn, Deltas, Panel, RollView, Tip } from '../components/ui';
 import { clockText, dayOf, useEventText } from '../format';
 import { useGame } from '../gameContext';
 import { EncounterPanel } from './EncounterPanel';
+import { cx } from '../cx';
+import s from './JournalTab.module.css';
+import ui from '../components/ui.module.css';
 
 function Outcome({ outcome }: { outcome: NonNullable<RunView['lastOutcome']> }) {
   const { t } = useTranslation();
@@ -13,17 +17,17 @@ function Outcome({ outcome }: { outcome: NonNullable<RunView['lastOutcome']> }) 
   const hasDeltas = Object.keys(outcome.deltas).length > 0;
   if (!text && !outcome.roll && !hasDeltas && !outcome.cleared) return null;
   return (
-    <Panel className="outcome" title={t('journal.outcome')}>
+    <Panel title={t('journal.outcome')}>
       {outcome.roll && <RollView roll={outcome.roll} animate />}
       {outcome.log && outcome.log.length > 0 && (
-        <div className="rolls small-rolls">
+        <div className={ui.rolls}>
           {outcome.log.slice(-3).map((r, i) => (
             <RollView key={i} roll={r} />
           ))}
         </div>
       )}
       {text && <p>{text}</p>}
-      {outcome.cleared && <p className="good">{t('journal.cleared')}</p>}
+      {outcome.cleared && <p className={ui.good}>{t('journal.cleared')}</p>}
       <Deltas deltas={outcome.deltas} />
     </Panel>
   );
@@ -36,21 +40,21 @@ function Scene() {
   if (!run || !scene) return null;
   const where = scene.locationId ? t(`loc.${scene.locationId}.name`) : t('map.road');
   return (
-    <Panel className="scene">
-      <div className="tags">
-        <span className="tag">{where}</span>
-        {scene.spotId && scene.locationId && <span className="tag">{t(`loc.${scene.locationId}.spots.${scene.spotId}`)}</span>}
-        {scene.context === 'road' && scene.sourceKind && <span className={`tag tag-${scene.sourceKind}`}>{t(`kindOne.${scene.sourceKind}`)}</span>}
-        {scene.context === 'scenario' && <span className="tag tag-dim">{t('journal.stage', { n: scene.step + 1 })}</span>}
+    <Panel >
+      <div className={ui.tags}>
+        <span className={ui.tag}>{where}</span>
+        {scene.spotId && scene.locationId && <span className={ui.tag}>{t(`loc.${scene.locationId}.spots.${scene.spotId}`)}</span>}
+        {scene.context === 'road' && scene.sourceKind && <span className={cx(ui.tag, tagKindClass[scene.sourceKind])}>{t(`kindOne.${scene.sourceKind}`)}</span>}
+        {scene.context === 'scenario' && <span className={cx(ui.tag, ui.tagDim)}>{t('journal.stage', { n: scene.step + 1 })}</span>}
       </div>
       {scene.scenarioId && <h1>{t(`sc.${scene.scenarioId}.title`)}</h1>}
-      <p className="scene-text">{t(`ev.${scene.eventId}.text`)}</p>
-      <div className="choices">
+      <p className={ui.sceneText}>{t(`ev.${scene.eventId}.text`)}</p>
+      <div className={ui.choices}>
         {scene.choices.map((c, i) => (
-          <button key={c.id} type="button" className="choice" disabled={busy || c.disabled !== null} onClick={() => void act('choice', { choiceId: c.id })}>
-            <span className="choice-n">[{i + 1}]</span>
-            <span className="choice-text">{t(`ev.${scene.eventId}.c.${c.id}`)}</span>
-            <span className="choice-meta">
+          <button key={c.id} type="button" className={ui.choice} disabled={busy || c.disabled !== null} onClick={() => void act('choice', { choiceId: c.id })}>
+            <span className={ui.choiceN}>[{i + 1}]</span>
+            <span className={cx(s.choiceText, ui.choiceText)}>{t(`ev.${scene.eventId}.c.${c.id}`)}</span>
+            <span className={ui.choiceMeta}>
               {c.check && (
                 <>
                   {c.check.save ? t('scene.save') : t('scene.check')}: {t(`stat.${c.check.stat}.short`)} · {t('scene.dc', { n: c.check.dc })}
@@ -63,10 +67,10 @@ function Scene() {
           </button>
         ))}
         {scene.canLeave && (
-          <button type="button" className="choice choice-leave" disabled={busy} onClick={() => void act('choice', { choiceId: '__leave' })}>
-            <span className="choice-n">[0]</span>
-            <span className="choice-text">{t('scene.leave')}</span>
-            <span className="choice-meta">{scene.context === 'scenario' ? t('scene.leaveNote') : ''}</span>
+          <button type="button" className={cx(ui.choice, s.choiceLeave)} disabled={busy} onClick={() => void act('choice', { choiceId: '__leave' })}>
+            <span className={ui.choiceN}>[0]</span>
+            <span className={cx(s.choiceText, ui.choiceText)}>{t('scene.leave')}</span>
+            <span className={ui.choiceMeta}>{scene.context === 'scenario' ? t('scene.leaveNote') : ''}</span>
           </button>
         )}
       </div>
@@ -91,33 +95,33 @@ function Combat() {
     return reason ? `${t(`combat.action.${id}`)} (${t(`combat.reason.${reason}`)})` : t(`combat.action.${id}`);
   };
   return (
-    <div className="combat">
-      <Panel accent="danger" className="enemy">
-        <p className="label danger">
+    <div className={s.combat}>
+      <Panel accent="danger" className={s.enemy}>
+        <p className={cx(ui.label, ui.danger)}>
           {t('combat.label')} · {t(`kindOne.${enemy.kind}`)}
         </p>
-        <div className="enemy-head">
-          <ItemIcon id={enemy.icon} size={54} className="tone-danger" />
+        <div className={s.enemyHead}>
+          <ItemIcon id={enemy.icon} size={54} tone="danger" />
           <div>
             <h1>{t(`enemies.${enemy.id}`)}</h1>
-            <span className="dim">
+            <span className={ui.dim}>
               {t('combat.level', { n: enemy.level })} · {t('res.ac')} {enemy.ac} · {t('combat.round', { n: combat.round })}
             </span>
           </div>
         </div>
-        <div className="enemy-hp">
+        <div className={s.enemyHp}>
           <span>
             {t('res.hp')} {enemy.hp}/{enemy.maxHp}
           </span>
-          <Bar value={enemy.hp} max={enemy.maxHp} tone="danger" />
+          <Bar value={enemy.hp} max={enemy.maxHp} tone="danger" className={s.bar} />
         </div>
-        <div className="tags">
-          {combat.aim && <span className="tag">{t('combat.aiming')}</span>}
-          {combat.defend && <span className="tag">{t('combat.defending')}</span>}
+        <div className={ui.tags}>
+          {combat.aim && <span className={ui.tag}>{t('combat.aiming')}</span>}
+          {combat.defend && <span className={ui.tag}>{t('combat.defending')}</span>}
         </div>
       </Panel>
-      <Panel title={t('combat.actions')} className="combat-actions">
-        <div className="action-row">
+      <Panel title={t('combat.actions')} className={s.combatActions}>
+        <div className={s.actionRow}>
           <Tip text={t('combat.tip.attack')}>
             <Btn primary disabled={busy || disabled('attack') !== null} onClick={() => void act('combat', { action: 'attack' })}>
               {label('attack')}
@@ -152,8 +156,8 @@ function Combat() {
           </Tip>
         </div>
       </Panel>
-      <Panel title={t('combat.log')} className="combat-log">
-        <div className="rolls" ref={logRef}>
+      <Panel title={t('combat.log')} className={s.combatLog}>
+        <div className={ui.rolls} ref={logRef}>
           {combat.log.map((r, i) => (
             <RollView key={i} roll={r} animate={i >= combat.log.length - 2} />
           ))}
@@ -173,9 +177,9 @@ function Situation() {
   return (
     <Panel title={t('journal.now')}>
       <h1>{where}</h1>
-      {!run.position.edge && <p className="dim">{t(`loc.${run.position.locationId}.desc`)}</p>}
-      {run.clock.paused && !run.clock.autoPause && <p className="warn-text">{t('journal.pausedHint')}</p>}
-      <div className="row">
+      {!run.position.edge && <p className={ui.dim}>{t(`loc.${run.position.locationId}.desc`)}</p>}
+      {run.clock.paused && !run.clock.autoPause && <p className={ui.warnText}>{t('journal.pausedHint')}</p>}
+      <div className={ui.row}>
         {!run.position.edge && <Btn onClick={() => goTo('place')}>{t('journal.toPlace')}</Btn>}
         <Btn onClick={() => goTo('map')}>{t('journal.toMap')}</Btn>
       </div>
@@ -193,12 +197,12 @@ function Log() {
     .map((e, i) => ({ key: `${e.minute}-${i}`, e, text: eventText(e) }))
     .filter((r) => r.text);
   return (
-    <Panel title={t('journal.log')} className="log">
-      {rows.length === 0 && <p className="dim">{t('journal.empty')}</p>}
+    <Panel title={t('journal.log')} className={s.log}>
+      {rows.length === 0 && <p className={ui.dim}>{t('journal.empty')}</p>}
       <ul>
         {rows.slice(0, 40).map(({ key, e, text }) => (
           <li key={key}>
-            <span className="log-time">
+            <span className={s.logTime}>
               {t('clock.dayShort', { n: dayOf(e.minute) })} {clockText(e.minute)}
             </span>
             <span>{text}</span>
@@ -213,12 +217,12 @@ export function JournalTab() {
   const { run } = useGame();
   if (!run) return null;
   return (
-    <div className="grid-main">
-      <div className="col">
+    <div className={ui.gridMain}>
+      <div className={ui.col}>
         {run.combat ? <Combat /> : run.encounter ? <EncounterPanel /> : run.scene ? <Scene /> : <Situation />}
         {run.lastOutcome && <Outcome outcome={run.lastOutcome} />}
       </div>
-      <div className="col col-side">
+      <div className={ui.col}>
         <Log />
       </div>
     </div>

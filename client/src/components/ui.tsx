@@ -2,12 +2,14 @@ import { cloneElement, useEffect, useId, useState, type ButtonHTMLAttributes, ty
 import { useTranslation } from 'react-i18next';
 import type { RollRecord, RunView } from '../api';
 import { useGame } from '../gameContext';
+import { cx } from '../cx';
 import { ItemIcon } from './ItemIcon';
+import s from './ui.module.css';
 
 export function Panel({ title, children, className, accent }: { title?: ReactNode; children: ReactNode; className?: string; accent?: 'danger' }) {
   return (
-    <section className={`panel${accent ? ` panel-${accent}` : ''}${className ? ` ${className}` : ''}`}>
-      {title !== undefined && <h2 className="panel-title">{title}</h2>}
+    <section className={cx(s.panel, accent === 'danger' && s.panelDanger, className)}>
+      {title !== undefined && <h2 className={s.panelTitle}>{title}</h2>}
       {children}
     </section>
   );
@@ -20,9 +22,8 @@ interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export function Btn({ primary, small, danger, className, children, ...rest }: BtnProps) {
-  const cls = ['btn', primary && 'btn-primary', small && 'btn-small', danger && 'btn-danger', className].filter(Boolean).join(' ');
   return (
-    <button type="button" className={cls} {...rest}>
+    <button type="button" className={cx(s.btn, primary && s.btnPrimary, small && s.btnSmall, danger && s.btnDanger, className)} {...rest}>
       {children}
     </button>
   );
@@ -35,9 +36,9 @@ export function Btn({ primary, small, danger, className, children, ...rest }: Bt
 export function Tip({ text, children }: { text: string; children: ReactElement<{ 'aria-describedby'?: string }> }) {
   const id = useId();
   return (
-    <span className="tip">
+    <span className={s.tip}>
       {cloneElement(children, { 'aria-describedby': id })}
-      <span role="tooltip" id={id} className="tip-box">
+      <span role="tooltip" id={id} className={s.tipBox}>
         {text}
       </span>
     </span>
@@ -73,10 +74,21 @@ function useDiceRoll(animate: boolean | undefined, final: number): { rolling: bo
   return { rolling, face: rolling ? face : final };
 }
 
-export function Bar({ value, max, tone }: { value: number; max: number; tone: 'hp' | 'food' | 'xp' | 'plain' | 'danger' }) {
+type BarTone = 'hp' | 'food' | 'xp' | 'plain' | 'danger';
+
+const barToneClass: Record<BarTone, string | undefined> = {
+  hp: s.barHp,
+  food: s.barFood,
+  xp: s.barXp,
+  plain: undefined,
+  danger: s.barDanger,
+};
+
+/** `className` lets the parent size the bar for its own layout (the bar keeps its look). */
+export function Bar({ value, max, tone, className }: { value: number; max: number; tone: BarTone; className?: string }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return (
-    <span className={`bar bar-${tone}`} role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={Math.round(max)}>
+    <span className={cx(s.bar, barToneClass[tone], className)} role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={Math.round(max)}>
       <span style={{ width: `${pct}%` }} />
     </span>
   );
@@ -92,7 +104,7 @@ export function Deltas({ deltas }: { deltas: NonNullable<RunView['lastOutcome']>
   const add = (key: string, value: number | undefined, label: string) => {
     if (!value) return;
     parts.push(
-      <span key={key} className={value > 0 ? 'delta delta-plus' : 'delta delta-minus'}>
+      <span key={key} className={cx(s.delta, value > 0 ? s.deltaPlus : s.deltaMinus)}>
         {signed(value)} {label}
       </span>,
     );
@@ -105,15 +117,27 @@ export function Deltas({ deltas }: { deltas: NonNullable<RunView['lastOutcome']>
     if (!it.qty) continue;
     const def = items.get(it.id);
     parts.push(
-      <span key={`i-${it.id}`} className={it.qty > 0 ? 'delta delta-plus' : 'delta delta-minus'}>
+      <span key={`i-${it.id}`} className={cx(s.delta, it.qty > 0 ? s.deltaPlus : s.deltaMinus)}>
         {def && <ItemIcon id={def.icon} rarity={def.rarity} size={18} />}
         {signed(it.qty)} {t(`items.${it.id}.name`)}
       </span>,
     );
   }
   if (!parts.length) return null;
-  return <div className="deltas">{parts}</div>;
+  return <div className={s.deltas}>{parts}</div>;
 }
+
+const degreeClass: Record<RollRecord['degree'], string> = {
+  crit_success: s.rollCritSuccess,
+  success: s.rollSuccess,
+  failure: s.rollFailure,
+  crit_failure: s.rollCritFailure,
+};
+
+const whoClass: Record<RollRecord['who'], string> = {
+  player: s.rollPlayer,
+  enemy: s.rollEnemy,
+};
 
 /** Full breakdown of a d20 roll: die, modifiers, total against the target and the degree of success. */
 export function RollView({ roll, animate }: { roll: RollRecord; animate?: boolean }) {
@@ -122,19 +146,24 @@ export function RollView({ roll, animate }: { roll: RollRecord; animate?: boolea
   // With surprise the turn order is decided by the ambush, so the degree of the initiative roll does not matter.
   const surprise = roll.type === 'initiative' && roll.note?.startsWith('surprise_');
   const { rolling, face } = useDiceRoll(animate, roll.d20);
-  const extreme = rolling ? '' : roll.d20 === 20 ? ' die-max' : roll.d20 === 1 ? ' die-min' : '';
-  const base = surprise ? `roll roll-surprise roll-${roll.who}` : `roll roll-${roll.degree} roll-${roll.who}`;
+  const extreme = rolling ? undefined : roll.d20 === 20 ? s.dieMax : roll.d20 === 1 ? s.dieMin : undefined;
+  const rollCls = cx(
+    s.roll,
+    surprise ? s.rollSurprise : degreeClass[roll.degree],
+    whoClass[roll.who],
+    rolling ? s.rollPending : animate && s.rollRevealed,
+  );
   return (
-    <div className={`${base}${rolling ? ' roll-pending' : animate ? ' roll-revealed' : ''}`}>
-      <span className={`die${rolling ? ' die-rolling' : ''}${extreme}`} aria-label={`d20: ${roll.d20}`}>
+    <div className={rollCls}>
+      <span className={cx(s.die, rolling && s.dieRolling, extreme)} aria-label={`d20: ${roll.d20}`}>
         {face}
       </span>
-      <span className="roll-body">
-        <span className="roll-head">
+      <span className={s.rollBody}>
+        <span className={s.rollHead}>
           {who} · {t(`roll.type.${roll.type}`)}
           {roll.stat ? ` (${t(`stat.${roll.stat}.short`)})` : ''}
         </span>
-        <span className="roll-math">
+        <span className={s.rollMath}>
           d20 {roll.d20}
           {roll.parts.map((p) => (
             <span key={p.key}>
@@ -144,7 +173,7 @@ export function RollView({ roll, animate }: { roll: RollRecord; animate?: boolea
           ))}{' '}
           = <b>{roll.total}</b> {t('roll.vs')} <b>{roll.target}</b>
         </span>
-        <span className="roll-result">
+        <span className={s.rollResult}>
           {surprise ? '' : t(`degree.${roll.degree}`)}
           {roll.damage !== undefined && ` · ${t('roll.damage', { n: roll.damage, dice: roll.damageDice })}`}
           {roll.note && `${surprise ? '' : ' · '}${t(`roll.note.${roll.note}`)}`}

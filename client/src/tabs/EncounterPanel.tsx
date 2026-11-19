@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next';
+import { tagKindClass } from '../components/classMaps';
 import { Panel, RollView } from '../components/ui';
 import { useGame } from '../gameContext';
+import { cx } from '../cx';
+import ui from '../components/ui.module.css';
 
 /**
  * Turn-based standoff with a group on the player's location: what is going on, the actions with the
@@ -14,24 +17,24 @@ export function EncounterPanel() {
   if (!run || !enc) return null;
   const location = t(`loc.${enc.locationId}.name`);
   return (
-    <Panel className="scene encounter" accent={enc.noticed ? 'danger' : undefined}>
-      <div className="tags">
-        <span className="tag">{location}</span>
-        <span className={`tag tag-${enc.kind}`}>
+    <Panel accent={enc.noticed ? 'danger' : undefined}>
+      <div className={ui.tags}>
+        <span className={ui.tag}>{location}</span>
+        <span className={cx(ui.tag, tagKindClass[enc.kind])}>
           {t(`kindOne.${enc.kind}`)} {t('map.pop', { n: enc.size })}
         </span>
-        <span className="tag tag-dim">{t('encounter.cover', { cover: t(`cover.${enc.cover}`) })}</span>
-        <span className="tag tag-dim">{t('encounter.round', { n: enc.round + 1 })}</span>
+        <span className={cx(ui.tag, ui.tagDim)}>{t('encounter.cover', { cover: t(`cover.${enc.cover}`) })}</span>
+        <span className={cx(ui.tag, ui.tagDim)}>{t('encounter.round', { n: enc.round + 1 })}</span>
       </div>
-      <p className="label">{t('encounter.label')}</p>
-      <p className="scene-text">{t(`encounter.arrived.${enc.arrivedBy}`, { location, kind: t(`kind.${enc.kind}`), size: enc.size })}</p>
-      <p className={enc.noticed ? 'warn-text' : 'good'}>{t(`encounter.phase.${enc.phase}`)}</p>
-      <div className="choices">
+      <p className={ui.label}>{t('encounter.label')}</p>
+      <p className={ui.sceneText}>{t(`encounter.arrived.${enc.arrivedBy}`, { location, kind: t(`kind.${enc.kind}`), size: enc.size })}</p>
+      <p className={enc.noticed ? ui.warnText : ui.good}>{t(`encounter.phase.${enc.phase}`)}</p>
+      <div className={ui.choices}>
         {enc.actions.map((a, i) => (
-          <button key={a.id} type="button" className="choice" disabled={busy || a.disabled !== null} onClick={() => void act('encounter', { action: a.id })}>
-            <span className="choice-n">[{i + 1}]</span>
-            <span className="choice-text">{t(`encounter.action.${a.id}`)}</span>
-            <span className="choice-meta">
+          <button key={a.id} type="button" className={ui.choice} disabled={busy || a.disabled !== null} onClick={() => void act('encounter', { action: a.id })}>
+            <span className={ui.choiceN}>[{i + 1}]</span>
+            <span className={ui.choiceText}>{t(`encounter.action.${a.id}`)}</span>
+            <span className={ui.choiceMeta}>
               {a.check &&
                 (a.check.passive
                   ? t('encounter.passive', { dc: a.check.dc })
@@ -43,15 +46,15 @@ export function EncounterPanel() {
       </div>
       {enc.log.length > 0 && (
         <>
-          <p className="label">{t('encounter.log')}</p>
-          <div className="rolls small-rolls">
+          <p className={ui.label}>{t('encounter.log')}</p>
+          <div className={ui.rolls}>
             {enc.log.slice(-3).map((r, i) => (
               <RollView key={`${enc.round}-${i}`} roll={r} />
             ))}
           </div>
         </>
       )}
-      <p className="dim small">{t('encounter.pausedNote')}</p>
+      <p className={cx(ui.dim, ui.small)}>{t('encounter.pausedNote')}</p>
     </Panel>
   );
 }

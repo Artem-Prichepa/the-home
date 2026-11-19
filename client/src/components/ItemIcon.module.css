@@ -1,0 +1,46 @@
+/* components/ItemIcon.module.css: styles of this component (CSS module, class names are local). */
+.icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--common);
+  vertical-align: middle;
+}
+.icon svg {
+  width: 100%;
+  height: 100%;
+}
+.rarityUncommon {
+  color: var(--uncommon);
+}
+.rarityRare {
+  color: var(--rare);
+}
+.rarityEpic {
+  color: var(--epic);
+}
+.rarityLegendary {
+  color: var(--legendary);
+}
+.icon.toneDanger {
+  color: var(--bad);
+}
+.iconMalus {
+  position: relative;
+}
+.iconMalus::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 7%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--bad);
+}
+.iconRaster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 4px;
+}

@@ -1,0 +1,76 @@
+/* tabs/JournalTab.module.css: styles of this component (CSS module, class names are local). */
+.choiceLeave .choiceText {
+  color: var(--dim);
+}
+
+.log ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 60vh;
+  overflow: auto;
+}
+.log li {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 12px;
+}
+.logTime {
+  color: var(--dim);
+}
+
+.combat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 14px;
+}
+.combat .enemy {
+  grid-column: 1 / -1;
+}
+.enemyHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.enemyHp {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  color: var(--bad);
+}
+.enemyHp .bar {
+  height: 5px;
+}
+.combatActions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+@media (max-width: 860px) {
+  .combat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.combat {
+  grid-template-columns: minmax(0, 1fr);
+}
+.combatActions {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.actionRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.combatLog {
+  max-height: 260px;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}

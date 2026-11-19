@@ -6,6 +6,9 @@ import { TAB_PATHS, useGame, type Tab } from '../gameContext';
 import { LANGS, setLang } from '../i18n';
 import { ItemIcon } from './ItemIcon';
 import { Bar } from './ui';
+import { cx } from '../cx';
+import s from './Shell.module.css';
+import ui from './ui.module.css';
 
 const TABS: Tab[] = ['journal', 'map', 'place', 'hero', 'bag', 'board'];
 const TAB_ICONS: Record<Tab, string> = {
@@ -20,9 +23,9 @@ const TAB_ICONS: Record<Tab, string> = {
 export function LangSwitch() {
   const { i18n, t } = useTranslation();
   return (
-    <span className="lang" role="group" aria-label={t('app.language')}>
+    <span className={s.lang} role="group" aria-label={t('app.language')}>
       {LANGS.map((l) => (
-        <button key={l} type="button" className={i18n.language === l ? 'on' : ''} onClick={() => setLang(l)} aria-pressed={i18n.language === l}>
+        <button key={l} type="button" className={i18n.language === l ? s.on : undefined} onClick={() => setLang(l)} aria-pressed={i18n.language === l}>
           {l.toUpperCase()}
         </button>
       ))}
@@ -62,10 +65,10 @@ function TimeControls() {
   const { clock } = run;
   const stopped = clock.paused || clock.autoPause !== null;
   return (
-    <div className="time-controls" role="group" aria-label={t('clock.controls')}>
+    <div className={s.timeControls} role="group" aria-label={t('clock.controls')}>
       <button
         type="button"
-        className={`tc${clock.paused ? ' on' : ''}`}
+        className={cx(s.tc, clock.paused && s.on)}
         disabled={clock.autoPause !== null}
         onClick={() => void act('clock', { paused: !clock.paused })}
         title={`${clock.paused ? t('clock.resume') : t('clock.pause')} (Space)`}
@@ -73,16 +76,16 @@ function TimeControls() {
       >
         <ItemIcon id={clock.paused ? 'status_speed1' : 'status_pause'} size={18} label={clock.paused ? t('clock.resume') : t('clock.pause')} />
       </button>
-      {speeds.map((s) => (
+      {speeds.map((speed) => (
         <button
-          key={s}
+          key={speed}
           type="button"
-          className={`tc${clock.speed === s && !stopped ? ' on' : clock.speed === s ? ' sel' : ''}`}
-          onClick={() => void act('clock', { speed: s })}
-          title={`×${s} (${Object.keys(SPEED_KEYS).find((k) => SPEED_KEYS[k] === s) ?? s})`}
-          aria-pressed={clock.speed === s}
+          className={cx(s.tc, clock.speed === speed && (stopped ? s.sel : s.on))}
+          onClick={() => void act('clock', { speed })}
+          title={`×${speed} (${Object.keys(SPEED_KEYS).find((k) => SPEED_KEYS[k] === speed) ?? speed})`}
+          aria-pressed={clock.speed === speed}
         >
-          ×{s}
+          ×{speed}
         </button>
       ))}
     </div>
@@ -95,13 +98,13 @@ function ClockBlock() {
   if (!run) return null;
   const { clock } = run;
   return (
-    <div className="clock">
+    <div className={s.clock}>
       <TimeControls />
-      <div className="clock-text">
-        <span className="clock-day">
+      <div className={s.clockText}>
+        <span className={s.clockDay}>
           {t('clock.day', { n: clock.day })} <b>{clockText(clock.elapsedMinutes)}</b>
         </span>
-        <span className={`clock-state${clock.autoPause ? ' warn' : ''}`}>
+        <span className={cx(s.clockState, clock.autoPause && s.warn)}>
           {clock.autoPause
             ? t('clock.autoPause', { reason: t(`clock.reason.${clock.autoPause}`) })
             : clock.paused
@@ -122,24 +125,24 @@ function ActionProgress() {
   const left = Math.max(0, a.duration - a.elapsed);
   const target = a.type === 'travel' ? t(`loc.${String(a.payload.to)}.name`) : '';
   return (
-    <div className="action-bar">
-      <span className="action-name">
+    <div className={s.actionBar}>
+      <span className={s.actionName}>
         {t(`action.${a.type}`)}
         {target && ` → ${target}`}
       </span>
-      <Bar value={a.elapsed} max={a.duration} tone="plain" />
-      <span className="action-left">{duration(left)}</span>
+      <Bar value={a.elapsed} max={a.duration} tone="plain" className={s.bar} />
+      <span className={s.actionLeft}>{duration(left)}</span>
       {a.type === 'travel' ? (
         <>
-          <button type="button" className="link" onClick={() => void act('action/cancel', { how: 'stop' })}>
+          <button type="button" className={ui.link} onClick={() => void act('action/cancel', { how: 'stop' })}>
             {t('action.halt')}
           </button>
-          <button type="button" className="link" onClick={() => void act('action/cancel', { how: 'return' })}>
+          <button type="button" className={ui.link} onClick={() => void act('action/cancel', { how: 'return' })}>
             {t('action.turnBack')}
           </button>
         </>
       ) : (
-        <button type="button" className="link" onClick={() => void act('action/cancel', { how: 'cancel' })}>
+        <button type="button" className={ui.link} onClick={() => void act('action/cancel', { how: 'cancel' })}>
           {t('action.cancel')}
         </button>
       )}
@@ -154,43 +157,43 @@ function Resources() {
   const { hero, resources } = run;
   const ammoDef = resources.ammo ? items.get(resources.ammo.id) : undefined;
   return (
-    <div className="resources">
-      <div className="res" title={t('res.hpFull')}>
-        <span className="res-label">
+    <div className={s.resources}>
+      <div className={s.res} title={t('res.hpFull')}>
+        <span className={s.resLabel}>
           <ItemIcon id="status_hp" size={16} /> {t('res.hp')}
         </span>
         <b>
           {hero.hp}/{hero.maxHp}
         </b>
-        <Bar value={hero.hp} max={hero.maxHp} tone={hero.hp / hero.maxHp < 0.35 ? 'danger' : 'hp'} />
+        <Bar value={hero.hp} max={hero.maxHp} tone={hero.hp / hero.maxHp < 0.35 ? 'danger' : 'hp'} className={s.bar} />
       </div>
-      <div className="res" title={t('res.foodFull')}>
-        <span className="res-label">
+      <div className={s.res} title={t('res.foodFull')}>
+        <span className={s.resLabel}>
           <ItemIcon id="status_hunger" size={16} /> {t('res.food')}
         </span>
-        <b className={resources.food <= 3 ? 'low' : ''}>{resources.food}</b>
-        <Bar value={resources.food} max={16} tone="food" />
+        <b className={resources.food <= 3 ? s.low : undefined}>{resources.food}</b>
+        <Bar value={resources.food} max={16} tone="food" className={s.bar} />
       </div>
-      <div className="res res-narrow" title={ammoDef ? t(`items.${ammoDef.id}.name`) : t('res.noAmmo')}>
-        <span className="res-label">
+      <div className={cx(s.res, s.resNarrow)} title={ammoDef ? t(`items.${ammoDef.id}.name`) : t('res.noAmmo')}>
+        <span className={s.resLabel}>
           <ItemIcon id="item_ammo" size={16} /> {t('res.ammo')}
         </span>
-        <b className={resources.ammo && resources.ammo.count <= 4 ? 'low' : ''}>{resources.ammo ? resources.ammo.count : '—'}</b>
+        <b className={resources.ammo && resources.ammo.count <= 4 ? s.low : undefined}>{resources.ammo ? resources.ammo.count : '—'}</b>
       </div>
-      <div className="res res-narrow" title={t('res.couponsFull')}>
-        <span className="res-label">
+      <div className={cx(s.res, s.resNarrow)} title={t('res.couponsFull')}>
+        <span className={s.resLabel}>
           <ItemIcon id="item_coupons" size={16} /> {t('res.coupons')}
         </span>
         <b>{resources.coupons}</b>
       </div>
-      <div className="res res-narrow" title={t('res.acFull')}>
-        <span className="res-label">
+      <div className={cx(s.res, s.resNarrow)} title={t('res.acFull')}>
+        <span className={s.resLabel}>
           <ItemIcon id="status_ac" size={16} /> {t('res.ac')}
         </span>
         <b>{hero.ac}</b>
       </div>
-      <div className="res res-narrow" title={t('res.levelFull')}>
-        <span className="res-label">
+      <div className={cx(s.res, s.resNarrow)} title={t('res.levelFull')}>
+        <span className={s.resLabel}>
           <ItemIcon id="status_level" size={16} /> {t('res.level')}
         </span>
         <b>{hero.level}</b>
@@ -199,18 +202,21 @@ function Resources() {
   );
 }
 
+type ToastTone = 'error' | 'warn' | 'info';
+const toastToneClass: Record<ToastTone, string | undefined> = { error: s.toastError, warn: s.toastWarn, info: undefined };
+
 function Toasts() {
   const { toasts, dismissToast } = useGame();
   const eventText = useEventText();
   const errorText = useErrorText();
   return (
-    <div className="toasts" aria-live="polite">
+    <div className={s.toasts} aria-live="polite">
       {toasts.map((toast) => {
         const text = toast.error ? errorText(toast.error.code, toast.error.params) : toast.event ? eventText(toast.event) : '';
         if (!text) return null;
-        const tone = toast.error ? 'error' : toast.event && ['ThreatNear', 'PlayerEncounter', 'RoadEncounter', 'HungerWarning'].includes(toast.event.type) ? 'warn' : 'info';
+        const tone: ToastTone = toast.error ? 'error' : toast.event && ['ThreatNear', 'PlayerEncounter', 'RoadEncounter', 'HungerWarning'].includes(toast.event.type) ? 'warn' : 'info';
         return (
-          <button key={toast.id} type="button" className={`toast toast-${tone}`} onClick={() => dismissToast(toast.id)}>
+          <button key={toast.id} type="button" className={cx(s.toast, toastToneClass[tone])} onClick={() => dismissToast(toast.id)}>
             {text}
           </button>
         );
@@ -228,31 +234,31 @@ export function Shell({ children }: { children: ReactNode }) {
     hero: (run?.hero.pendingLevelUps ?? 0) > 0,
   };
   return (
-    <div className="device">
-      <header className="topbar">
-        <nav className="tabs" aria-label={t('tabs.label')}>
+    <div className={ui.device}>
+      <header className={s.topbar}>
+        <nav className={s.tabs} aria-label={t('tabs.label')}>
           {TABS.map((id) => (
             <NavLink
               key={id}
               to={TAB_PATHS[id]}
               end={id === 'journal'}
-              className={({ isActive }) => `tab${isActive ? ' on' : ''}${attention[id] ? ' alert' : ''}`}
+              className={({ isActive }) => cx(s.tab, isActive && s.on, attention[id] && s.alert)}
             >
-              <ItemIcon id={TAB_ICONS[id]} size={18} className="tab-icon" />
+              <ItemIcon id={TAB_ICONS[id]} size={18} className={s.tabIcon} />
               <span>{t(`tabs.${id}`)}</span>
             </NavLink>
           ))}
         </nav>
         <ClockBlock />
       </header>
-      <div className="titlebar">
-        <div className="brand">
-          <span className="brand-bar" />
-          <span className="brand-name">{t('app.title')}</span>
-          <span className="brand-sub">{t('app.device')}</span>
-          <span className="brand-user">
+      <div className={s.titlebar}>
+        <div className={ui.brand}>
+          <span className={ui.brandBar} />
+          <span className={ui.brandName}>{t('app.title')}</span>
+          <span className={s.brandSub}>{t('app.device')}</span>
+          <span className={s.brandUser}>
             {login} · <LangSwitch /> ·{' '}
-            <button type="button" className="link" onClick={signOut}>
+            <button type="button" className={ui.link} onClick={signOut}>
               {t('auth.signOut')}
             </button>
           </span>
@@ -260,7 +266,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <Resources />
       </div>
       <ActionProgress />
-      <main className="content">{children}</main>
+      <main className={s.content}>{children}</main>
       <Toasts />
     </div>
   );

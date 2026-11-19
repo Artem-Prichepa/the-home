@@ -8,6 +8,9 @@ import { Btn, Panel } from '../components/ui';
 import { useErrorText } from '../format';
 import { useGame } from '../gameContext';
 import { BoardTab } from '../tabs/BoardTab';
+import { cx } from '../cx';
+import s from './Screens.module.css';
+import ui from '../components/ui.module.css';
 
 export function AuthScreen() {
   const { t } = useTranslation();
@@ -29,17 +32,17 @@ export function AuthScreen() {
   };
 
   return (
-    <div className="device device-center">
-      <div className="corner-left">{t('app.device')}</div>
-      <div className="corner-right">
+    <div className={cx(ui.device, ui.deviceCenter)}>
+      <div className={s.cornerLeft}>{t('app.device')}</div>
+      <div className={s.cornerRight}>
         <LangSwitch />
       </div>
-      <form className="panel auth" onSubmit={onSubmit}>
-        <h1 className="brand brand-big">
-          <span className="brand-bar" />
-          <span className="brand-name">{t('app.title')}</span>
+      <form className={cx(ui.panel, s.auth)} onSubmit={onSubmit}>
+        <h1 className={cx(ui.brand, s.brandBig)}>
+          <span className={ui.brandBar} />
+          <span className={cx(s.brandName, ui.brandName)}>{t('app.title')}</span>
         </h1>
-        <p className="dim">{t('app.tagline')}</p>
+        <p className={ui.dim}>{t('app.tagline')}</p>
         <label>
           <span>{t('auth.login')}</span>
           <input value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" maxLength={20} required />
@@ -48,16 +51,16 @@ export function AuthScreen() {
           <span>{t('auth.password')}</span>
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" maxLength={72} required />
         </label>
-        {error && <p className="error">{errorText(error)}</p>}
+        {error && <p className={ui.error}>{errorText(error)}</p>}
         <Btn primary type="submit" disabled={busy}>
           {t('auth.enter')}
         </Btn>
         <Btn disabled={busy} onClick={() => void submit('register')}>
           {t('auth.register')}
         </Btn>
-        <p className="dim small">{t('auth.hint')}</p>
+        <p className={cx(ui.dim, ui.small)}>{t('auth.hint')}</p>
       </form>
-      <div className="corner-bottom">{t('app.footer')}</div>
+      <div className={s.cornerBottom}>{t('app.footer')}</div>
     </div>
   );
 }
@@ -80,45 +83,45 @@ export function NewRunScreen({ force = false, onCancel }: { force?: boolean; onC
   };
 
   return (
-    <div className="device device-center">
-      <div className="corner-left">
+    <div className={cx(ui.device, ui.deviceCenter)}>
+      <div className={s.cornerLeft}>
         {login} ·{' '}
-        <button type="button" className="link" onClick={signOut}>
+        <button type="button" className={ui.link} onClick={signOut}>
           {t('auth.signOut')}
         </button>
       </div>
-      <div className="corner-right">
+      <div className={s.cornerRight}>
         <LangSwitch />
       </div>
-      <Panel className="newrun" title={t('newrun.title')}>
+      <Panel className={s.newrun} title={t('newrun.title')}>
         <p>{t('newrun.intro')}</p>
-        <p className="dim">{t('newrun.points', { n: left })}</p>
-        <div className="stat-rows">
-          {STATS.map((s) => {
-            const value = cfg.baseStat + alloc[s];
+        <p className={ui.dim}>{t('newrun.points', { n: left })}</p>
+        <div className={ui.statRows}>
+          {STATS.map((statKey) => {
+            const value = cfg.baseStat + alloc[statKey];
             return (
-              <div className="stat-row" key={s}>
-                <ItemIcon id={`stat_${s}`} size={34} />
-                <div className="stat-name">
-                  <b>{t(`stat.${s}.name`)}</b>
-                  <span className="dim small">{t(`stat.${s}.desc`)}</span>
+              <div className={ui.statRow} key={statKey}>
+                <ItemIcon id={`stat_${statKey}`} size={34} className={ui.icon} />
+                <div className={ui.statName}>
+                  <b>{t(`stat.${statKey}.name`)}</b>
+                  <span className={cx(ui.dim, ui.small)}>{t(`stat.${statKey}.desc`)}</span>
                 </div>
-                <div className="stepper">
-                  <button type="button" onClick={() => change(s, -1)} disabled={alloc[s] === 0} aria-label={`${t(`stat.${s}.name`)} −`}>
+                <div className={ui.stepper}>
+                  <button type="button" onClick={() => change(statKey, -1)} disabled={alloc[statKey] === 0} aria-label={`${t(`stat.${statKey}.name`)} −`}>
                     −
                   </button>
                   <b>{value}</b>
-                  <button type="button" onClick={() => change(s, 1)} disabled={left <= 0 || value >= cfg.maxStartStat} aria-label={`${t(`stat.${s}.name`)} +`}>
+                  <button type="button" onClick={() => change(statKey, 1)} disabled={left <= 0 || value >= cfg.maxStartStat} aria-label={`${t(`stat.${statKey}.name`)} +`}>
                     +
                   </button>
                 </div>
-                <span className="stat-mod">{mod(value) >= 0 ? `+${mod(value)}` : mod(value)}</span>
+                <span className={ui.statMod}>{mod(value) >= 0 ? `+${mod(value)}` : mod(value)}</span>
               </div>
             );
           })}
         </div>
-        {error && <p className="error">{errorText(error)}</p>}
-        <div className="row">
+        {error && <p className={ui.error}>{errorText(error)}</p>}
+        <div className={ui.row}>
           <Btn primary onClick={async () => setError(await startRun(alloc, force))}>
             {t('newrun.start')}
           </Btn>
@@ -139,23 +142,23 @@ export function DeathScreen() {
   const cause = (run.deathCause ?? 'unknown').split(':');
   const killer = cause[0] === 'killed' && cause[1] ? t(`enemies.${cause[1]}`) : '';
   return (
-    <div className="device device-center">
-      <div className="corner-right">
+    <div className={cx(ui.device, ui.deviceCenter)}>
+      <div className={s.cornerRight}>
         <LangSwitch />
       </div>
       {view === 'board' ? (
-        <div className="death-board">
+        <div className={s.deathBoard}>
           <BoardTab />
           <Btn onClick={() => setView('death')}>{t('common.back')}</Btn>
         </div>
       ) : (
-        <Panel className="death" accent="danger">
-          <p className="label danger">{t('death.label')}</p>
+        <Panel className={s.death} accent="danger">
+          <p className={cx(ui.label, ui.danger)}>{t('death.label')}</p>
           <h1>{t('death.title', { n: run.counters.days })}</h1>
-          <p className="dim">
+          <p className={ui.dim}>
             {t('death.cause')}: {t(`deathCause.${cause[0]}`, { enemy: killer, defaultValue: t('deathCause.unknown') })}
           </p>
-          <div className="death-stats">
+          <div className={s.deathStats}>
             {(
               [
                 ['days', run.counters.days],
@@ -164,14 +167,14 @@ export function DeathScreen() {
                 ['clears', run.counters.clears],
               ] as const
             ).map(([key, value]) => (
-              <div className="tile" key={key}>
-                <span className="label">{t(`board.col.${key}`)}</span>
+              <div className={ui.tile} key={key}>
+                <span className={ui.label}>{t(`board.col.${key}`)}</span>
                 <b>{value}</b>
               </div>
             ))}
           </div>
-          <p className="dim small">{t('death.note')}</p>
-          <div className="row">
+          <p className={cx(ui.dim, ui.small)}>{t('death.note')}</p>
+          <div className={ui.row}>
             <Btn primary onClick={() => navigate('/new-run')}>
               {t('death.newRun')}
             </Btn>
@@ -193,20 +196,20 @@ export function LevelUpModal() {
   const needs = hero.nextLevelNeedsStat;
   const max = content?.config.hero.maxStat ?? 20;
   return (
-    <div className="modal-back" role="dialog" aria-modal="true" aria-label={t('level.title', { n: hero.nextLevel })}>
-      <Panel className="modal" title={t('level.label')}>
+    <div className={ui.modalBack} role="dialog" aria-modal="true" aria-label={t('level.title', { n: hero.nextLevel })}>
+      <Panel className={ui.modal} title={t('level.label')}>
         <h1>{t('level.title', { n: hero.nextLevel })}</h1>
         <p>{t('level.gains')}</p>
         {needs && (
           <>
-            <p className="dim">{t('level.pick')}</p>
-            <div className="stat-pick">
-              {STATS.map((s) => (
-                <button key={s} type="button" className={`pick${stat === s ? ' on' : ''}`} disabled={hero.baseStats[s] >= max} onClick={() => setStat(s)} aria-pressed={stat === s}>
-                  <ItemIcon id={`stat_${s}`} size={30} />
-                  <b>{t(`stat.${s}.name`)}</b>
+            <p className={ui.dim}>{t('level.pick')}</p>
+            <div className={s.statPick}>
+              {STATS.map((statKey) => (
+                <button key={statKey} type="button" className={cx(s.pick, stat === statKey && s.on)} disabled={hero.baseStats[statKey] >= max} onClick={() => setStat(statKey)} aria-pressed={stat === statKey}>
+                  <ItemIcon id={`stat_${statKey}`} size={30} className={s.icon} />
+                  <b>{t(`stat.${statKey}.name`)}</b>
                   <span>
-                    {hero.baseStats[s]} → {hero.baseStats[s] + 1}
+                    {hero.baseStats[statKey]} → {hero.baseStats[statKey] + 1}
                   </span>
                 </button>
               ))}

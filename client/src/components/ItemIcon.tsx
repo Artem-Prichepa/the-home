@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { cx } from '../cx';
+import s from './ItemIcon.module.css';
 
 const files = import.meta.glob<string>('../assets/icons/*.svg', { query: '?raw', import: 'default', eager: true });
 
@@ -21,8 +23,16 @@ const RASTER: Record<string, string> = {
   weapon_knife: 'knife',
 };
 
-export const RARITIES =['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
+export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const;
 export type Rarity = (typeof RARITIES)[number];
+
+const rarityClass: Record<Rarity, string | undefined> = {
+  common: undefined,
+  uncommon: s.rarityUncommon,
+  rare: s.rarityRare,
+  epic: s.rarityEpic,
+  legendary: s.rarityLegendary,
+};
 
 interface Props {
   /** Icon key from the content (`icon_key`). Unknown keys fall back to the default icon. */
@@ -33,18 +43,23 @@ interface Props {
   label?: string;
   /** Marks artifacts that carry a downside with a red stripe. */
   malus?: boolean;
+  /** `danger` paints the icon red regardless of rarity (an enemy, a threat). */
+  tone?: 'danger';
+  /** Extra class from the parent (its own size or position for the icon). */
   className?: string;
 }
 
-export function ItemIcon({ id, rarity = 'common', size = 40, label, malus, className }: Props) {
+export function ItemIcon({ id, rarity = 'common', size = 40, label, malus, tone, className }: Props) {
   const { t } = useTranslation();
+  const cls = (raster: boolean) =>
+    cx(s.icon, raster && s.iconRaster, rarityClass[rarity as Rarity], malus && s.iconMalus, tone === 'danger' && s.toneDanger, className);
   const svg = ICONS[id] ?? ICONS.default;
   const raster = RASTER[id];
   const title = label ?? undefined;
   if (raster) {
     return (
       <span
-        className={`icon icon-raster rarity-${rarity}${malus ? ' icon-malus' : ''}${className ? ` ${className}` : ''}`}
+        className={cls(true)}
         style={{ width: size, height: size }}
         role={title ? 'img' : undefined}
         aria-label={title}
@@ -57,7 +72,7 @@ export function ItemIcon({ id, rarity = 'common', size = 40, label, malus, class
   }
   return (
     <span
-      className={`icon rarity-${rarity}${malus ? ' icon-malus' : ''}${className ? ` ${className}` : ''}`}
+      className={cls(false)}
       style={{ width: size, height: size }}
       role={title ? 'img' : undefined}
       aria-label={title}

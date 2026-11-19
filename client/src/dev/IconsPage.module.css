@@ -1,0 +1,22 @@
+/* dev/IconsPage.module.css: styles of this component (CSS module, class names are local). */
+.iconsPage {
+  padding: 18px;
+  gap: 14px;
+}
+.iconsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+}
+.iconsGrid figure {
+  margin: 0;
+}
+.iconsRow {
+  display: flex;
+  gap: 4px;
+}
+.iconsGrid figcaption {
+  margin-top: 3px;
+  font-size: 10px;
+  color: var(--dim);
+}

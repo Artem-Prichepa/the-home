@@ -1,0 +1,297 @@
+/* tabs/MapTab.module.css: styles of this component (CSS module, class names are local). */
+.gridMap {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+.kvRow {
+  display: contents;
+}
+.mapToolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dim);
+  font-size: 11px;
+}
+.zoom button {
+  width: 26px;
+  height: 24px;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.mapViewport {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: auto;
+  max-height: calc(100vh - 250px);
+  background: #161a11;
+}
+.map {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  max-width: none;
+  min-width: 280px;
+  margin: 0 auto;
+}
+.mapSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.road {
+  stroke: #c9c8b0;
+  stroke-opacity: 0.22;
+  stroke-width: 0.35;
+  stroke-dasharray: 1 1;
+}
+.roadRoute {
+  stroke: var(--accent);
+  stroke-opacity: 0.95;
+  stroke-width: 0.6;
+  stroke-dasharray: none;
+}
+.risk {
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-opacity: 0.55;
+}
+.riskMedium {
+  stroke-width: 1.7;
+  stroke-opacity: 0.75;
+}
+.riskHigh {
+  stroke-width: 2.1;
+  stroke-opacity: 0.95;
+}
+.riskMutants {
+  stroke: var(--mutants);
+}
+.riskMercs {
+  stroke: var(--mercs);
+}
+.riskAllies {
+  stroke: var(--allies);
+  stroke-opacity: 0.4;
+}
+.zone {
+  fill-opacity: 0.09;
+  stroke-width: 0.25;
+  stroke-dasharray: 1.2 0.8;
+  stroke-opacity: 0.6;
+}
+.zoneMutants {
+  fill: var(--mutants);
+  stroke: var(--mutants);
+}
+.zoneMercs {
+  fill: var(--mercs);
+  stroke: var(--mercs);
+}
+.zoneAllies {
+  fill: var(--allies);
+  stroke: var(--allies);
+}
+.dotsMutants circle {
+  fill: var(--mutants);
+}
+.dotsAllies circle {
+  fill: var(--allies);
+}
+.dotsMercs circle {
+  fill: var(--mercs);
+  stroke: var(--mutants);
+  stroke-width: 0.18;
+}
+.unit .unitRing {
+  fill: #0c0e09;
+  fill-opacity: 0.75;
+  stroke: currentColor;
+  stroke-width: 0.2;
+}
+.unit.dotsMutants {
+  color: var(--mutants);
+}
+.unit.dotsMercs {
+  color: var(--mercs);
+}
+.unit.dotsAllies {
+  color: var(--allies);
+}
+.unit.dotsMercs .unitRing,
+.unit.dotsMutants .unitRing,
+.unit.dotsAllies .unitRing {
+  fill: #0c0e09;
+  stroke: currentColor;
+}
+.fog {
+  fill: #0a0c07;
+  fill-opacity: 0.62;
+}
+.playerDot {
+  fill: #fff;
+}
+.playerPulse {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.35;
+  animation: pulse 1.8s ease-out infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+.loc {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 0;
+  background: none;
+  border: 0;
+  z-index: 1;
+}
+.loc .icon {
+  color: var(--text);
+  border-radius: 50%;
+}
+.locHub .icon {
+  color: var(--good);
+}
+.locHeld .icon {
+  color: var(--mercs);
+}
+.locUnvisited {
+  opacity: 0.7;
+}
+.loc.on .icon {
+  color: #fff;
+  filter: drop-shadow(0 0 5px #fff9);
+}
+.locName {
+  padding: 0 4px;
+  background: #0c0e09cc;
+  border-radius: 2px;
+  font-size: 10px;
+  white-space: nowrap;
+  color: #ecebd8;
+}
+.locName i {
+  color: var(--warn);
+}
+.locYou {
+  position: absolute;
+  top: -15px;
+  padding: 0 4px;
+  background: var(--good);
+  border-radius: 2px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #0c0e09;
+  white-space: nowrap;
+}
+
+.pips {
+  display: inline-flex;
+  gap: 3px;
+}
+.pips i {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--dim);
+}
+.pips i.on {
+  background: var(--warn);
+  border-color: var(--warn);
+}
+
+.risks {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+}
+.riskTextMutants {
+  color: var(--mutants);
+}
+.riskTextMercs {
+  color: var(--mercs);
+}
+.riskTextAllies {
+  color: var(--allies);
+}
+@media (max-width: 860px) {
+  .gridMap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mapViewport {
+    max-height: none;
+  }
+}
+.clashRing {
+  fill: none;
+  stroke: var(--bad);
+  stroke-width: 0.3;
+  stroke-opacity: 0.7;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: clash-ring 1.1s ease-out infinite;
+}
+.clashA,
+.clashB {
+  animation: clash-lunge-a 1.1s ease-in-out infinite;
+}
+.clashB {
+  animation-name: clash-lunge-b;
+}
+.clashSpark {
+  fill: none;
+  stroke: #f1f0dc;
+  stroke-width: 0.35;
+  stroke-linecap: round;
+  animation: clash-spark 1.1s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .clashRing { opacity: 0.6; transform: none; }
+  .clashSpark { opacity: 1; }
+}
+.map {
+  background-image: linear-gradient(rgba(12, 14, 9, 0.55), rgba(12, 14, 9, 0.55)), url('/art/maps/zone-map.webp');
+  background-size: cover;
+  background-position: center;
+}
+@keyframes pulse {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+}
+@keyframes clash-lunge-a {
+  0%, 60%, 100% { transform: translateX(0); }
+  30% { transform: translateX(1.4px); }
+}
+@keyframes clash-lunge-b {
+  0%, 60%, 100% { transform: translateX(0); }
+  75% { transform: translateX(-1.4px); }
+}
+@keyframes clash-spark {
+  0%, 25% { opacity: 0; }
+  35% { opacity: 1; }
+  70%, 100% { opacity: 0; }
+}
+@keyframes clash-ring {
+  from { transform: scale(0.6); opacity: 0.9; }
+  to { transform: scale(1.5); opacity: 0; }
+}
