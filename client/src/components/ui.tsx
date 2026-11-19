@@ -1,7 +1,7 @@
 import { cloneElement, useEffect, useId, useState, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { RollRecord, RunView } from '../api';
-import { useGame } from '../game';
+import { useGame } from '../gameContext';
 import { ItemIcon } from './ItemIcon';
 
 export function Panel({ title, children, className, accent }: { title?: ReactNode; children: ReactNode; className?: string; accent?: 'danger' }) {

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Panel, RollView } from '../components/ui';
-import { useGame } from '../game';
+import { useGame } from '../gameContext';
 
 /**
  * Turn-based standoff with a group on the player's location: what is going on, the actions with the

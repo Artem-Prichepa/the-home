@@ -10,7 +10,7 @@ import type { Rng } from '../rng';
 import { ScenarioFactory } from '../scenes/points';
 import { openScene } from '../scenes/scenes';
 import type { EventDef, Kind } from '../types';
-import { effectiveDanger, hostileToPlayer, isHub, isOnCooldown, setCooldown, unitsAt } from './common';
+import { hostileToPlayer, isHub, isOnCooldown, setCooldown, unitsAt } from './common';
 import { hourlyChance, inHubSafety, insideZone, stepChance, zonesOf, type Zone } from './zones';
 
 function pickEvent(ctx: Ctx, rng: Rng, context: EventDef['context'], kind: Kind): EventDef | null {

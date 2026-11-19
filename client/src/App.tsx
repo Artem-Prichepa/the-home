@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Shell } from './components/Shell';
-import { GameProvider, useGame } from './game';
+import { GameProvider } from './game';
+import { useGame } from './gameContext';
 import { AuthScreen, DeathScreen, LevelUpModal, NewRunScreen } from './screens/Screens';
 
 // Each tab is its own chunk: the first screen no longer downloads the map, the plan or the inventory code.

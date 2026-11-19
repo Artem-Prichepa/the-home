@@ -7,17 +7,32 @@ import { createMemoryRepositories } from '../src/repo/memory';
 import { createSqliteRepositories } from '../src/repo/sqlite';
 import { createServer } from '../src/server';
 
-type Json = Record<string, any>;
+import type { ContentView, RunView } from '../src/engine/view';
+import type { LeaderboardEntry } from '../src/repo/interfaces';
+
+/** Shape of every API answer the test reads (each endpoint fills only its part). */
+interface ApiBody {
+  ok: boolean;
+  title: string;
+  token: string;
+  login: string;
+  run: RunView;
+  applied: number;
+  error: { code: string; params: Record<string, unknown> };
+  locations: ContentView['locations'];
+  links: ContentView['links'];
+  entries: LeaderboardEntry[];
+}
 
 function client(base: string) {
   let token = '';
-  const call = async (method: string, path: string, body?: unknown): Promise<{ status: number; body: Json }> => {
+  const call = async (method: string, path: string, body?: unknown): Promise<{ status: number; body: ApiBody }> => {
     const res = await fetch(`${base}/api${path}`, {
       method,
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    return { status: res.status, body: (await res.json()) as Json };
+    return { status: res.status, body: (await res.json()) as ApiBody };
   };
   return {
     get: (p: string) => call('GET', p),
@@ -89,18 +104,18 @@ describe.each([
     expect((await api.post(`/runs/9999/advance`, { minutes: 1 })).status).toBe(404);
 
     // Trade, leave the hub, travel.
-    const bandages = created.body.run.inventory.find((i: Json) => i.id === 'bandage').qty as number;
+    const bandages = created.body.run.inventory.find((i) => i.id === 'bandage')?.qty as number;
     await api.post(`/runs/${id}/npc`, { npcId: 'trader', action: 'open' });
     const buy = await api.post(`/runs/${id}/npc`, { npcId: 'trader', action: 'buy', itemId: 'bandage', qty: 1 });
-    expect(buy.body.run.inventory.find((i: Json) => i.id === 'bandage').qty).toBe(bandages + 1);
+    expect(buy.body.run.inventory.find((i) => i.id === 'bandage')?.qty).toBe(bandages + 1);
     await api.post(`/runs/${id}/npc`, { npcId: 'trader', action: 'close' });
     await api.post(`/runs/${id}/advance`, { minutes: 5 });
     expect((await api.post(`/runs/${id}/plan`, { open: false })).body.run.mode).toBe('map');
     const travel = await api.post(`/runs/${id}/travel`, { to: 'tower' });
     expect(travel.body.run.mode).toBe('travel');
-    expect(travel.body.run.action.type).toBe('travel');
+    expect(travel.body.run.action?.type).toBe('travel');
     const back = await api.post(`/runs/${id}/action/cancel`, { how: 'return' });
-    expect(back.body.run.position.edge.to).toBe('north');
+    expect(back.body.run.position.edge?.to).toBe('north');
 
     // The view never leaks hidden content or text.
     const view = JSON.stringify(back.body.run);

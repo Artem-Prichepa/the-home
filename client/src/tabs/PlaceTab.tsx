@@ -4,7 +4,7 @@ import type { ItemView, RunView } from '../api';
 import { ItemIcon } from '../components/ItemIcon';
 import { Bar, Btn, Deltas, Panel, Tip } from '../components/ui';
 import { clockText, dayOf, useDuration } from '../format';
-import { useGame } from '../game';
+import { useGame } from '../gameContext';
 import { ItemEffects } from './HeroBagTabs';
 import { SpotRoom } from './SpotRoom';
 

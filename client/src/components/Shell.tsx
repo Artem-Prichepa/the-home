@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clockText, useDuration, useErrorText, useEventText } from '../format';
-import { useGame, type Tab } from '../game';
+import { useGame, type Tab } from '../gameContext';
 import { LANGS, setLang } from '../i18n';
 import { ItemIcon } from './ItemIcon';
 import { Bar } from './ui';
@@ -30,12 +30,14 @@ export function LangSwitch() {
 }
 
 const SPEED_KEYS: Record<string, number> = { '1': 1, '2': 2, '3': 4, '4': 8 };
+/** Used until the content (with the configured speeds) has loaded; a constant keeps hook dependencies stable. */
+const DEFAULT_SPEEDS = [1, 2, 4, 8];
 
 /** Pause and speed buttons with hotkeys: Space toggles pause, 1 / 2 / 3 / 4 pick ×1 / ×2 / ×4 / ×8. */
 function TimeControls() {
   const { t } = useTranslation();
   const { run, act, content } = useGame();
-  const speeds = content?.config.time.speeds ?? [1, 2, 4, 8];
+  const speeds = content?.config.time.speeds ?? DEFAULT_SPEEDS;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

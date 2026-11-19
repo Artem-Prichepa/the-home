@@ -5,7 +5,7 @@ import { ItemIcon } from '../components/ItemIcon';
 import { LangSwitch } from '../components/Shell';
 import { Btn, Panel } from '../components/ui';
 import { useErrorText } from '../format';
-import { useGame } from '../game';
+import { useGame } from '../gameContext';
 import { BoardTab } from '../tabs/BoardTab';
 
 export function AuthScreen() {

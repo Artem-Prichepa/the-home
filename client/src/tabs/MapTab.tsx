@@ -4,7 +4,7 @@ import type { ContentView, Kind, RunView } from '../api';
 import { ItemIcon } from '../components/ItemIcon';
 import { Bar, Btn, Panel } from '../components/ui';
 import { findRoute, roadKey, useDuration } from '../format';
-import { useGame } from '../game';
+import { useGame } from '../gameContext';
 import { CampBox } from './PlaceTab';
 
 const KINDS: Kind[] = ['mutants', 'mercs', 'allies'];

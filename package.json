@@ -18,7 +18,8 @@
     "play:api": "tsx scripts/play-api.ts",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
     "sim:duel": "npm run sim:duel -w server --",
-    "e2e": "tsx scripts/e2e.ts"
+    "e2e": "tsx scripts/e2e.ts",
+    "lint": "npm run lint -w client && npm run lint -w server"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",

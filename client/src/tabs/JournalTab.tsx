@@ -4,7 +4,7 @@ import type { RunView } from '../api';
 import { ItemIcon } from '../components/ItemIcon';
 import { Bar, Btn, Deltas, Panel, RollView, Tip } from '../components/ui';
 import { clockText, dayOf, useEventText } from '../format';
-import { useGame } from '../game';
+import { useGame } from '../gameContext';
 import { EncounterPanel } from './EncounterPanel';
 
 function Outcome({ outcome }: { outcome: NonNullable<RunView['lastOutcome']> }) {

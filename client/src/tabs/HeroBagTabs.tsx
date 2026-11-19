@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { STATS, type ItemView } from '../api';
 import { ItemIcon } from '../components/ItemIcon';
 import { Bar, Btn, Panel } from '../components/ui';
-import { useGame } from '../game';
+import { useGame } from '../gameContext';
 
 const SLOTS = ['weapon', 'armor', 'artifact1', 'artifact2', 'artifact3'] as const;
 type Slot = (typeof SLOTS)[number];

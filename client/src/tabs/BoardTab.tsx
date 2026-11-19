@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, type BoardEntry } from '../api';
 import { Panel } from '../components/ui';
-import { useGame } from '../game';
+import { useGame } from '../gameContext';
 
 const TYPES = ['days', 'coupons', 'kills', 'clears'] as const;
 type BoardType = (typeof TYPES)[number];

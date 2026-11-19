@@ -1,39 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, ApiError, hasToken, setToken, type ContentView, type DomainEvent, type ItemView, type RunResponse, type RunView } from './api';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { api, ApiError, hasToken, setToken, type ContentView, type DomainEvent, type RunResponse, type RunView } from './api';
+import { GameContext, type GameContextValue, type Tab, type Toast } from './gameContext';
 
-export type Tab = 'journal' | 'map' | 'place' | 'hero' | 'bag' | 'board';
-
-export interface Toast {
-  id: number;
-  event?: DomainEvent;
-  error?: { code: string; params: Record<string, unknown> };
-}
-
-interface GameContextValue {
-  login: string;
-  content: ContentView | null;
-  run: RunView | null;
-  loading: boolean;
-  tab: Tab;
-  setTab(tab: Tab): void;
-  toasts: Toast[];
-  dismissToast(id: number): void;
-  items: Map<string, ItemView>;
-  /** Calls a run endpoint, stores the new state and shows the events. Returns false on error. */
-  act(path: string, body?: unknown): Promise<boolean>;
-  signIn(mode: 'login' | 'register', login: string, password: string): Promise<string | null>;
-  signOut(): void;
-  startRun(stats: Record<string, number>, force?: boolean): Promise<string | null>;
-  busy: boolean;
-}
-
-const GameContext = createContext<GameContextValue | null>(null);
-
-export function useGame(): GameContextValue {
-  const ctx = useContext(GameContext);
-  if (!ctx) throw new Error('useGame outside of GameProvider');
-  return ctx;
-}
 
 /** Events that deserve a toast (the rest only go to the journal or drive the UI silently). */
 const TOAST_EVENTS = new Set([

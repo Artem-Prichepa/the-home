@@ -380,8 +380,9 @@ export class Bot {
       else if (run.mode === 'encounter') this.standoff();
       else if (run.mode === 'scene') this.choose();
       else if (run.mode === 'travel') {
-        if (!run.action && run.edge) this.try(() => this.engine.travel(run, run.edge!.to)) || this.wait(10);
-        else this.wait(30);
+        if (!run.action && run.edge) {
+          if (!this.try(() => this.engine.travel(run, run.edge!.to))) this.wait(10);
+        } else this.wait(30);
       } else if (run.mode === 'map') this.try(() => this.engine.enterPlan(run));
       else if (content_isHub(this.content, run.locationId)) this.inHub();
       else this.atPoint();
