@@ -5,21 +5,36 @@
  *
  * Usage: start the server, then `npm run play:api -- [baseUrl] [maxDays]`
  */
-type Json = Record<string, any>;
+import type { DomainEvent } from '../server/src/engine/types';
+import type { ContentView, RunView } from '../server/src/engine/view';
+import type { LeaderboardEntry } from '../server/src/repo/interfaces';
+
+/** Every API answer the script reads; each endpoint fills only its part (the same contract as server/test/api.test.ts). */
+interface ApiBody extends ContentView {
+  ok: boolean;
+  title: string;
+  token: string;
+  login: string;
+  run: RunView;
+  events: DomainEvent[];
+  applied?: number;
+  error: { code: string; params: Record<string, unknown> };
+  entries: LeaderboardEntry[];
+}
 
 const base = (process.argv[2] ?? 'http://localhost:3000').replace(/\/$/, '');
 const maxDays = Number(process.argv[3] ?? 12);
 let token = '';
 let requests = 0;
 
-async function call(method: 'GET' | 'POST', path: string, body?: unknown): Promise<{ status: number; body: Json }> {
+async function call(method: 'GET' | 'POST', path: string, body?: unknown): Promise<{ status: number; body: ApiBody }> {
   requests++;
   const res = await fetch(`${base}/api${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: method === 'POST' ? JSON.stringify(body ?? {}) : undefined,
   });
-  return { status: res.status, body: (await res.json()) as Json };
+  return { status: res.status, body: (await res.json()) as ApiBody };
 }
 
 function assert(cond: unknown, message: string): asserts cond {
@@ -42,12 +57,13 @@ async function main() {
 
   const content = (await call('GET', '/content')).body;
   assert(content.locations.length === 12 && content.links.length === 22, 'content');
-  const items = new Map<string, Json>(content.items.map((i: Json) => [i.id, i]));
-  const hubs = new Set<string>(content.locations.filter((l: Json) => l.kind === 'hub').map((l: Json) => l.id));
+  const items = new Map(content.items.map((i) => [i.id, i] as const));
+  const hubs = new Set<string>(content.locations.filter((l) => l.kind === 'hub').map((l) => l.id));
+  const danger = (id: string): number => content.locations.find((l) => l.id === id)?.danger ?? 0;
 
   const created = await call('POST', '/runs', { stats: { dex: 4, con: 2 } });
   assert(created.status === 201, 'create run');
-  let run: Json = created.body.run;
+  let run: RunView = created.body.run;
   const id = run.id as number;
 
   const post = async (path: string, body?: unknown): Promise<boolean> => {
@@ -57,7 +73,7 @@ async function main() {
       return false;
     }
     run = res.body.run;
-    for (const e of res.body.events as Json[]) seen.add(e.type);
+    for (const e of res.body.events) seen.add(e.type);
     return true;
   };
 
@@ -66,9 +82,9 @@ async function main() {
   assert(await post('clock', { paused: false, speed: 4 }), 'unpause');
 
   const hpPct = () => run.hero.hp / run.hero.maxHp;
-  const heal = () => run.inventory.find((i: Json) => items.get(i.id)?.heal);
+  const heal = () => run.inventory.find((i) => items.get(i.id)?.heal);
   const neighbours = (from: string): string[] =>
-    content.links.flatMap((l: Json) => (l.a === from ? [l.b] : l.b === from ? [l.a] : []));
+    content.links.flatMap((l) => (l.a === from ? [l.b] : l.b === from ? [l.a] : []));
 
   let shopped = false;
   let guard = 0;
@@ -80,20 +96,21 @@ async function main() {
       const h = heal();
       if (hpPct() < 0.4 && h) await post('combat', { action: 'item', itemId: h.id });
       else if (hpPct() < 0.25) await post('combat', { action: 'flee' });
-      else if (!run.combat.actions.find((a: Json) => a.id === 'attack')?.disabled) await post('combat', { action: 'attack' });
+      else if (!run.combat.actions.find((a) => a.id === 'attack')?.disabled) await post('combat', { action: 'attack' });
       else await post('combat', { action: 'melee' });
       if (!run.combat) stats.fights++;
     } else if (run.encounter) {
-      const open = run.encounter.actions.filter((x: Json) => !x.disabled).map((x: Json) => x.id as string);
+      const open = run.encounter.actions.filter((x) => !x.disabled).map((x) => x.id as string);
       await post('encounter', { action: hpPct() < 0.3 && open.includes('flee') ? 'flee' : open.includes('ambush') ? 'ambush' : 'fight' });
     } else if (run.scene) {
       stats.scenes++;
-      const open = run.scene.choices.filter((c: Json) => !c.disabled);
-      const pick = open.find((c: Json) => c.check) ?? open[0];
+      const open = run.scene.choices.filter((c) => !c.disabled);
+      const pick = open.find((c) => c.check) ?? open[0];
       await post('choice', { choiceId: pick.id });
     } else if (run.action) {
       await post('advance', { minutes: 30 });
     } else if (run.mode === 'travel') {
+      assert(run.position.edge, 'a run in the travel mode is on a road');
       await post('travel', { to: run.position.edge.to });
     } else if (run.mode === 'map') {
       await post('plan', { open: true });
@@ -115,16 +132,16 @@ async function main() {
       } else {
         shopped = false;
         const options = neighbours(run.position.locationId).filter((n) => !hubs.has(n));
-        const fresh = options.filter((n) => run.world.locations.find((l: Json) => l.id === n)?.pointState !== 'recovering');
+        const fresh = options.filter((n) => run.world.locations.find((l) => l.id === n)?.pointState !== 'recovering');
         const target = (fresh.length ? fresh : options).sort(
-          (a, b) => content.locations.find((l: Json) => l.id === a).danger - content.locations.find((l: Json) => l.id === b).danger,
+          (a, b) => danger(a) - danger(b),
         )[0];
         await post('plan', { open: false });
         if (await post('travel', { to: target })) stats.travels++;
       }
     } else {
       const h = heal();
-      const spot = run.plan?.pointState !== 'recovering' ? run.plan?.spots.find((s: Json) => !s.searched) : undefined;
+      const spot = run.plan?.pointState !== 'recovering' ? run.plan?.spots.find((s) => !s.searched) : undefined;
       if (hpPct() < 0.6 && h) await post('use', { itemId: h.id });
       else if (spot && hpPct() >= 0.5 && run.resources.food > 3) {
         if (await post('spot', { spotId: spot.id })) stats.searches++;
@@ -146,7 +163,7 @@ async function main() {
 
   for (const type of ['days', 'coupons', 'kills', 'clears']) {
     const board = await call('GET', `/leaderboard?type=${type}`);
-    assert(board.body.entries.some((e: Json) => e.login === login), `leaderboard ${type} has the run`);
+    assert(board.body.entries.some((e) => e.login === login), `leaderboard ${type} has the run`);
   }
   const current = await call('GET', '/runs/current');
   assert(current.body.run.status === 'dead', 'current run is the dead one');

@@ -7,6 +7,9 @@ import type { Repositories } from './repo/interfaces';
 
 export interface ServerOptions {
   jwtSecret: string;
+  /** See AppDeps: browser origins allowed to call the API, and whether this is production. */
+  corsOrigins?: string[];
+  production?: boolean;
 }
 
 /** Composition root of the HTTP layer: wires repositories into services and routers. */
@@ -16,6 +19,8 @@ export async function createServer(repos: Repositories, options: ServerOptions):
   const content = buildContent(await repos.catalog.loadAll(), loadBalance());
   const game = new GameService(repos, content);
   return createApp({
+    corsOrigins: options.corsOrigins,
+    production: options.production,
     mountApi: (api) => {
       api.use('/auth', authRouter(auth));
       api.use(auth.middleware, gameRouter(game));

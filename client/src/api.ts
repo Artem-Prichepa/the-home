@@ -33,6 +33,12 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Where the API lives. VITE_API_URL is set at build time when the client and the server are deployed apart
+ * (e.g. Vercel + Render); otherwise `/api` on the same origin (the Vite dev proxy, or the server serving the client).
+ */
+export const API_URL = (import.meta.env.VITE_API_URL?.trim() || '/api').replace(/\/+$/, '');
+
 let token = localStorage.getItem('token') ?? '';
 
 export function setToken(value: string): void {
@@ -46,7 +52,7 @@ export const hasToken = (): boolean => token !== '';
 export async function api<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, {
+    res = await fetch(`${API_URL}${path}`, {
       method,
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: method === 'POST' ? JSON.stringify(body ?? {}) : undefined,

@@ -26,6 +26,8 @@ export interface ServerConfig {
   jwtSecret: string;
   /** PostgreSQL connection string; null = in-memory storage (local runs only, refused in production). */
   databaseUrl: string | null;
+  /** Origins allowed to call the API from a browser (CORS_ORIGIN, comma-separated); empty = same origin only. */
+  corsOrigins: string[];
   production: boolean;
 }
 
@@ -37,5 +39,9 @@ export function loadServerConfig(): ServerConfig {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`PORT must be a port number, got "${process.env.PORT}"`);
   const databaseUrl = process.env.DATABASE_URL?.trim() || null;
   if (production && !databaseUrl) requireEnv('DATABASE_URL');
-  return { port, jwtSecret: requireEnv('JWT_SECRET'), databaseUrl, production };
+  const corsOrigins = (process.env.CORS_ORIGIN ?? '')
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  return { port, jwtSecret: requireEnv('JWT_SECRET'), databaseUrl, corsOrigins, production };
 }

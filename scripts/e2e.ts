@@ -11,7 +11,22 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-type Json = Record<string, any>;
+import type { DomainEvent, RollRecord } from '../server/src/engine/types';
+import type { ContentView, RunView } from '../server/src/engine/view';
+import type { LeaderboardEntry } from '../server/src/repo/interfaces';
+
+/** Every API answer the script reads; each endpoint fills only its part (the same contract as server/test/api.test.ts). */
+interface ApiBody extends ContentView {
+  ok: boolean;
+  title: string;
+  token: string;
+  login: string;
+  run: RunView;
+  events: DomainEvent[];
+  applied?: number;
+  error: { code: string; params: Record<string, unknown> };
+  entries: LeaderboardEntry[];
+}
 
 const argUrl = process.argv.indexOf('--url');
 let base = argUrl > 0 ? process.argv[argUrl + 1] : '';
@@ -51,14 +66,14 @@ function assert(cond: unknown, message: string): asserts cond {
 
 let token = '';
 let calls = 0;
-async function call(method: 'GET' | 'POST', p: string, body?: unknown): Promise<{ status: number; body: Json }> {
+async function call(method: 'GET' | 'POST', p: string, body?: unknown): Promise<{ status: number; body: ApiBody }> {
   calls++;
   const res = await fetch(`${base}/api${p}`, {
     method,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: method === 'POST' ? JSON.stringify(body ?? {}) : undefined,
   });
-  return { status: res.status, body: (await res.json()) as Json };
+  return { status: res.status, body: (await res.json()) as ApiBody };
 }
 
 async function startLocalServer(): Promise<void> {
@@ -86,10 +101,10 @@ async function startLocalServer(): Promise<void> {
 }
 
 /** A combat roll must carry the full breakdown: d20, parts, total = d20 + parts, target and a degree. */
-function checkRoll(r: Json): void {
+function checkRoll(r: RollRecord): void {
   assert(Number.isInteger(r.d20) && r.d20 >= 1 && r.d20 <= 20, `roll d20 out of range: ${JSON.stringify(r)}`);
   assert(Array.isArray(r.parts), 'roll has parts');
-  const sum = r.d20 + r.parts.reduce((n: number, p: Json) => n + p.value, 0);
+  const sum = r.d20 + r.parts.reduce((n, p) => n + p.value, 0);
   assert(sum === r.total, `roll total ${r.total} != d20 + parts ${sum}`);
   assert(typeof r.target === 'number', 'roll has a target');
   assert(['crit_success', 'success', 'failure', 'crit_failure'].includes(r.degree), `roll degree ${r.degree}`);
@@ -113,22 +128,24 @@ async function main(): Promise<void> {
   pass('login', '200, JWT issued');
 
   const content = (await call('GET', '/content')).body;
-  const items = new Map<string, Json>(content.items.map((i: Json) => [i.id, i]));
-  const locs = new Map<string, Json>(content.locations.map((l: Json) => [l.id, l]));
+  const items = new Map(content.items.map((i) => [i.id, i] as const));
+  const locs = new Map(content.locations.map((l) => [l.id, l] as const));
   const neighbours = (from: string): string[] =>
-    content.links.flatMap((l: Json) => (l.a === from ? [l.b] : l.b === from ? [l.a] : []));
+    content.links.flatMap((l) => (l.a === from ? [l.b] : l.b === from ? [l.a] : []));
   const isHub = (id: string): boolean => locs.get(id)?.kind === 'hub';
 
   for (let attempt = 1; attempt <= 10 && done.size < MILESTONES.length; attempt++) {
     const created = await call('POST', '/runs', { stats: { dex: 4, con: 2 } });
     assert(created.status === 201, `create run: ${JSON.stringify(created.body)}`);
-    let run: Json = created.body.run;
+    let run: RunView = created.body.run;
     const id = run.id as number;
     assert(run.status === 'active' && run.clock.paused === true, 'a new run starts active and paused');
     pass('create_run', `201, run ${id}, day ${run.clock.day} ${run.clock.hour}:00, paused`);
 
-    const events: Json[] = [];
-    const post = async (p: string, body?: unknown): Promise<Json> => {
+    const events: DomainEvent[] = [];
+    /** `post` replaces `run` from inside a closure, which TypeScript's narrowing cannot see: read it through `now()`. */
+    const now = (): RunView => run;
+    const post = async (p: string, body?: unknown): Promise<{ status: number; body: ApiBody }> => {
       const res = await call('POST', `/runs/${id}/${p}`, body);
       if (res.status === 200) {
         run = res.body.run;
@@ -143,7 +160,7 @@ async function main(): Promise<void> {
       pass('paused_rejects_advance', '409 clock_paused');
     }
     await post('clock', { paused: false, speed: 4 });
-    assert(run.clock.paused === false && run.clock.speed === 4, 'unpause, speed x4');
+    assert(now().clock.paused === false && now().clock.speed === 4, 'unpause, speed x4');
 
     if (!done.has('advance_skips_time')) {
       const t0 = run.clock.elapsedMinutes;
@@ -180,7 +197,7 @@ async function main(): Promise<void> {
         console.log('  … all milestones but death reached: the hero now stops eating and fights to the end');
       }
       const hpPct = run.hero.hp / run.hero.maxHp;
-      const heal = run.inventory.find((i: Json) => items.get(i.id)?.heal);
+      const heal = run.inventory.find((i) => items.get(i.id)?.heal);
 
       for (const e of events.splice(0)) {
         if (e.type === 'CampMade') pass('camp', `CampMade for ${e.data.hours} h`);
@@ -198,14 +215,14 @@ async function main(): Promise<void> {
         let action = 'attack';
         if (!dying && hpPct < 0.45 && heal) action = 'item';
         else if (!dying && hpPct < 0.25) action = 'flee';
-        else if (run.combat.actions.find((a: Json) => a.id === 'attack')?.disabled) action = 'melee';
-        const r = await post('combat', action === 'item' ? { action, itemId: heal.id } : { action });
+        else if (run.combat.actions.find((a) => a.id === 'attack')?.disabled) action = 'melee';
+        const r = await post('combat', action === 'item' && heal ? { action, itemId: heal.id } : { action });
         assert(r.status === 200, `combat ${action}: ${JSON.stringify(r.body)}`);
-        const log: Json[] = run.combat ? run.combat.log.slice(before) : (run.lastOutcome?.log ?? []);
+        const log: RollRecord[] = run.combat ? run.combat.log.slice(before) : (run.lastOutcome?.log ?? []);
         for (const roll of log) checkRoll(roll);
         if (log.length && !done.has('combat_rolls')) {
           const shown = log.find((x) => x.type === 'attack' || x.type === 'melee') ?? log[0];
-          pass('combat_rolls', `${shown.type}: d20 ${shown.d20} + ${shown.parts.map((p: Json) => `${p.key} ${p.value}`).join(' + ')} = ${shown.total} vs ${shown.target} → ${shown.degree}`);
+          pass('combat_rolls', `${shown.type}: d20 ${shown.d20} + ${shown.parts.map((p) => `${p.key} ${p.value}`).join(' + ')} = ${shown.total} vs ${shown.target} → ${shown.degree}`);
         }
         continue;
       }
@@ -216,13 +233,13 @@ async function main(): Promise<void> {
         const blocked = await call('POST', `/runs/${id}/advance`, { minutes: 10 });
         assert(blocked.body.error?.code === 'clock_blocked', 'a standoff blocks the clock');
         assert(run.clock.autoPause === 'encounter', 'the auto-pause reason is the encounter');
-        const open = enc.actions.filter((a: Json) => !a.disabled).map((a: Json) => a.id as string);
+        const open = enc.actions.filter((a) => !a.disabled).map((a) => a.id as string);
         const action = !dying && hpPct < 0.3 && open.includes('flee') ? 'flee' : open.includes('ambush') ? 'ambush' : open.includes('hide') && !done.has('group_encounter') ? 'hide' : 'fight';
         const r = await post('encounter', { action });
         assert(r.status === 200, `encounter ${action}: ${JSON.stringify(r.body)}`);
-        const resolved = r.body.events.find((e: Json) => e.type === 'EncounterResolved');
+        const resolved = r.body.events.find((e) => e.type === 'EncounterResolved');
         assert(resolved, 'every decision is announced as EncounterResolved');
-        assert(run.journal.some((e: Json) => e.type === 'EncounterResolved'), 'the decision is in the journal');
+        assert(run.journal.some((e) => e.type === 'EncounterResolved'), 'the decision is in the journal');
         assert(run.lastOutcome?.textKey?.startsWith(`enc.${action}.`), 'the result comes as a localisation key');
         pass('group_encounter', `${enc.kind} ×${enc.size} at ${enc.locationId} (${enc.arrivedBy} arrived, ${enc.noticed ? 'noticed' : 'unseen'}): ${action} → ${resolved.data.result}`);
         continue;
@@ -231,14 +248,14 @@ async function main(): Promise<void> {
       if (run.scene) {
         const scene = run.scene;
         if (scene.context === 'road') {
-          const entered = run.journal.some((e: Json) => e.type === 'RoadZoneEntered');
+          const entered = run.journal.some((e) => e.type === 'RoadZoneEntered');
           assert(entered, 'a road event must happen inside a zone that the player has entered');
           pass('travel_zone_event', `${scene.sourceKind} zone on the road ${run.position.edge?.from} → ${run.position.edge?.to}: event ${scene.eventId}`);
         }
-        const open = scene.choices.filter((c: Json) => !c.disabled);
+        const open = scene.choices.filter((c) => !c.disabled);
         const fightFirst = !done.has('combat_rolls') && hpPct > 0.5;
-        const fightOption = open.find((c: Json) => ['fight', 'strike', 'smoke', 'torch', 'ambush', 'dark', 'flare', 'kill'].includes(c.id));
-        const pick = (fightFirst && fightOption) || open.find((c: Json) => c.id !== 'retreat' && c.check) || open.find((c: Json) => c.id !== 'retreat') || open[0];
+        const fightOption = open.find((c) => ['fight', 'strike', 'smoke', 'torch', 'ambush', 'dark', 'flare', 'kill'].includes(c.id));
+        const pick = (fightFirst && fightOption) || open.find((c) => c.id !== 'retreat' && c.check) || open.find((c) => c.id !== 'retreat') || open[0];
         const r = await post('choice', { choiceId: pick.id });
         assert(r.status === 200, `choice ${pick.id}: ${JSON.stringify(r.body)}`);
         continue;
@@ -250,6 +267,7 @@ async function main(): Promise<void> {
       }
 
       if (run.mode === 'travel') {
+        assert(run.position.edge, 'a run in the travel mode is on a road');
         await post('travel', { to: run.position.edge.to });
         continue;
       }
@@ -278,14 +296,14 @@ async function main(): Promise<void> {
           if (run.modal) await post('npc', { npcId: 'doctor', action: 'close' });
           if ((await post('rest')).status === 200) continue;
         }
-        if (run.resources.food < 8 || (run.resources.ammo?.count ?? 0) < 12 || !run.inventory.some((i: Json) => i.id === 'camp_kit')) {
+        if (run.resources.food < 8 || (run.resources.ammo?.count ?? 0) < 12 || !run.inventory.some((i) => i.id === 'camp_kit')) {
           await post('npc', { npcId: 'trader', action: 'open' });
           for (const it of [...run.inventory]) {
             if (items.get(it.id)?.type === 'loot') await post('npc', { npcId: 'trader', action: 'sell', itemId: it.id, qty: it.qty });
           }
           if (run.resources.food < 10) await post('npc', { npcId: 'trader', action: 'buy', itemId: 'ration', qty: 2 });
           if (run.resources.ammo && run.resources.ammo.count < 12) await post('npc', { npcId: 'trader', action: 'buy', itemId: run.resources.ammo.id, qty: 10 });
-          if (!run.inventory.some((i: Json) => i.id === 'camp_kit')) await post('npc', { npcId: 'trader', action: 'buy', itemId: 'camp_kit', qty: 1 });
+          if (!run.inventory.some((i) => i.id === 'camp_kit')) await post('npc', { npcId: 'trader', action: 'buy', itemId: 'camp_kit', qty: 1 });
           await post('npc', { npcId: 'trader', action: 'close' });
           continue;
         }
@@ -296,13 +314,13 @@ async function main(): Promise<void> {
           const r = await post('camp', { hours: 2 });
           if (r.status === 200) continue;
         }
-        const spot = run.plan?.pointState !== 'recovering' ? run.plan?.spots.find((s: Json) => !s.searched) : undefined;
+        const spot = run.plan?.pointState !== 'recovering' ? run.plan?.spots.find((s) => !s.searched) : undefined;
         if (spot && hpPct >= 0.5 && run.resources.food > 2) {
           const r = await post('spot', { spotId: spot.id });
           assert(r.status === 200, `search spot: ${JSON.stringify(r.body)}`);
-          assert(run.action?.type === 'search', 'searching is a lasting action');
-          while (run.action?.type === 'search') await post('advance', { minutes: 30 });
-          if (run.scene || run.combat) pass('search_spot', `searched "${spot.id}" (${spot.searchMinutes} min), a ${run.scene?.context ?? 'combat'} opened`);
+          assert(now().action?.type === 'search', 'searching is a lasting action');
+          while (now().action?.type === 'search') await post('advance', { minutes: 30 });
+          if (now().scene || now().combat) pass('search_spot', `searched "${spot.id}" (${spot.searchMinutes} min), a ${now().scene?.context ?? 'combat'} opened`);
           continue;
         }
       }
@@ -311,12 +329,13 @@ async function main(): Promise<void> {
       const wantHub = !isHub(here) && (hpPct < 0.55 || run.resources.food < 4);
       let target = '';
       if (wantHub) {
-        target = isHub(run.position.prevLocationId ?? '') ? run.position.prevLocationId : 'north';
+        const prev = run.position.prevLocationId;
+        target = prev && isHub(prev) ? prev : 'north';
       } else {
         const options = neighbours(here).filter((n) => !isHub(n) && n !== lastTarget);
         const riskOf = (n: string): number => {
-          const road = run.world.roads.find((r: Json) => (r.a === here && r.b === n) || (r.b === here && r.a === n));
-          return (road?.segments ?? []).reduce((s: number, x: Json) => s + (x.t1 - x.t0), 0);
+          const road = run.world.roads.find((r) => (r.a === here && r.b === n) || (r.b === here && r.a === n));
+          return (road?.segments ?? []).reduce((s, x) => s + (x.t1 - x.t0), 0);
         };
         const dangerOk = (n: string) => (locs.get(n)?.danger ?? 9) <= 1 + Math.floor(run.hero.level / 2);
         const pool = options.filter(dangerOk);
@@ -332,12 +351,12 @@ async function main(): Promise<void> {
 
     if (run.status === 'active') {
       // The step budget ran out: show where the hero got stuck, then end the run to try again.
-      const tail = run.journal.slice(-6).map((e: Json) => e.type).join(', ');
+      const tail = run.journal.slice(-6).map((e) => e.type).join(', ');
       console.log(`  ! run ${id} stuck: mode ${run.mode}, autoPause ${run.clock.autoPause}, paused ${run.clock.paused}, action ${run.action?.type ?? '-'}, at ${run.position.locationId}${run.position.edge ? ' (road)' : ''}, food ${run.resources.food}, hp ${run.hero.hp}; last events: ${tail}`);
       await post('abandon');
     }
-    if (run.status === 'dead') {
-      const died = events.concat(run.journal).find((e: Json) => e.type === 'PlayerDied');
+    if (now().status === 'dead') {
+      const died = events.concat(run.journal).find((e) => e.type === 'PlayerDied');
       assert(run.deathCause, 'a dead run has a cause');
       // Giving up a stuck run ends it, but only a real death counts for the milestone.
       if (run.deathCause !== 'abandoned') pass('death', `day ${run.clock.day}, cause ${run.deathCause}${died ? ', PlayerDied event' : ''}`);
@@ -345,7 +364,7 @@ async function main(): Promise<void> {
       assert(after.body.error?.code === 'run_over', 'a dead run rejects actions');
       for (const type of ['days', 'coupons', 'kills', 'clears']) {
         const board = await call('GET', `/leaderboard?type=${type}`);
-        const row = board.body.entries.find((e: Json) => e.login === login);
+        const row = board.body.entries.find((e) => e.login === login);
         assert(row, `the run appears on the ${type} board`);
         assert(Object.keys(row).sort().join() === 'clearScore,clears,coupons,days,kills,login,rank', 'boards show only the login and numbers');
       }

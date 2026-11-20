@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, type BoardEntry } from '../api';
-import { Panel } from '../components/ui';
+import { api, ApiError, type BoardEntry } from '../api';
+import { Btn, Panel } from '../components/ui';
+import { useErrorText } from '../format';
 import { useGame } from '../gameContext';
 import s from './BoardTab.module.css';
 import ui from '../components/ui.module.css';
@@ -12,20 +13,29 @@ type BoardType = (typeof TYPES)[number];
 /** Four leaderboards; every row shows only the login and the numbers. */
 export function BoardTab() {
   const { t } = useTranslation();
-  const { login, run } = useGame();
+  const { login, run, signOut } = useGame();
+  const errorText = useErrorText();
   const [type, setType] = useState<BoardType>('days');
   const [entries, setEntries] = useState<BoardEntry[] | null>(null);
+  /** Error code of the last failed request (shown with a retry button instead of an empty board). */
+  const [failed, setFailed] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
     setEntries(null);
+    setFailed(null);
     api<{ entries: BoardEntry[] }>('GET', `/leaderboard?type=${type}`)
       .then((res) => alive && setEntries(res.entries))
-      .catch(() => alive && setEntries([]));
+      .catch((e: unknown) => {
+        if (!alive) return;
+        if (e instanceof ApiError && e.status === 401) return signOut();
+        setFailed(e instanceof ApiError ? e.code : 'network');
+      });
     return () => {
       alive = false;
     };
-  }, [type, run?.status]);
+  }, [type, run?.status, attempt, signOut]);
 
   const value = (e: BoardEntry): number => (type === 'days' ? e.days : type === 'coupons' ? e.coupons : type === 'kills' ? e.kills : e.clearScore);
 
@@ -63,8 +73,23 @@ export function BoardTab() {
             ))}
           </tbody>
         </table>
-        {entries === null && <p className={ui.dim}>{t('common.loading')}</p>}
-        {entries?.length === 0 && <p className={ui.dim}>{t('board.empty')}</p>}
+        {failed ? (
+          <div role="alert">
+            <p className={ui.error}>{errorText(failed)}</p>
+            <Btn small onClick={() => setAttempt((n) => n + 1)}>
+              {t('routes.retry')}
+            </Btn>
+          </div>
+        ) : (
+          <>
+            {entries === null && (
+              <p className={ui.dim} role="status">
+                {t('common.loading')}
+              </p>
+            )}
+            {entries?.length === 0 && <p className={ui.dim}>{t('board.empty')}</p>}
+          </>
+        )}
       </Panel>
       <div className={ui.col}>
         {run && (

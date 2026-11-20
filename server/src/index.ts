@@ -37,7 +37,7 @@ if (config.databaseUrl) {
   repos = createMemoryRepositories();
 }
 
-const app = await createServer(repos, { jwtSecret: config.jwtSecret });
+const app = await createServer(repos, { jwtSecret: config.jwtSecret, corsOrigins: config.corsOrigins, production: config.production });
 const server = app.listen(config.port, () => {
   console.log(`${GAME_TITLE} server: http://localhost:${config.port} (${config.databaseUrl ? 'PostgreSQL' : 'in-memory storage'})`);
 });

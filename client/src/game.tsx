@@ -161,7 +161,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
           if (e instanceof ApiError && e.status === 401) signOut();
           // A paused or blocked clock is not an error for the player: just resync.
           else if (e instanceof ApiError && e.status === 409) {
-            void api<RunResponse>('GET', '/runs/current').then((res) => dispatch({ type: 'run', run: res.run }));
+            api<RunResponse>('GET', '/runs/current')
+              .then((res) => dispatch({ type: 'run', run: res.run }))
+              // If even the resync fails, the next tick of the clock tries again.
+              .catch(() => undefined);
           }
           // Lost connection or a server error: tell the player (the next tick retries).
           else if (e instanceof ApiError) pushToasts([{ id: toastSeq++, error: { code: e.code, params: e.params } }]);

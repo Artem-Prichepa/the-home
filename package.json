@@ -18,7 +18,7 @@
     "sim": "npm run sim -w server --",
     "icons": "tsx scripts/gen-icons.ts",
     "play:api": "tsx scripts/play-api.ts",
-    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client && tsc -p scripts/tsconfig.json --noEmit",
     "sim:duel": "npm run sim:duel -w server --",
     "e2e": "tsx scripts/e2e.ts",
     "lint": "npm run lint -w client && npm run lint -w server"

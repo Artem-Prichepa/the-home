@@ -1,0 +1,8 @@
+{
+  // Type-checks the helper scripts (they run with tsx, which does not check types). They import server code.
+  "extends": "../server/tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["./*.ts"]
+}

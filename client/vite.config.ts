@@ -13,6 +13,8 @@ function appTitle(): Plugin {
 
 export default defineConfig({
   plugins: [react(), appTitle()],
+  // One .env for the whole repository (it lives in the root, next to client/ and server/).
+  envDir: '..',
   server: {
     port: 5173,
     proxy: {
