@@ -367,7 +367,8 @@ function clampView(v: View, w: number, h: number): View {
 }
 
 /** Frame of the plan with zoom (wheel or buttons) and drag-to-pan. Spots keep their size while the map scales. */
-function ZoomPlan({ dim, children }: { dim: boolean; children: ReactNode }) {
+/** `picture`: the plan is a painted picture, so the frame keeps its proportions on narrow screens too. */
+function ZoomPlan({ dim, picture = false, children }: { dim: boolean; picture?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; sx: number; sy: number; vx: number; vy: number } | null>(null);
@@ -418,7 +419,7 @@ function ZoomPlan({ dim, children }: { dim: boolean; children: ReactNode }) {
   return (
     <div
       ref={box}
-      className={cx(s.plan, dim && s.planDim, view.k > 1 && s.planZoomed)}
+      className={cx(s.plan, picture && s.planPicture, dim && s.planDim, view.k > 1 && s.planZoomed)}
       style={view.k > 1 ? { touchAction: 'none' } : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -700,7 +701,7 @@ export function PlaceTab() {
               <h1>
                 {t(`loc.${edge.from}.name`)} → {t(`loc.${edge.to}.name`)}
               </h1>
-              <Bar value={edge.elapsed} max={edge.total} tone="plain" />
+              <Bar value={edge.elapsed} max={edge.total} tone="plain" label={`${t(`loc.${edge.from}.name`)} → ${t(`loc.${edge.to}.name`)}`} />
               <p className={ui.dim}>{t('plan.roadLeft', { time: duration(edge.total - edge.elapsed) })}</p>
             </>
           )}
@@ -759,7 +760,7 @@ export function PlaceTab() {
           />
         ) : (
         <>
-        <ZoomPlan key={plan.id} dim={!inPlan}>
+        <ZoomPlan key={plan.id} dim={!inPlan} picture={plan.type === 'hub'}>
           {plan.type === 'hub' ? (
             <img className={s.planArt} src="/art/locations/camp-yard.webp" alt="" width={1280} height={801} decoding="async" draggable={false} />
           ) : (

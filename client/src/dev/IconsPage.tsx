@@ -12,7 +12,7 @@ export function IconsPage() {
   const { t } = useTranslation();
   const keys = Object.keys(ICONS).sort();
   return (
-    <div className={cx(ui.device, s.iconsPage)}>
+    <main className={cx(ui.device, s.iconsPage)}>
       <header className={ui.modalHead}>
         <h1>
           {t('app.title')} · {t('icons.title', { n: keys.length })}
@@ -45,6 +45,6 @@ export function IconsPage() {
           </section>
         );
       })}
-    </div>
+    </main>
   );
 }

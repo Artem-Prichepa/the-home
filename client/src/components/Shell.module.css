@@ -134,6 +134,10 @@
 }
 
 .lang button {
+  /* A tap target of at least 24x24 px (WCAG 2.2, Lighthouse "target-size"); the negative margin keeps the line as tall as before. */
+  min-width: 24px;
+  min-height: 24px;
+  margin-block: -5px;
   padding: 0 2px;
   background: none;
   border: 0;

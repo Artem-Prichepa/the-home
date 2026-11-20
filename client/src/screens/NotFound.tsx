@@ -10,7 +10,7 @@ export function NotFoundScreen() {
   const { t } = useTranslation();
   const location = useLocation();
   return (
-    <div className={cx(ui.device, ui.deviceCenter)}>
+    <main className={cx(ui.device, ui.deviceCenter)}>
       <div className={screens.cornerRight}>
         <LangSwitch />
       </div>
@@ -22,6 +22,6 @@ export function NotFoundScreen() {
           {t('routes.notFound.back')}
         </Link>
       </section>
-    </div>
+    </main>
   );
 }

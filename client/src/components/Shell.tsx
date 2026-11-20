@@ -130,7 +130,7 @@ function ActionProgress() {
         {t(`action.${a.type}`)}
         {target && ` → ${target}`}
       </span>
-      <Bar value={a.elapsed} max={a.duration} tone="plain" className={s.bar} />
+      <Bar value={a.elapsed} max={a.duration} tone="plain" label={`${t(`action.${a.type}`)}${target ? ` → ${target}` : ''}`} className={s.bar} />
       <span className={s.actionLeft}>{duration(left)}</span>
       {a.type === 'travel' ? (
         <>
@@ -165,14 +165,14 @@ function Resources() {
         <b>
           {hero.hp}/{hero.maxHp}
         </b>
-        <Bar value={hero.hp} max={hero.maxHp} tone={hero.hp / hero.maxHp < 0.35 ? 'danger' : 'hp'} className={s.bar} />
+        <Bar value={hero.hp} max={hero.maxHp} tone={hero.hp / hero.maxHp < 0.35 ? 'danger' : 'hp'} label={t('res.hpFull')} className={s.bar} />
       </div>
       <div className={s.res} title={t('res.foodFull')}>
         <span className={s.resLabel}>
           <ItemIcon id="status_hunger" size={16} /> {t('res.food')}
         </span>
         <b className={resources.food <= 3 ? s.low : undefined}>{resources.food}</b>
-        <Bar value={resources.food} max={16} tone="food" className={s.bar} />
+        <Bar value={resources.food} max={16} tone="food" label={t('res.food')} className={s.bar} />
       </div>
       <div className={cx(s.res, s.resNarrow)} title={ammoDef ? t(`items.${ammoDef.id}.name`) : t('res.noAmmo')}>
         <span className={s.resLabel}>

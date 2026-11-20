@@ -32,7 +32,7 @@ export function AuthScreen() {
   };
 
   return (
-    <div className={cx(ui.device, ui.deviceCenter)}>
+    <main className={cx(ui.device, ui.deviceCenter)}>
       <div className={s.cornerLeft}>{t('app.device')}</div>
       <div className={s.cornerRight}>
         <LangSwitch />
@@ -61,7 +61,7 @@ export function AuthScreen() {
         <p className={cx(ui.dim, ui.small)}>{t('auth.hint')}</p>
       </form>
       <div className={s.cornerBottom}>{t('app.footer')}</div>
-    </div>
+    </main>
   );
 }
 
@@ -83,7 +83,7 @@ export function NewRunScreen({ force = false, onCancel }: { force?: boolean; onC
   };
 
   return (
-    <div className={cx(ui.device, ui.deviceCenter)}>
+    <main className={cx(ui.device, ui.deviceCenter)}>
       <div className={s.cornerLeft}>
         {login} ·{' '}
         <button type="button" className={ui.link} onClick={signOut}>
@@ -128,7 +128,7 @@ export function NewRunScreen({ force = false, onCancel }: { force?: boolean; onC
           {onCancel && <Btn onClick={onCancel}>{t('common.back')}</Btn>}
         </div>
       </Panel>
-    </div>
+    </main>
   );
 }
 
@@ -142,7 +142,7 @@ export function DeathScreen() {
   const cause = (run.deathCause ?? 'unknown').split(':');
   const killer = cause[0] === 'killed' && cause[1] ? t(`enemies.${cause[1]}`) : '';
   return (
-    <div className={cx(ui.device, ui.deviceCenter)}>
+    <main className={cx(ui.device, ui.deviceCenter)}>
       <div className={s.cornerRight}>
         <LangSwitch />
       </div>
@@ -182,7 +182,7 @@ export function DeathScreen() {
           </div>
         </Panel>
       )}
-    </div>
+    </main>
   );
 }
 

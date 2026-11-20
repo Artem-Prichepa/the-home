@@ -372,7 +372,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
             <p>
               {t(`loc.${edge.from}.name`)} → {t(`loc.${edge.to}.name`)}
             </p>
-            <Bar value={edge.elapsed} max={edge.total} tone="plain" />
+            <Bar value={edge.elapsed} max={edge.total} tone="plain" label={`${t(`loc.${edge.from}.name`)} → ${t(`loc.${edge.to}.name`)}`} />
             <p className={cx(ui.dim, ui.small)}>{duration(edge.total - edge.elapsed)}</p>
             {run.action?.type === 'travel' && (
               <div className={ui.row}>

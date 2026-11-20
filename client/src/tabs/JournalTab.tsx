@@ -113,7 +113,7 @@ function Combat() {
           <span>
             {t('res.hp')} {enemy.hp}/{enemy.maxHp}
           </span>
-          <Bar value={enemy.hp} max={enemy.maxHp} tone="danger" className={s.bar} />
+          <Bar value={enemy.hp} max={enemy.maxHp} tone="danger" label={`${t('res.hp')}: ${t(`enemies.${enemy.id}`)}`} className={s.bar} />
         </div>
         <div className={ui.tags}>
           {combat.aim && <span className={ui.tag}>{t('combat.aiming')}</span>}

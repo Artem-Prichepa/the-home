@@ -84,11 +84,21 @@ const barToneClass: Record<BarTone, string | undefined> = {
   danger: s.barDanger,
 };
 
-/** `className` lets the parent size the bar for its own layout (the bar keeps its look). */
-export function Bar({ value, max, tone, className }: { value: number; max: number; tone: BarTone; className?: string }) {
+/**
+ * `label` names the bar for screen readers (what is measured); `className` lets the parent size the bar
+ * for its own layout (the bar keeps its look).
+ */
+export function Bar({ value, max, tone, label, className }: { value: number; max: number; tone: BarTone; label: string; className?: string }) {
   const pct = max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return (
-    <span className={cx(s.bar, barToneClass[tone], className)} role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={Math.round(max)}>
+    <span
+      className={cx(s.bar, barToneClass[tone], className)}
+      role="progressbar"
+      aria-label={label}
+      aria-valuenow={Math.round(value)}
+      aria-valuemin={0}
+      aria-valuemax={Math.round(max)}
+    >
       <span style={{ width: `${pct}%` }} />
     </span>
   );

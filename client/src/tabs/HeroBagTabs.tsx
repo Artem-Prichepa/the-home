@@ -70,7 +70,7 @@ export function HeroTab() {
               <span className={cx(s.label, ui.label)}>
                 {t('res.xp')} {hero.level >= hero.levelCap ? '' : `${hero.xp}/${hero.xpNext}`}
               </span>
-              <Bar value={hero.level >= hero.levelCap ? 1 : hero.xp} max={hero.level >= hero.levelCap ? 1 : hero.xpNext} tone="xp" />
+              <Bar value={hero.level >= hero.levelCap ? 1 : hero.xp} max={hero.level >= hero.levelCap ? 1 : hero.xpNext} tone="xp" label={t('res.xp')} />
             </div>
           </div>
           <div className={ui.statRows}>

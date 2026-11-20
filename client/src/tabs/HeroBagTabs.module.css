@@ -51,8 +51,15 @@
   border: 1px solid var(--line-soft);
   border-radius: 3px;
 }
+/* A locked slot: dashed frame and a faded icon, but the text ("opens at level 4") stays readable (contrast >= 4.5:1). */
 .slot.locked {
+  border-style: dashed;
+}
+.slot.locked > :first-child {
   opacity: 0.45;
+}
+.slot.locked b {
+  color: var(--dim);
 }
 .slotBody {
   flex: 1;

@@ -15,6 +15,17 @@ export default defineConfig({
   plugins: [react(), appTitle()],
   // One .env for the whole repository (it lives in the root, next to client/ and server/).
   envDir: '..',
+  build: {
+    rollupOptions: {
+      output: {
+        // Libraries change far less often than the game: separate chunks stay in the browser cache between releases.
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          i18n: ['i18next', 'react-i18next'],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

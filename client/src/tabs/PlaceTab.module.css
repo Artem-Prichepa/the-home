@@ -153,6 +153,10 @@
   .plan {
     aspect-ratio: 1 / 1;
   }
+  /* The painted camp yard (1280x801) is not squeezed into a square: its spots are placed in % of the picture. */
+  .plan.planPicture {
+    aspect-ratio: 16 / 10;
+  }
 }
 .planLayer {
   position: absolute;
