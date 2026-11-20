@@ -1,0 +1,417 @@
+// The Home: PostgreSQL schema (Prisma). Table and column names stay snake_case, as in the SQL schema
+// the game started with; the TypeScript side uses camelCase through @map / @@map.
+//
+// Catalog tables are refilled from server/content/*.json by the seed (src/db/seed.ts).
+// run_* tables hold one run aggregate: the run row plus its child rows, saved together in one transaction.
+// JSON columns are plain text (not jsonb): what is saved is read back byte for byte, key order included.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  /// Login as typed at registration (shown on the leaderboard).
+  login        String
+  /// Lower-case login: logins are unique regardless of case.
+  loginKey     String   @unique @map("login_key")
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  runs         Run[]
+
+  @@map("users")
+}
+
+// Fixed sets of values (CHECK constraints of the original SQL schema) are PostgreSQL enums.
+enum LocationKind {
+  hub
+  point
+}
+
+enum EventContext {
+  scenario
+  spot
+  road
+  friendly
+}
+
+enum WeaponClass {
+  melee
+  ranged
+}
+
+enum RunStatus {
+  active
+  dead
+}
+
+enum PointStateKind {
+  fresh
+  in_progress
+  recovering
+}
+
+enum CampState {
+  active
+  vacant
+}
+
+enum UnitState {
+  idle
+  moving
+  holding
+  returning
+}
+
+// ---------- catalog ----------
+
+model Location {
+  id         String         @id
+  kind       LocationKind
+  type       String
+  danger     Int
+  x          Float
+  y          Float
+  iconKey    String         @map("icon_key")
+  sort       Int
+  spots      LocationSpot[]
+  linksFrom  LocationLink[] @relation("LinkA")
+  linksTo    LocationLink[] @relation("LinkB")
+  scenarios  Scenario[]
+  hub        Hub?
+  hubStock   HubStock[]
+
+  @@map("locations")
+}
+
+model LocationSpot {
+  locationId    String   @map("location_id")
+  id            String
+  x             Float
+  y             Float
+  searchMinutes Int?     @map("search_minutes")
+  cover         Int?
+  npc           String?
+  iconKey       String?  @map("icon_key")
+  sort          Int
+  location      Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@id([locationId, id])
+  @@map("location_spots")
+}
+
+model LocationLink {
+  aId      String   @map("a_id")
+  bId      String   @map("b_id")
+  distance Float
+  hours    Int
+  sort     Int
+  a        Location @relation("LinkA", fields: [aId], references: [id], onDelete: Cascade)
+  b        Location @relation("LinkB", fields: [bId], references: [id], onDelete: Cascade)
+
+  @@id([aId, bId])
+  @@map("location_links")
+}
+
+model Scenario {
+  id           String   @id
+  locationId   String   @map("location_id")
+  level        Int
+  isAnomaly    Boolean  @default(false) @map("is_anomaly")
+  firstEventId String   @map("first_event_id")
+  sort         Int
+  location     Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  events       Event[]
+
+  @@map("scenarios")
+}
+
+model Event {
+  id          String         @id
+  scenarioId  String?        @map("scenario_id")
+  context     EventContext
+  kind        String?
+  category    String?
+  weightDay   Float          @default(1) @map("weight_day")
+  weightNight Float          @default(1) @map("weight_night")
+  sort        Int
+  scenario    Scenario?      @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  choices     EventChoice[]
+  /// Outcomes of other events that lead to this one.
+  leadsHere   EventOutcome[]
+
+  @@index([context, kind])
+  @@map("events")
+}
+
+model EventChoice {
+  eventId      String         @map("event_id")
+  id           String
+  checkStat    String?        @map("check_stat")
+  checkDcMod   Int?           @map("check_dc_mod")
+  isSave       Boolean        @default(false) @map("is_save")
+  requiresJson String?        @map("requires_json")
+  sort         Int
+  event        Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  outcomes     EventOutcome[]
+
+  @@id([eventId, id])
+  @@map("event_choices")
+}
+
+model EventOutcome {
+  id             Int         @id @default(autoincrement())
+  eventId        String      @map("event_id")
+  choiceId       String      @map("choice_id")
+  degree         String
+  effectsJson    String?     @map("effects_json")
+  winEffectsJson String?     @map("win_effects_json")
+  combatJson     String?     @map("combat_json")
+  nextEventId    String?     @map("next_event_id")
+  exitFlag       Boolean     @default(false) @map("exit_flag")
+  travel         String?
+  choice         EventChoice @relation(fields: [eventId, choiceId], references: [eventId, id], onDelete: Cascade)
+  nextEvent      Event?      @relation(fields: [nextEventId], references: [id])
+
+  @@unique([eventId, choiceId, degree])
+  @@map("event_outcomes")
+}
+
+model Enemy {
+  id          String @id
+  kind        String
+  level       Int
+  hp          Int
+  ac          Int
+  attackBonus Int    @map("attack_bonus")
+  damageDice  String @map("damage_dice")
+  savesJson   String @map("saves_json")
+  xp          Int
+  weightDay   Float  @map("weight_day")
+  weightNight Float  @map("weight_night")
+  iconKey     String @map("icon_key")
+  sort        Int
+
+  @@map("enemies")
+}
+
+model Weapon {
+  id         String  @id
+  class      WeaponClass
+  damageDice String  @map("damage_dice")
+  potency    Int
+  ammoItemId String? @map("ammo_item_id")
+  price      Int
+  rarity     String
+  iconKey    String  @map("icon_key")
+  sort       Int
+
+  @@map("weapons")
+}
+
+model Item {
+  id       String @id
+  type     String
+  price    Int
+  rarity   String
+  iconKey  String @map("icon_key")
+  dataJson String @map("data_json")
+  sort     Int
+
+  @@map("items")
+}
+
+model Hub {
+  hubId    String   @id @map("hub_id")
+  buyMult  Float    @map("buy_mult")
+  sellMult Float    @map("sell_mult")
+  location Location @relation(fields: [hubId], references: [id], onDelete: Cascade)
+
+  @@map("hubs")
+}
+
+model HubStock {
+  hubId     String   @map("hub_id")
+  itemId    String   @map("item_id")
+  priceMult Float    @map("price_mult")
+  sort      Int
+  location  Location @relation(fields: [hubId], references: [id], onDelete: Cascade)
+
+  @@id([hubId, itemId])
+  @@map("hub_stock")
+}
+
+// ---------- runs ----------
+
+model Run {
+  id                 Int       @id @default(autoincrement())
+  userId             Int       @map("user_id")
+  status             RunStatus
+  mode               String
+  elapsedMinutes     Int       @map("elapsed_minutes")
+  paused             Boolean
+  speed              Int
+  autoPause          String?   @map("auto_pause")
+  rngSeed            Int       @map("rng_seed")
+  tickCounter        Int       @map("tick_counter")
+  level              Int
+  xp                 Int
+  hp                 Int
+  pendingLevelUps    Int       @map("pending_level_ups")
+  str                Int
+  dex                Int
+  con                Int
+  per                Int
+  cha                Int
+  food               Int
+  coupons            Int
+  couponsEarnedTotal Int       @map("coupons_earned_total")
+  kills              Int
+  clears             Int
+  clearScore         Int       @map("clear_score")
+  locationId         String    @map("location_id")
+  prevLocationId     String?   @map("prev_location_id")
+  edgeJson           String?   @map("edge_json")
+  sceneJson          String?   @map("scene_json")
+  combatJson         String?   @map("combat_json")
+  lastOutcomeJson    String?   @map("last_outcome_json")
+  modal              String?
+  visitedJson        String    @map("visited_json")
+  /// Miscellaneous run state; the standoff with a group (`encounter`) rides inside it too.
+  miscJson           String    @map("misc_json")
+  deathCause         String?   @map("death_cause")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  endedAt            DateTime? @map("ended_at")
+
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     RunItem[]
+  points    RunPoint[]
+  camps     RunCamp[]
+  units     RunUnit[]
+  control   RunLocationControl[]
+  action    RunAction?
+  events    RunEvent[]
+  cooldowns RunExposureCooldown[]
+
+  @@index([userId, status], map: "idx_runs_user")
+  @@index([status, elapsedMinutes(sort: Desc)], map: "idx_runs_board_days")
+  @@index([status, couponsEarnedTotal(sort: Desc)], map: "idx_runs_board_coupons")
+  @@index([status, kills(sort: Desc)], map: "idx_runs_board_kills")
+  @@index([status, clearScore(sort: Desc)], map: "idx_runs_board_clears")
+  @@map("runs")
+}
+
+model RunItem {
+  runId        Int    @map("run_id")
+  itemId       String @map("item_id")
+  qty          Int
+  /// '' for the backpack, otherwise the slot the item is equipped in.
+  equippedSlot String @default("") @map("equipped_slot")
+  run          Run    @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@id([runId, itemId, equippedSlot])
+  @@map("run_items")
+}
+
+model RunPoint {
+  runId            Int     @map("run_id")
+  locationId       String  @map("location_id")
+  state            PointStateKind
+  scenarioId       String? @map("scenario_id")
+  refreshAtMinutes Int     @map("refresh_at_minutes")
+  cleared          Boolean @default(false)
+  spotsJson        String  @map("spots_json")
+  run              Run     @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@id([runId, locationId])
+  @@map("run_points")
+}
+
+model RunCamp {
+  runId              Int    @map("run_id")
+  id                 Int
+  kind               String
+  locationId         String @map("location_id")
+  pop                Int
+  state              CampState
+  vacantUntilMinutes Int    @map("vacant_until_minutes")
+  spawnReadyMinutes  Int    @map("spawn_ready_minutes")
+  run                Run    @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@id([runId, id])
+  @@map("run_camps")
+}
+
+model RunUnit {
+  runId            Int     @map("run_id")
+  id               Int
+  kind             String
+  size             Int
+  homeCampId       Int?    @map("home_camp_id")
+  atLocationId     String? @map("at_location_id")
+  edgeFrom         String? @map("edge_from")
+  edgeTo           String? @map("edge_to")
+  edgeElapsed      Int?    @map("edge_elapsed")
+  edgeTotal        Int?    @map("edge_total")
+  state            UnitState
+  targetLocationId String? @map("target_location_id")
+  waitUntilMinutes Int     @map("wait_until_minutes")
+  holdSinceMinutes Int     @map("hold_since_minutes")
+  stops            Int
+  bornAtMinutes    Int     @map("born_at_minutes")
+  run              Run     @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@id([runId, id])
+  @@map("run_units")
+}
+
+model RunLocationControl {
+  runId        Int    @map("run_id")
+  locationId   String @map("location_id")
+  controlledBy String @map("controlled_by")
+  unitId       Int    @map("unit_id")
+  sinceMinutes Int    @map("since_minutes")
+  run          Run    @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@id([runId, locationId])
+  @@map("run_location_control")
+}
+
+model RunAction {
+  runId            Int    @id @map("run_id")
+  type             String
+  elapsedMinutes   Int    @map("elapsed_minutes")
+  durationMinutes  Int    @map("duration_minutes")
+  startedAtMinutes Int    @map("started_at_minutes")
+  payloadJson      String @map("payload_json")
+  run              Run    @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@map("run_actions")
+}
+
+model RunEvent {
+  id       Int    @id @default(autoincrement())
+  runId    Int    @map("run_id")
+  minute   Int
+  type     String
+  dataJson String @map("data_json")
+  run      Run    @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId, id], map: "idx_run_events_run")
+  @@map("run_events")
+}
+
+model RunExposureCooldown {
+  runId        Int    @map("run_id")
+  sourceKey    String @map("source_key")
+  untilMinutes Int    @map("until_minutes")
+  run          Run    @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@id([runId, sourceKey])
+  @@map("run_exposure_cooldowns")
+}

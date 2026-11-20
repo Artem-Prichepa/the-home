@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { dayOf, hourOf } from '../src/engine/clock';
 import { GameEngine } from '../src/engine/game';
-import { openDatabase } from '../src/db/database';
-import { SqliteRunRepository } from '../src/repo/sqlite/runs';
+import { PrismaRunRepository } from '../src/repo/prisma/runs';
+import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from './db';
 import { advance, codeOf, content, engine, makeContent, makeRun, placeAt } from './helpers';
 
 describe('time and determinism', () => {
@@ -270,23 +270,29 @@ describe('run mode state machine', () => {
   });
 });
 
-describe('run repository (SQLite)', () => {
-  it('stores and restores the whole aggregate without losses', () => {
-    const db = openDatabase(':memory:');
-    db.prepare("INSERT INTO users (login, password_hash) VALUES ('u', 'h')").run();
-    const repo = new SqliteRunRepository(db);
+describe.skipIf(!TEST_DATABASE_URL)('run repository (PostgreSQL)', () => {
+  let pgDb: TestDatabase;
+  beforeAll(async () => {
+    pgDb = await createTestDatabase('engine_core');
+  }, 60_000);
+  afterAll(async () => {
+    await pgDb?.drop();
+  });
+
+  it('stores and restores the whole aggregate without losses', async () => {
+    await pgDb.db.user.create({ data: { login: 'u', loginKey: 'u', passwordHash: 'h' } });
+    const repo = new PrismaRunRepository(pgDb.db);
     let run = makeRun({ seed: 11 });
     run.inventory.knife = 1;
     run = engine.equip(run, 'weapon', 'knife').run;
     run = advance(run, 300);
-    const created = repo.create(run);
-    expect(repo.findById(created.id)).toEqual(created);
+    const created = await repo.create(run);
+    expect(await repo.findById(created.id)).toEqual(created);
 
     let next = engine.travel(engine.leavePlan(created).run, 'tower').run;
     next = advance(next, 200);
-    repo.save(next);
-    expect(repo.findActiveByUser(1)).toEqual(next);
-    expect(repo.findLatestByUser(1)?.id).toBe(created.id);
-    db.close();
+    await repo.save(next);
+    expect(await repo.findActiveByUser(1)).toEqual(next);
+    expect((await repo.findLatestByUser(1))?.id).toBe(created.id);
   });
 });

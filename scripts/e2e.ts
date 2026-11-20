@@ -1,25 +1,23 @@
 /**
  * End-to-end scenario through the public HTTP API.
  *
- * By default it starts the real server in-process (Express + SQLite in a temporary file, real content),
- * so `npm run e2e` needs nothing else. With `--url http://localhost:3000` it plays against a running server.
+ * By default it starts the real server in-process (Express, real content). With TEST_DATABASE_URL set it stores
+ * everything in PostgreSQL (a temporary schema of that database, dropped afterwards), otherwise in memory, so
+ * `npm run e2e` needs nothing else. With `--url http://localhost:3000` it plays against a running server.
  *
  * Every milestone is checked with assertions; the script exits with code 1 on the first failure.
  * The world is random, so the bot keeps playing until each milestone has happened (with generous limits).
  */
-import fs from 'node:fs';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import os from 'node:os';
-import path from 'node:path';
 
 type Json = Record<string, any>;
 
 const argUrl = process.argv.indexOf('--url');
 let base = argUrl > 0 ? process.argv[argUrl + 1] : '';
 let server: Server | null = null;
-let closeDb: (() => void) | null = null;
-let dbFile = '';
+let storage = 'remote server';
+let closeDb: (() => Promise<void>) | null = null;
 
 const MILESTONES = [
   'register',
@@ -64,15 +62,23 @@ async function call(method: 'GET' | 'POST', p: string, body?: unknown): Promise<
 }
 
 async function startLocalServer(): Promise<void> {
-  const { openDatabase } = await import('../server/src/db/database');
   const { seedFromFiles } = await import('../server/src/db/seed');
-  const { createSqliteRepositories } = await import('../server/src/repo/sqlite');
+  const { createMemoryRepositories } = await import('../server/src/repo/memory');
+  const { createPrismaRepositories } = await import('../server/src/repo/prisma');
   const { createServer } = await import('../server/src/server');
-  dbFile = path.join(os.tmpdir(), `the-home-e2e-${process.pid}-${Date.now()}.db`);
-  const db = openDatabase(dbFile);
-  seedFromFiles(db);
-  closeDb = () => db.close();
-  const app = createServer(createSqliteRepositories(db), { jwtSecret: 'e2e-secret' });
+  const { createTestDatabase, TEST_DATABASE_URL } = await import('../server/test/db');
+  let repos;
+  if (TEST_DATABASE_URL) {
+    const testDb = await createTestDatabase('e2e');
+    await seedFromFiles(testDb.db);
+    closeDb = testDb.drop;
+    repos = createPrismaRepositories(testDb.db);
+    storage = 'PostgreSQL';
+  } else {
+    repos = createMemoryRepositories();
+    storage = 'in-memory';
+  }
+  const app = await createServer(repos, { jwtSecret: 'e2e-secret' });
   server = await new Promise<Server>((resolve) => {
     const s = app.listen(0, () => resolve(s));
   });
@@ -91,7 +97,7 @@ function checkRoll(r: Json): void {
 
 async function main(): Promise<void> {
   if (!base) await startLocalServer();
-  console.log(`E2E against ${base}`);
+  console.log(`E2E against ${base} (${storage})`);
 
   const health = await call('GET', '/health');
   assert(health.status === 200 && health.body.title === 'The Home', 'health check');
@@ -358,13 +364,12 @@ main()
   .then(() => finish(0))
   .catch((e) => {
     console.error(e instanceof Error ? e.message : e);
-    finish(1);
+    return finish(1);
   });
 
-function finish(code: number): void {
+async function finish(code: number): Promise<void> {
   server?.closeAllConnections();
   server?.close();
-  closeDb?.();
-  for (const suffix of ['', '-wal', '-shm']) if (dbFile && fs.existsSync(dbFile + suffix)) fs.rmSync(dbFile + suffix);
+  await closeDb?.();
   process.exit(code);
 }

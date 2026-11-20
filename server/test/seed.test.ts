@@ -1,11 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildContent, loadBalance, loadRawContent, validateContent } from '../src/content/loader';
-import { openDatabase } from '../src/db/database';
 import { seedCatalog } from '../src/db/seed';
-import { SqliteCatalogRepository } from '../src/repo/sqlite/catalog';
+import { PrismaCatalogRepository } from '../src/repo/prisma/catalog';
+import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from './db';
+
+const raw = loadRawContent();
 
 describe('seed', () => {
-  const raw = loadRawContent();
   const balance = loadBalance();
 
   it('content files are structurally valid', () => {
@@ -61,16 +62,29 @@ describe('seed', () => {
     }
   });
 
-  it('is idempotent and round-trips through SQLite unchanged', () => {
-    const db = openDatabase(':memory:');
-    seedCatalog(db, raw);
-    seedCatalog(db, raw);
-    const count = (t: string) => (db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get() as { n: number }).n;
-    expect(count('locations')).toBe(12);
-    expect(count('location_links')).toBe(22);
-    expect((db.prepare('SELECT MIN(hours) AS h FROM location_links').get() as { h: number }).h).toBeGreaterThanOrEqual(1);
-    const fromDb = new SqliteCatalogRepository(db).loadAll();
-    expect(fromDb).toEqual(raw);
-    db.close();
+});
+
+describe.skipIf(!TEST_DATABASE_URL)('seed in PostgreSQL', () => {
+  let pgDb: TestDatabase;
+  beforeAll(async () => {
+    pgDb = await createTestDatabase('seed');
+  }, 60_000);
+  afterAll(async () => {
+    await pgDb?.drop();
+  });
+
+  it('is idempotent and round-trips through the database unchanged', async () => {
+    const { db } = pgDb;
+    await seedCatalog(db, raw);
+    await seedCatalog(db, raw);
+    expect(await db.location.count()).toBe(12);
+    expect(await db.locationLink.count()).toBe(22);
+    expect((await db.locationLink.aggregate({ _min: { hours: true } }))._min.hours).toBeGreaterThanOrEqual(1);
+    expect(await new PrismaCatalogRepository(db).loadAll()).toEqual(raw);
+  });
+
+  it('the database itself refuses a road shorter than an hour (CHECK constraint of the migration)', async () => {
+    const [a, b] = raw.locations;
+    await expect(pgDb.db.locationLink.create({ data: { aId: a.id, bId: b.id, distance: 1, hours: 0, sort: 99 } })).rejects.toThrow();
   });
 });

@@ -14,8 +14,28 @@ export const CLIENT_DIST = path.join(REPO_ROOT, 'client', 'dist');
 // `.env` lives in the repository root, whatever folder the server is started from.
 dotenv.config({ path: path.join(REPO_ROOT, '.env') });
 
-export const config = {
-  port: Number(process.env.PORT ?? 3000),
-  jwtSecret: process.env.JWT_SECRET ?? 'dev-secret-the-home',
-  dbPath: path.resolve(SERVER_ROOT, process.env.DB_PATH ?? './data/the-home.db'),
-};
+/** A required variable: without it the process stops at start-up (secrets have no fallback values in the code). */
+export function requireEnv(name: string): string {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`${name} is not set: add it to .env in the repository root (see .env.example) or to the host's environment.`);
+  return value;
+}
+
+export interface ServerConfig {
+  port: number;
+  jwtSecret: string;
+  /** PostgreSQL connection string; null = in-memory storage (local runs only, refused in production). */
+  databaseUrl: string | null;
+  production: boolean;
+}
+
+/** Reads the environment once, at start-up (src/index.ts). Tests pass their own options instead. */
+export function loadServerConfig(): ServerConfig {
+  const production = process.env.NODE_ENV === 'production';
+  // An empty value (as in .env.example) means "not set".
+  const port = Number(process.env.PORT?.trim() || 3000);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`PORT must be a port number, got "${process.env.PORT}"`);
+  const databaseUrl = process.env.DATABASE_URL?.trim() || null;
+  if (production && !databaseUrl) requireEnv('DATABASE_URL');
+  return { port, jwtSecret: requireEnv('JWT_SECRET'), databaseUrl, production };
+}

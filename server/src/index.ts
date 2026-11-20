@@ -1,14 +1,50 @@
-import { config, GAME_TITLE } from './config';
-import { openDatabase } from './db/database';
+import { GAME_TITLE, loadServerConfig, type ServerConfig } from './config';
+import { createPrismaClient } from './db/prisma';
 import { seedFromFiles } from './db/seed';
-import { createSqliteRepositories } from './repo/sqlite';
+import type { Repositories } from './repo/interfaces';
+import { createMemoryRepositories } from './repo/memory';
+import { createPrismaRepositories } from './repo/prisma';
 import { createServer } from './server';
 
-const db = openDatabase(config.dbPath);
-// The catalog always mirrors the JSON content, so a fresh clone works without a separate seed step.
-seedFromFiles(db);
+let config: ServerConfig;
+try {
+  config = loadServerConfig();
+} catch (e) {
+  // A missing or wrong variable: one clear line instead of a stack trace.
+  console.error(e instanceof Error ? e.message : e);
+  process.exit(1);
+}
 
-const app = createServer(createSqliteRepositories(db), { jwtSecret: config.jwtSecret });
-app.listen(config.port, () => {
-  console.log(`${GAME_TITLE} server: http://localhost:${config.port}`);
+let repos: Repositories;
+let close = async (): Promise<void> => {};
+if (config.databaseUrl) {
+  const db = createPrismaClient(config.databaseUrl);
+  try {
+    // The catalog always mirrors the JSON content of this build (players' data is not touched).
+    await seedFromFiles(db);
+  } catch (e) {
+    // P2021: a table does not exist, i.e. the migrations have not been applied to this database yet.
+    if ((e as { code?: string }).code === 'P2021') {
+      console.error('The database has no tables yet: run `npm run db:deploy` (applies server/prisma/migrations) and start again.');
+      process.exit(1);
+    }
+    throw e;
+  }
+  repos = createPrismaRepositories(db);
+  close = () => db.$disconnect();
+} else {
+  console.warn('DATABASE_URL is not set: players and runs are kept in memory and are lost when the server stops.');
+  repos = createMemoryRepositories();
+}
+
+const app = await createServer(repos, { jwtSecret: config.jwtSecret });
+const server = app.listen(config.port, () => {
+  console.log(`${GAME_TITLE} server: http://localhost:${config.port} (${config.databaseUrl ? 'PostgreSQL' : 'in-memory storage'})`);
 });
+
+// Hosts (Render, Fly) stop the process with SIGTERM: finish the requests in flight and close the pool.
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.once(signal, () => {
+    server.close(() => void close().then(() => process.exit(0)));
+  });
+}

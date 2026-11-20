@@ -1,15 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { SERVER_ROOT } from '../src/config';
-import { openDatabase } from '../src/db/database';
 import { EncounterCommand, encounterActionsView, openEncounter } from '../src/engine/encounter/encounter';
 import type { Ctx } from '../src/engine/events';
 import { GameEngine } from '../src/engine/game';
 import { ENCOUNTER_ACTIONS, type Kind, type RunState, type Unit } from '../src/engine/types';
 import { buildRunView } from '../src/engine/view';
+import type { RunRepository } from '../src/repo/interfaces';
 import { createMemoryRepositories } from '../src/repo/memory';
-import { SqliteRunRepository } from '../src/repo/sqlite/runs';
+import { PrismaRunRepository } from '../src/repo/prisma/runs';
+import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from './db';
 import { addUnit, codeOf, content, ctxOf, engine, makeContent, makeRun, placeAt, ScriptedRng } from './helpers';
 
 /**
@@ -308,23 +309,33 @@ describe('command, state machine and journal', () => {
 });
 
 describe('persistence', () => {
-  it('the standoff survives a save and a load in SQLite and in memory', () => {
-    const { run } = standoff();
-    const db = openDatabase(':memory:');
-    db.prepare("INSERT INTO users (login, password_hash) VALUES ('u', 'h')").run();
-    const sqlite = new SqliteRunRepository(db);
-    const created = sqlite.create(run);
-    expect(created.encounter).not.toBeNull();
-    expect(sqlite.findById(created.id)).toEqual(created);
-    const after = engine.encounter(created, 'hide').run;
-    sqlite.save(after);
-    expect(sqlite.findById(created.id)).toEqual(after);
-    expect('encounter' in (sqlite.findById(created.id)!.misc as object)).toBe(false);
-    db.close();
+  let pgDb: TestDatabase | null = null;
+  beforeAll(async () => {
+    if (TEST_DATABASE_URL) pgDb = await createTestDatabase('encounter');
+  }, 60_000);
+  afterAll(async () => {
+    await pgDb?.drop();
+  });
 
-    const memory = createMemoryRepositories().runs;
-    const m = memory.create(run);
-    expect(memory.findById(m.id)?.encounter).toEqual(run.encounter);
+  /** Create, load, one step of the standoff, save, load again. */
+  async function roundTrip(repo: RunRepository): Promise<void> {
+    const { run } = standoff();
+    const created = await repo.create(run);
+    expect(created.encounter).not.toBeNull();
+    expect(await repo.findById(created.id)).toEqual(created);
+    const after = engine.encounter(created, 'hide').run;
+    await repo.save(after);
+    expect(await repo.findById(created.id)).toEqual(after);
+    expect('encounter' in ((await repo.findById(created.id))!.misc as object)).toBe(false);
+  }
+
+  it('the standoff survives a save and a load in memory', async () => {
+    await roundTrip(createMemoryRepositories().runs);
+  });
+
+  it.skipIf(!TEST_DATABASE_URL)('the standoff survives a save and a load in PostgreSQL (inside misc_json, no schema change)', async () => {
+    await pgDb!.db.user.create({ data: { login: 'u', loginKey: 'u', passwordHash: 'h' } });
+    await roundTrip(new PrismaRunRepository(pgDb!.db));
   });
 });
 

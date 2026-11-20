@@ -4,7 +4,7 @@
 
 | Патерн | Що робить у грі | Де в коді |
 |---|---|---|
-| Repository | Доступ до даних через інтерфейси; SQLite і in-memory | `server/src/repo/` |
+| Repository | Доступ до даних через інтерфейси; Prisma + PostgreSQL і in-memory | `server/src/repo/` |
 | State | Стан забігу, стан точки, стан годинника | `server/src/engine/run/states.ts`, `scenes/points.ts`, `clock.ts` |
 | Strategy | Дії бою; ріст табору; рух групи; шанс події в зоні | `combat/combat.ts`, `world/campStrategies.ts`, `world/unitStrategies.ts`, `world/zones.ts` |
 | Factory | Ворог із шаблону; вміст точки й сценарій | `combat/enemyFactory.ts`, `scenes/points.ts` |
@@ -18,14 +18,14 @@
 
 ## 1. Repository
 
-**Проблема.** Рушій і HTTP-шар не повинні знати, де лежать дані. Тестам і симулятору потрібна швидка база без файлів, серверу потрібна SQLite. Агрегат забігу розкладено по дев'яти таблицях, і збирати його вручну в кожному обробнику було б і довго, і небезпечно.
+**Проблема.** Рушій і HTTP-шар не повинні знати, де лежать дані. Тестам і симулятору потрібне сховище без бази, серверу потрібен PostgreSQL. Агрегат забігу розкладено по дев'яти таблицях, і збирати його вручну в кожному обробнику було б і довго, і небезпечно.
 
-**Рішення.** Інтерфейси `UserRepository`, `CatalogRepository`, `RunRepository`, `LeaderboardRepository` (`server/src/repo/interfaces.ts`). Дві реалізації: `repo/sqlite/` (`better-sqlite3`, транзакції) і `repo/memory/` (Map + `structuredClone`). `RunRepository.save` записує весь агрегат (`runs` + `run_items`, `run_points`, `run_camps`, `run_units`, `run_location_control`, `run_actions`, `run_events`, `run_exposure_cooldowns`) однією транзакцією.
+**Рішення.** Інтерфейси `UserRepository`, `CatalogRepository`, `RunRepository`, `LeaderboardRepository` (`server/src/repo/interfaces.ts`). Дві реалізації: `repo/prisma/` (Prisma Client + PostgreSQL, транзакції) і `repo/memory/` (Map + `structuredClone`). Методи асинхронні, бо база асинхронна; рушій їх не бачить. `RunRepository.save` записує весь агрегат (`runs` + `run_items`, `run_points`, `run_camps`, `run_units`, `run_location_control`, `run_actions`, `run_events`, `run_exposure_cooldowns`) однією транзакцією.
 
-**Чому саме він.** Однаковий контрактний тест (`server/test/contracts.test.ts`, `describe.each`) і ті самі API-тести проходять з обома реалізаціями, а агрегат після запису й читання не змінюється.
+**Чому саме він.** Однаковий контрактний тест (`server/test/contracts.test.ts`, `describe.each`) і ті самі API-тести проходять з обома реалізаціями (з PostgreSQL — коли задано `TEST_DATABASE_URL`), а агрегат після запису й читання не змінюється. Перехід із SQLite на PostgreSQL не змінив логіки рушія.
 
 **Де викликається.**
-- `server/src/index.ts`: `createServer(createSqliteRepositories(db), …)` — справжній сервер; тести й `npm run e2e` підставляють `createMemoryRepositories()` або SQLite у тимчасовому файлі.
+- `server/src/index.ts`: `createServer(createPrismaRepositories(db), …)` — справжній сервер (без `DATABASE_URL` у розробці — `createMemoryRepositories()`); тести й `npm run e2e` підставляють `createMemoryRepositories()` або Prisma з тимчасовою схемою PostgreSQL.
 - `server/src/server.ts`: `repos.catalog.loadAll()` — контент для рушія.
 - `server/src/http/game.ts`, клас `GameService`: `load()` → `repos.runs.findById`, `apply()` → `repos.runs.save`, `create()` → `findActiveByUser` / `create`, `current()` → `findLatestByUser`, `leaderboard()` → `repos.leaderboard.top`.
 - `server/src/http/auth.ts`, клас `AuthService`: `users.findByLogin`, `users.create`, `users.findById`.
@@ -61,13 +61,13 @@ classDiagram
     <<interface>>
     +loadAll() RawContent
   }
-  RunRepository <|.. SqliteRunRepository
+  RunRepository <|.. PrismaRunRepository
   RunRepository <|.. MemoryRunRepository
-  LeaderboardRepository <|.. SqliteLeaderboardRepository
+  LeaderboardRepository <|.. PrismaLeaderboardRepository
   LeaderboardRepository <|.. MemoryLeaderboardRepository
-  UserRepository <|.. SqliteUserRepository
+  UserRepository <|.. PrismaUserRepository
   UserRepository <|.. MemoryUserRepository
-  CatalogRepository <|.. SqliteCatalogRepository
+  CatalogRepository <|.. PrismaCatalogRepository
   CatalogRepository <|.. MemoryCatalogRepository
   GameService --> RunRepository
   GameService --> LeaderboardRepository
@@ -279,7 +279,7 @@ classDiagram
 - Старт: `run/states.ts` (`MapState.travel`, `TravelState.travel`/`camp`, `PlanState.searchSpot`/`camp`, `ModeState.doEquip`) і `run/npc.ts` (лікар, відпочинок, торгівля) → `startCommand(ctx, XCommand.create(...))`.
 - Хід часу: `advance.ts`, `advanceCore()` → `tickAction(ctx, 1)` щохвилини.
 - Переривання: `ModeState.doCancel` (кнопки «зупинитися / повернути / скасувати»), `interruptAction` у `world/encounters.ts` (зустріч, напад на привал), `retreatOnRoad` після відступу з події на дорозі.
-- Збереження: `ActionState` пишеться в `run_actions` у `SqliteRunRepository.save`; `commandFor(state)` відновлює об'єкт.
+- Збереження: `ActionState` пишеться в `run_actions` у `PrismaRunRepository.save`; `commandFor(state)` відновлює об'єкт.
 
 **Приклад** (привал і його переривання нападом):
 

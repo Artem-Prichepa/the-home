@@ -6,6 +6,9 @@ import { GameError, type Balance, type Camp, type Content, type Kind, type RunSt
 
 const raw = loadRawContent();
 
+/** "Never" for frozen units and camps: the largest minute an `integer` column of PostgreSQL can hold (~4085 years). */
+export const NEVER = 2 ** 31 - 1;
+
 /** Fresh content; `tweak` may change balance numbers for one test without touching the files. */
 export function makeContent(tweak?: (b: Balance) => void): Content {
   const balance = structuredClone(loadBalance());
@@ -42,7 +45,7 @@ export function addUnit(run: RunState, kind: Kind, at: string, patch: Partial<Un
     edge: null,
     state: 'holding',
     target: null,
-    waitUntil: Number.MAX_SAFE_INTEGER,
+    waitUntil: NEVER,
     holdSince: run.elapsedMinutes,
     stops: 0,
     bornAt: run.elapsedMinutes + 1,
@@ -53,7 +56,7 @@ export function addUnit(run: RunState, kind: Kind, at: string, patch: Partial<Un
 }
 
 export function addCamp(run: RunState, kind: Kind, locationId: string, pop = 8): Camp {
-  const camp: Camp = { id: run.misc.nextId++, kind, locationId, pop, state: 'active', vacantUntil: 0, spawnReadyAt: Number.MAX_SAFE_INTEGER };
+  const camp: Camp = { id: run.misc.nextId++, kind, locationId, pop, state: 'active', vacantUntil: 0, spawnReadyAt: NEVER };
   run.camps.push(camp);
   return camp;
 }

@@ -1,87 +1,117 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadRawContent } from '../src/content/loader';
-import { openDatabase } from '../src/db/database';
 import { seedCatalog } from '../src/db/seed';
 import { commandFor, startCommand, TravelCommand } from '../src/engine/actions/commands';
 import { GameEngine } from '../src/engine/game';
 import { Rng } from '../src/engine/rng';
 import type { RunState } from '../src/engine/types';
 import { stepChance } from '../src/engine/world/zones';
-import type { Repositories } from '../src/repo/interfaces';
+import { DuplicateLoginError, type Repositories } from '../src/repo/interfaces';
 import { createMemoryRepositories } from '../src/repo/memory';
-import { createSqliteRepositories } from '../src/repo/sqlite';
+import { createPrismaRepositories } from '../src/repo/prisma';
+import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from './db';
 import { addCamp, advance, content, ctxOf, engine, makeRun, placeAt } from './helpers';
 
 const raw = loadRawContent();
 
-/** The same contract for both Repository implementations. */
-describe.each<[string, () => Repositories]>([
-  [
-    'sqlite',
-    () => {
-      const db = openDatabase(':memory:');
-      seedCatalog(db, raw);
-      return createSqliteRepositories(db);
-    },
-  ],
-  ['memory', () => createMemoryRepositories(raw)],
-])('Repository contract: %s', (_name, make) => {
-  function finished(repos: Repositories, userId: number, patch: Partial<RunState>): RunState {
-    const run = repos.runs.create({ ...engine.createRun(userId, userId * 7), ...patch });
+/**
+ * The same contract for both Repository implementations. The Prisma one runs on PostgreSQL when
+ * TEST_DATABASE_URL is set (see test/db.ts) and is skipped otherwise.
+ */
+interface Impl {
+  setup(): Promise<void>;
+  make(): Promise<Repositories>;
+  teardown(): Promise<void>;
+}
+
+const memory: Impl = { setup: async () => {}, make: async () => createMemoryRepositories(raw), teardown: async () => {} };
+
+let pgDb: TestDatabase | null = null;
+const prisma: Impl = {
+  setup: async () => {
+    pgDb = await createTestDatabase('contracts');
+    await seedCatalog(pgDb.db, raw);
+  },
+  make: async () => {
+    await pgDb!.clearPlayers();
+    return createPrismaRepositories(pgDb!.db);
+  },
+  teardown: async () => pgDb?.drop(),
+};
+
+describe.each<[string, Impl, boolean]>([
+  ['memory', memory, true],
+  ['prisma (PostgreSQL)', prisma, TEST_DATABASE_URL !== null],
+])('Repository contract: %s', (_name, impl, enabled) => {
+  beforeAll(async () => {
+    if (enabled) await impl.setup();
+  }, 60_000);
+  afterAll(async () => {
+    if (enabled) await impl.teardown();
+  });
+  const test = enabled ? it : it.skip;
+
+  async function finished(repos: Repositories, userId: number, patch: Partial<RunState>): Promise<RunState> {
+    const run = await repos.runs.create({ ...engine.createRun(userId, userId * 7), ...patch });
     const dead = engine.abandon(run).run;
-    repos.runs.save(dead);
+    await repos.runs.save(dead);
     return dead;
   }
 
-  it('users: create, find by login (case-insensitive) and id, reject duplicates', () => {
-    const repos = make();
-    const u = repos.users.create('Walker', 'hash');
-    expect(repos.users.findByLogin('walker')?.id).toBe(u.id);
-    expect(repos.users.findById(u.id)?.login).toBe('Walker');
-    expect(repos.users.findByLogin('nobody')).toBeNull();
-    expect(() => repos.users.create('WALKER', 'x')).toThrow();
+  test('users: create, find by login (case-insensitive) and id, reject duplicates', async () => {
+    const repos = await impl.make();
+    const u = await repos.users.create('Walker', 'hash');
+    expect((await repos.users.findByLogin('walker'))?.id).toBe(u.id);
+    expect((await repos.users.findById(u.id))?.login).toBe('Walker');
+    expect(await repos.users.findByLogin('nobody')).toBeNull();
+    await expect(repos.users.create('WALKER', 'x')).rejects.toBeInstanceOf(DuplicateLoginError);
+    // Not only ASCII: Cyrillic logins differ in case too.
+    await repos.users.create('Сталкер', 'h');
+    expect((await repos.users.findByLogin('сталкер'))?.login).toBe('Сталкер');
+    await expect(repos.users.create('СТАЛКЕР', 'x')).rejects.toBeInstanceOf(DuplicateLoginError);
   });
 
-  it('catalog: returns exactly the seeded content', () => {
-    expect(make().catalog.loadAll()).toEqual(raw);
+  test('catalog: returns exactly the seeded content', async () => {
+    expect(await (await impl.make()).catalog.loadAll()).toEqual(raw);
   });
 
-  it('runs: create assigns an id, save replaces the aggregate, find* return copies', () => {
-    const repos = make();
-    const user = repos.users.create('runner', 'h');
-    let run = repos.runs.create(makeRun({ seed: 3 }));
+  test('runs: create assigns an id, save replaces the aggregate, find* return copies', async () => {
+    const repos = await impl.make();
+    const user = await repos.users.create('runner', 'h');
+    let run = await repos.runs.create({ ...makeRun({ seed: 3 }), userId: user.id });
     run = { ...run, userId: user.id };
-    repos.runs.save(run);
+    await repos.runs.save(run);
     expect(run.id).toBeGreaterThan(0);
-    expect(repos.runs.findById(run.id)).toEqual(run);
+    expect(await repos.runs.findById(run.id)).toEqual(run);
 
     let next = engine.travel(engine.leavePlan(run).run, 'tower').run;
     next = advance(next, 90);
-    repos.runs.save(next);
-    const loaded = repos.runs.findActiveByUser(user.id) as RunState;
+    await repos.runs.save(next);
+    const loaded = (await repos.runs.findActiveByUser(user.id)) as RunState;
     expect(loaded).toEqual(next);
     loaded.food = -100;
-    expect(repos.runs.findById(run.id)?.food).toBe(next.food);
+    expect((await repos.runs.findById(run.id))?.food).toBe(next.food);
 
     const dead = engine.abandon(next).run;
-    repos.runs.save(dead);
-    expect(repos.runs.findActiveByUser(user.id)).toBeNull();
-    expect(repos.runs.findLatestByUser(user.id)?.status).toBe('dead');
-    expect(repos.runs.findById(9999)).toBeNull();
+    await repos.runs.save(dead);
+    expect(await repos.runs.findActiveByUser(user.id)).toBeNull();
+    expect((await repos.runs.findLatestByUser(user.id))?.status).toBe('dead');
+    expect(await repos.runs.findById(9999)).toBeNull();
   });
 
-  it('leaderboard: only finished runs, ordered by each metric, login only', () => {
-    const repos = make();
-    const a = repos.users.create('alpha', 'h');
-    const b = repos.users.create('beta', 'h');
-    finished(repos, a.id, { elapsedMinutes: 5 * 1440, kills: 2, couponsEarnedTotal: 300, clearScore: 1 });
-    finished(repos, b.id, { elapsedMinutes: 2 * 1440, kills: 9, couponsEarnedTotal: 50, clearScore: 7 });
-    repos.runs.create(engine.createRun(a.id, 1)); // still active: never on the board
-    expect(repos.leaderboard.top('days', 10).map((e) => e.login)).toEqual(['alpha', 'beta']);
-    expect(repos.leaderboard.top('kills', 10).map((e) => e.login)).toEqual(['beta', 'alpha']);
-    expect(repos.leaderboard.top('coupons', 10).map((e) => e.login)).toEqual(['alpha', 'beta']);
-    expect(repos.leaderboard.top('clears', 10).map((e) => e.login)).toEqual(['beta', 'alpha']);
-    const top = repos.leaderboard.top('days', 1);
+  test('leaderboard: only finished runs, ordered by each metric, login only', async () => {
+    const repos = await impl.make();
+    const a = await repos.users.create('alpha', 'h');
+    const b = await repos.users.create('beta', 'h');
+    await finished(repos, a.id, { elapsedMinutes: 5 * 1440, kills: 2, couponsEarnedTotal: 300, clearScore: 1 });
+    await finished(repos, b.id, { elapsedMinutes: 2 * 1440, kills: 9, couponsEarnedTotal: 50, clearScore: 7 });
+    await repos.runs.create(engine.createRun(a.id, 1)); // still active: never on the board
+    const logins = async (type: 'days' | 'kills' | 'coupons' | 'clears') => (await repos.leaderboard.top(type, 10)).map((e) => e.login);
+    expect(await logins('days')).toEqual(['alpha', 'beta']);
+    expect(await logins('kills')).toEqual(['beta', 'alpha']);
+    expect(await logins('coupons')).toEqual(['alpha', 'beta']);
+    expect(await logins('clears')).toEqual(['beta', 'alpha']);
+    const top = await repos.leaderboard.top('days', 1);
     expect(top).toEqual([{ rank: 1, login: 'alpha', days: 6, coupons: 300, kills: 2, clears: 0, clearScore: 1 }]);
   });
 });

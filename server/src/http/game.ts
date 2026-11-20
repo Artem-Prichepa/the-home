@@ -5,6 +5,7 @@ import { GameEngine, type OpResult } from '../engine/game';
 import { ENCOUNTER_ACTIONS, GameError, SLOTS, STATS, type Content, type DomainEvent, type RunState } from '../engine/types';
 import { buildContentView, buildRunView, type RunView } from '../engine/view';
 import type { LeaderboardType, Repositories } from '../repo/interfaces';
+import { asyncHandler } from './async';
 import type { AuthedRequest } from './auth';
 
 export interface RunResponse {
@@ -16,9 +17,13 @@ export interface RunResponse {
 /**
  * Application service: loads the run through the repository, lets the pure engine compute the next
  * state, saves it and returns the view. The state is persisted after every action and every advance.
+ *
+ * Operations of one player run one after another (load → engine → save never interleave), so two requests
+ * at once (two browser tabs) cannot overwrite each other's result. This holds within one server process.
  */
 export class GameService {
   readonly engine: GameEngine;
+  private readonly queues = new Map<number, Promise<unknown>>();
 
   constructor(
     private readonly repos: Repositories,
@@ -33,37 +38,55 @@ export class GameService {
     return response;
   }
 
-  private load(userId: number, runId: number): RunState {
-    const run = this.repos.runs.findById(runId);
+  /** Runs `task` after every earlier task of the same player has finished (whatever its outcome). */
+  private exclusive<T>(userId: number, task: () => Promise<T>): Promise<T> {
+    const result = (this.queues.get(userId) ?? Promise.resolve()).then(task, task);
+    const tail = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    this.queues.set(userId, tail);
+    void tail.then(() => {
+      if (this.queues.get(userId) === tail) this.queues.delete(userId);
+    });
+    return result;
+  }
+
+  private async load(userId: number, runId: number): Promise<RunState> {
+    const run = await this.repos.runs.findById(runId);
     if (!run || run.userId !== userId) throw new GameError('run_not_found', {}, 404);
     return run;
   }
 
   /** Loads, applies one engine operation, saves, returns the fresh view. */
-  apply(userId: number, runId: number, op: (engine: GameEngine, run: RunState) => OpResult & { applied?: number }): RunResponse {
-    const result = op(this.engine, this.load(userId, runId));
-    this.repos.runs.save(result.run);
-    return this.view(result.run, result.events, result.applied);
+  apply(userId: number, runId: number, op: (engine: GameEngine, run: RunState) => OpResult & { applied?: number }): Promise<RunResponse> {
+    return this.exclusive(userId, async () => {
+      const result = op(this.engine, await this.load(userId, runId));
+      await this.repos.runs.save(result.run);
+      return this.view(result.run, result.events, result.applied);
+    });
   }
 
-  current(userId: number): RunResponse {
-    const run = this.repos.runs.findLatestByUser(userId);
+  async current(userId: number): Promise<RunResponse> {
+    const run = await this.repos.runs.findLatestByUser(userId);
     return run ? this.view(run) : { run: null, events: [] };
   }
 
-  create(userId: number, stats: Partial<Record<(typeof STATS)[number], number>> | undefined, force: boolean): RunResponse {
-    const active = this.repos.runs.findActiveByUser(userId);
-    if (active) {
-      if (!force) throw new GameError('run_exists', { id: active.id });
-      this.repos.runs.save(this.engine.abandon(active).run);
-    }
-    // The seed is the only randomness that comes from outside the engine.
-    const fresh = this.engine.createRun(userId, randomInt(1, 2 ** 31 - 1), stats);
-    return this.view(this.repos.runs.create(fresh));
+  create(userId: number, stats: Partial<Record<(typeof STATS)[number], number>> | undefined, force: boolean): Promise<RunResponse> {
+    return this.exclusive(userId, async () => {
+      const active = await this.repos.runs.findActiveByUser(userId);
+      if (active) {
+        if (!force) throw new GameError('run_exists', { id: active.id });
+        await this.repos.runs.save(this.engine.abandon(active).run);
+      }
+      // The seed is the only randomness that comes from outside the engine.
+      const fresh = this.engine.createRun(userId, randomInt(1, 2 ** 31 - 1), stats);
+      return this.view(await this.repos.runs.create(fresh));
+    });
   }
 
-  leaderboard(type: LeaderboardType) {
-    return { type, entries: this.repos.leaderboard.top(type, this.content.balance.leaderboard.limit) };
+  async leaderboard(type: LeaderboardType) {
+    return { type, entries: await this.repos.leaderboard.top(type, this.content.balance.leaderboard.limit) };
   }
 }
 
@@ -102,99 +125,156 @@ export function gameRouter(service: GameService): Router {
     res.json(buildContentView(service.content));
   });
 
-  router.get('/leaderboard', (req, res) => {
-    const { type } = schemas.board.parse(req.query);
-    res.json(service.leaderboard(type));
-  });
+  router.get(
+    '/leaderboard',
+    asyncHandler(async (req, res) => {
+      const { type } = schemas.board.parse(req.query);
+      res.json(await service.leaderboard(type));
+    }),
+  );
 
-  router.post('/runs', (req, res) => {
-    const body = schemas.create.parse(req.body ?? {});
-    res.status(201).json(service.create(user(req), body.stats, body.force === true));
-  });
+  router.post(
+    '/runs',
+    asyncHandler(async (req, res) => {
+      const body = schemas.create.parse(req.body ?? {});
+      res.status(201).json(await service.create(user(req), body.stats, body.force === true));
+    }),
+  );
 
-  router.get('/runs/current', (req, res) => {
-    res.json(service.current(user(req)));
-  });
+  router.get(
+    '/runs/current',
+    asyncHandler(async (req, res) => {
+      res.json(await service.current(user(req)));
+    }),
+  );
 
-  router.post('/runs/:id/advance', (req, res) => {
-    const { minutes } = schemas.advance.parse(req.body);
-    res.json(service.apply(user(req), runId(req), (e, run) => e.advance(run, minutes)));
-  });
+  router.post(
+    '/runs/:id/advance',
+    asyncHandler(async (req, res) => {
+      const { minutes } = schemas.advance.parse(req.body);
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.advance(run, minutes)));
+    }),
+  );
 
-  router.post('/runs/:id/clock', (req, res) => {
-    const body = schemas.clock.parse(req.body);
-    res.json(service.apply(user(req), runId(req), (e, run) => e.setClock(run, body)));
-  });
+  router.post(
+    '/runs/:id/clock',
+    asyncHandler(async (req, res) => {
+      const body = schemas.clock.parse(req.body);
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.setClock(run, body)));
+    }),
+  );
 
-  router.post('/runs/:id/travel', (req, res) => {
-    const { to } = schemas.travel.parse(req.body);
-    res.json(service.apply(user(req), runId(req), (e, run) => e.travel(run, to)));
-  });
+  router.post(
+    '/runs/:id/travel',
+    asyncHandler(async (req, res) => {
+      const { to } = schemas.travel.parse(req.body);
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.travel(run, to)));
+    }),
+  );
 
-  router.post('/runs/:id/plan', (req, res) => {
-    const { open } = schemas.plan.parse(req.body);
-    res.json(service.apply(user(req), runId(req), (e, run) => (open ? e.enterPlan(run) : e.leavePlan(run))));
-  });
+  router.post(
+    '/runs/:id/plan',
+    asyncHandler(async (req, res) => {
+      const { open } = schemas.plan.parse(req.body);
+      res.json(await service.apply(user(req), runId(req), (e, run) => (open ? e.enterPlan(run) : e.leavePlan(run))));
+    }),
+  );
 
-  router.post('/runs/:id/spot', (req, res) => {
-    const { spotId } = schemas.spot.parse(req.body);
-    res.json(service.apply(user(req), runId(req), (e, run) => e.searchSpot(run, spotId)));
-  });
+  router.post(
+    '/runs/:id/spot',
+    asyncHandler(async (req, res) => {
+      const { spotId } = schemas.spot.parse(req.body);
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.searchSpot(run, spotId)));
+    }),
+  );
 
-  router.post('/runs/:id/choice', (req, res) => {
-    const { choiceId } = schemas.choice.parse(req.body);
-    res.json(service.apply(user(req), runId(req), (e, run) => e.choice(run, choiceId)));
-  });
+  router.post(
+    '/runs/:id/choice',
+    asyncHandler(async (req, res) => {
+      const { choiceId } = schemas.choice.parse(req.body);
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.choice(run, choiceId)));
+    }),
+  );
 
-  router.post('/runs/:id/combat', (req, res) => {
-    const body = schemas.combat.parse(req.body);
-    res.json(service.apply(user(req), runId(req), (e, run) => e.combat(run, body.action, body.itemId)));
-  });
+  router.post(
+    '/runs/:id/combat',
+    asyncHandler(async (req, res) => {
+      const body = schemas.combat.parse(req.body);
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.combat(run, body.action, body.itemId)));
+    }),
+  );
 
-  router.post('/runs/:id/encounter', (req, res) => {
-    const { action } = schemas.encounter.parse(req.body);
-    res.json(service.apply(user(req), runId(req), (e, run) => e.encounter(run, action)));
-  });
+  router.post(
+    '/runs/:id/encounter',
+    asyncHandler(async (req, res) => {
+      const { action } = schemas.encounter.parse(req.body);
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.encounter(run, action)));
+    }),
+  );
 
-  router.post('/runs/:id/equip', (req, res) => {
-    const body = schemas.equip.parse(req.body);
-    res.json(service.apply(user(req), runId(req), (e, run) => e.equip(run, body.slot as (typeof SLOTS)[number], body.itemId)));
-  });
+  router.post(
+    '/runs/:id/equip',
+    asyncHandler(async (req, res) => {
+      const body = schemas.equip.parse(req.body);
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.equip(run, body.slot as (typeof SLOTS)[number], body.itemId)));
+    }),
+  );
 
-  router.post('/runs/:id/use', (req, res) => {
-    const { itemId } = schemas.use.parse(req.body);
-    res.json(service.apply(user(req), runId(req), (e, run) => e.useItem(run, itemId)));
-  });
+  router.post(
+    '/runs/:id/use',
+    asyncHandler(async (req, res) => {
+      const { itemId } = schemas.use.parse(req.body);
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.useItem(run, itemId)));
+    }),
+  );
 
-  router.post('/runs/:id/levelup', (req, res) => {
-    const { stat } = schemas.levelup.parse(req.body ?? {});
-    res.json(service.apply(user(req), runId(req), (e, run) => e.levelUp(run, stat)));
-  });
+  router.post(
+    '/runs/:id/levelup',
+    asyncHandler(async (req, res) => {
+      const { stat } = schemas.levelup.parse(req.body ?? {});
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.levelUp(run, stat)));
+    }),
+  );
 
-  router.post('/runs/:id/npc', (req, res) => {
-    const body = schemas.npc.parse(req.body);
-    res.json(
-      service.apply(user(req), runId(req), (e, run) => e.npc(run, body.npcId, body.action, { itemId: body.itemId, qty: body.qty })),
-    );
-  });
+  router.post(
+    '/runs/:id/npc',
+    asyncHandler(async (req, res) => {
+      const body = schemas.npc.parse(req.body);
+      res.json(
+        await service.apply(user(req), runId(req), (e, run) => e.npc(run, body.npcId, body.action, { itemId: body.itemId, qty: body.qty })),
+      );
+    }),
+  );
 
-  router.post('/runs/:id/rest', (req, res) => {
-    res.json(service.apply(user(req), runId(req), (e, run) => e.rest(run)));
-  });
+  router.post(
+    '/runs/:id/rest',
+    asyncHandler(async (req, res) => {
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.rest(run)));
+    }),
+  );
 
-  router.post('/runs/:id/camp', (req, res) => {
-    const { hours } = schemas.camp.parse(req.body);
-    res.json(service.apply(user(req), runId(req), (e, run) => e.camp(run, hours)));
-  });
+  router.post(
+    '/runs/:id/camp',
+    asyncHandler(async (req, res) => {
+      const { hours } = schemas.camp.parse(req.body);
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.camp(run, hours)));
+    }),
+  );
 
-  router.post('/runs/:id/action/cancel', (req, res) => {
-    const { how } = schemas.cancel.parse(req.body ?? {});
-    res.json(service.apply(user(req), runId(req), (e, run) => e.cancelAction(run, how ?? 'cancel')));
-  });
+  router.post(
+    '/runs/:id/action/cancel',
+    asyncHandler(async (req, res) => {
+      const { how } = schemas.cancel.parse(req.body ?? {});
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.cancelAction(run, how ?? 'cancel')));
+    }),
+  );
 
-  router.post('/runs/:id/abandon', (req, res) => {
-    res.json(service.apply(user(req), runId(req), (e, run) => e.abandon(run)));
-  });
+  router.post(
+    '/runs/:id/abandon',
+    asyncHandler(async (req, res) => {
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.abandon(run)));
+    }),
+  );
 
   return router;
 }

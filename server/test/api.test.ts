@@ -1,11 +1,12 @@
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { openDatabase } from '../src/db/database';
+import { afterAll, beforeAll, describe, expect, it as vitestIt } from 'vitest';
 import { seedFromFiles } from '../src/db/seed';
+import type { Repositories } from '../src/repo/interfaces';
 import { createMemoryRepositories } from '../src/repo/memory';
-import { createSqliteRepositories } from '../src/repo/sqlite';
+import { createPrismaRepositories } from '../src/repo/prisma';
 import { createServer } from '../src/server';
+import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from './db';
 
 import type { ContentView, RunView } from '../src/engine/view';
 import type { LeaderboardEntry } from '../src/repo/interfaces';
@@ -41,28 +42,40 @@ function client(base: string) {
   };
 }
 
-describe.each([
-  ['sqlite', () => {
-    const db = openDatabase(':memory:');
-    seedFromFiles(db);
-    return createSqliteRepositories(db);
-  }],
-  ['memory', () => createMemoryRepositories()],
-])('HTTP API with %s repositories', (_name, makeRepos) => {
+let pgDb: TestDatabase | null = null;
+
+describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean]>([
+  [
+    'prisma (PostgreSQL)',
+    async () => {
+      pgDb = await createTestDatabase('api');
+      await seedFromFiles(pgDb.db);
+      return createPrismaRepositories(pgDb.db);
+    },
+    async () => pgDb?.drop(),
+    TEST_DATABASE_URL !== null,
+  ],
+  ['memory', async () => createMemoryRepositories(), async () => {}, true],
+])('HTTP API with %s repositories', (_name, makeRepos, dropRepos, enabled) => {
   let server: Server;
   let api: ReturnType<typeof client>;
+  // Without TEST_DATABASE_URL the PostgreSQL variant is skipped.
+  const it = enabled ? vitestIt : vitestIt.skip;
 
   beforeAll(async () => {
-    const app = createServer(makeRepos(), { jwtSecret: 'test' });
+    if (!enabled) return;
+    const app = await createServer(await makeRepos(), { jwtSecret: 'test' });
     server = await new Promise<Server>((resolve) => {
       const s = app.listen(0, () => resolve(s));
     });
     api = client(`http://localhost:${(server.address() as AddressInfo).port}`);
-  });
+  }, 60_000);
 
-  afterAll(() => {
-    server.closeAllConnections();
-    server.close();
+  afterAll(async () => {
+    if (!enabled) return;
+    server?.closeAllConnections();
+    server?.close();
+    await dropRepos();
   });
 
   it('requires a token for everything except health and auth', async () => {

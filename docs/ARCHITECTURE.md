@@ -14,13 +14,13 @@ flowchart TB
   subgraph Server["server/ (Express)"]
     HTTP["http/: auth, game (zod-валідація, помилки кодами)"]
     SVC["GameService: load → engine → save → view"]
-    ENG["engine/: чистий рушій без Express і SQLite"]
-    REPO["repo/: інтерфейси + sqlite + memory"]
+    ENG["engine/: чистий рушій без Express і бази"]
+    REPO["repo/: інтерфейси + prisma + memory"]
     CONT["content/ JSON + balance.json"]
     HTTP --> SVC
     SVC --> ENG
     SVC --> REPO
-    REPO --> DB[("SQLite")]
+    REPO --> DB[("PostgreSQL (Prisma)")]
     CONT -->|seed| DB
   end
   GP -->|"fetch /api, JWT"| HTTP
@@ -29,7 +29,7 @@ flowchart TB
   TESTS --> REPO
 ```
 
-- **Рушій** (`server/src/engine/`) не імпортує Express, SQLite, `Date` чи `Math.random`. Кожен метод `GameEngine` бере стан і повертає новий стан із подіями. Його використовують HTTP-сервіс, тести й симулятор.
+- **Рушій** (`server/src/engine/`) не імпортує Express, базу даних, `Date` чи `Math.random`. Кожен метод `GameEngine` бере стан і повертає новий стан із подіями. Його використовують HTTP-сервіс, тести й симулятор.
 - **Сервіс** (`server/src/http/game.ts`) завантажує забіг через репозиторій, перевіряє власника, викликає рушій, зберігає й повертає `RunView`.
 - **View** (`engine/view.ts`) вирішує, що клієнт може бачити: туман війни, оцінка ризику без вмісту місць, лише ключі локалізації.
 - **Клієнт** отримує після кожного запиту повний стан забігу й перекладає ключі сам.
@@ -297,9 +297,11 @@ server/
   src/
     engine/           рушій (types, rng, dice, clock, graph, events, advance, game, view,
                       actions/, combat/, hero/, run/, scenes/, world/)
-    repo/             інтерфейси, sqlite/, memory/
+    repo/             інтерфейси, prisma/, memory/
     http/             auth, game
-    db/               схема, підключення, seed
+    db/               підключення Prisma, seed каталогу
+    generated/        Prisma Client (генерується при npm install, не в Git)
+  prisma/             schema.prisma і migrations/ (SQL кожної міграції)
     sim/              боти й звіт балансу (sim.ts), поєдинки (duel.ts)
   test/               vitest
 scripts/              gen-icons.ts (іконки й favicon), e2e.ts (наскрізний сценарій), play-api.ts, smoke-health.ts

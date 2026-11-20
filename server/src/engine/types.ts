@@ -1,5 +1,5 @@
 /**
- * Core domain types of the engine. Nothing here depends on Express or SQLite.
+ * Core domain types of the engine. Nothing here depends on Express or the database.
  */
 import type balanceJson from '../../content/balance.json';
 

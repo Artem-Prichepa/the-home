@@ -9,3 +9,6 @@ dist/
 coverage/
 *.log
 .DS_Store
+
+# Prisma Client is generated on install (npm install runs `prisma generate`).
+server/src/generated/

@@ -1,31 +1,39 @@
 import { loadRawContent, type RawContent } from '../../content/loader';
 import type { RunState } from '../../engine/types';
-import type {
-  CatalogRepository,
-  LeaderboardEntry,
-  LeaderboardRepository,
-  LeaderboardType,
-  Repositories,
-  RunRepository,
-  User,
-  UserRepository,
+import {
+  DuplicateLoginError,
+  type CatalogRepository,
+  type LeaderboardEntry,
+  type LeaderboardRepository,
+  type LeaderboardType,
+  type Repositories,
+  type RunRepository,
+  type User,
+  type UserRepository,
 } from '../interfaces';
 
-/** In-memory implementations: used by tests and the simulator, no SQLite involved. */
+/**
+ * In-memory implementations: used by tests, and by the server when no DATABASE_URL is set (local runs only:
+ * nothing survives a restart). They follow the same contract as the Prisma ones (test/repository-contract.ts).
+ */
 
 export class MemoryUserRepository implements UserRepository {
   private readonly users: User[] = [];
 
-  findByLogin(login: string): User | null {
+  private byLogin(login: string): User | null {
     return this.users.find((u) => u.login.toLowerCase() === login.toLowerCase()) ?? null;
   }
 
-  findById(id: number): User | null {
+  async findByLogin(login: string): Promise<User | null> {
+    return this.byLogin(login);
+  }
+
+  async findById(id: number): Promise<User | null> {
     return this.users.find((u) => u.id === id) ?? null;
   }
 
-  create(login: string, passwordHash: string): User {
-    if (this.findByLogin(login)) throw new Error('UNIQUE constraint failed: users.login');
+  async create(login: string, passwordHash: string): Promise<User> {
+    if (this.byLogin(login)) throw new DuplicateLoginError(login);
     const user: User = { id: this.users.length + 1, login, passwordHash };
     this.users.push(user);
     return user;
@@ -35,7 +43,7 @@ export class MemoryUserRepository implements UserRepository {
 export class MemoryCatalogRepository implements CatalogRepository {
   constructor(private readonly raw: RawContent = loadRawContent()) {}
 
-  loadAll(): RawContent {
+  async loadAll(): Promise<RawContent> {
     return this.raw;
   }
 }
@@ -44,13 +52,13 @@ export class MemoryRunRepository implements RunRepository {
   readonly runs = new Map<number, RunState>();
   private nextId = 1;
 
-  create(state: RunState): RunState {
+  async create(state: RunState): Promise<RunState> {
     const created = structuredClone({ ...state, id: this.nextId++ });
     this.runs.set(created.id, created);
     return structuredClone(created);
   }
 
-  findById(id: number): RunState | null {
+  async findById(id: number): Promise<RunState | null> {
     const run = this.runs.get(id);
     return run ? structuredClone(run) : null;
   }
@@ -61,15 +69,15 @@ export class MemoryRunRepository implements RunRepository {
     return last ? structuredClone(last) : null;
   }
 
-  findActiveByUser(userId: number): RunState | null {
+  async findActiveByUser(userId: number): Promise<RunState | null> {
     return this.latest(userId, true);
   }
 
-  findLatestByUser(userId: number): RunState | null {
+  async findLatestByUser(userId: number): Promise<RunState | null> {
     return this.latest(userId, false);
   }
 
-  save(state: RunState): void {
+  async save(state: RunState): Promise<void> {
     this.runs.set(state.id, structuredClone(state));
   }
 }
@@ -80,26 +88,27 @@ export class MemoryLeaderboardRepository implements LeaderboardRepository {
     private readonly users: UserRepository,
   ) {}
 
-  top(type: LeaderboardType, limit: number): LeaderboardEntry[] {
+  async top(type: LeaderboardType, limit: number): Promise<LeaderboardEntry[]> {
     const key: Record<LeaderboardType, (r: RunState) => number> = {
       days: (r) => r.elapsedMinutes,
       coupons: (r) => r.couponsEarnedTotal,
       kills: (r) => r.kills,
       clears: (r) => r.clearScore,
     };
-    return [...this.runs.runs.values()]
+    const runs = [...this.runs.runs.values()]
       .filter((r) => r.status === 'dead')
       .sort((a, b) => key[type](b) - key[type](a) || a.id - b.id)
-      .slice(0, limit)
-      .map((r, i) => ({
-        rank: i + 1,
-        login: this.users.findById(r.userId)?.login ?? '?',
-        days: Math.floor(r.elapsedMinutes / 1440) + 1,
-        coupons: r.couponsEarnedTotal,
-        kills: r.kills,
-        clears: r.clears,
-        clearScore: r.clearScore,
-      }));
+      .slice(0, limit);
+    const logins = await Promise.all(runs.map(async (r) => (await this.users.findById(r.userId))?.login ?? '?'));
+    return runs.map((r, i) => ({
+      rank: i + 1,
+      login: logins[i],
+      days: Math.floor(r.elapsedMinutes / 1440) + 1,
+      coupons: r.couponsEarnedTotal,
+      kills: r.kills,
+      clears: r.clears,
+      clearScore: r.clearScore,
+    }));
   }
 }
 

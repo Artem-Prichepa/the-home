@@ -1,0 +1,311 @@
+import type { Db } from '../../db/prisma';
+import type { Prisma } from '../../generated/prisma/client';
+import type { ActionState, Camp, Control, Cooldown, DomainEvent, EncounterState, PointState, RunState, Slot, Unit } from '../../engine/types';
+import { SLOTS } from '../../engine/types';
+import type { RunRepository } from '../interfaces';
+
+type Client = Db | Prisma.TransactionClient;
+
+const j = (v: unknown): string | null => (v === null || v === undefined ? null : JSON.stringify(v));
+const p = <T>(v: string | null, fallback: T): T => (v === null ? fallback : (JSON.parse(v) as T));
+
+/** Child rows of a run, in the order the SQLite version read them (by primary key). */
+const CHILDREN = {
+  items: { orderBy: { itemId: 'asc' } },
+  points: { orderBy: { locationId: 'asc' } },
+  camps: { orderBy: { id: 'asc' } },
+  units: { orderBy: { id: 'asc' } },
+  control: { orderBy: { locationId: 'asc' } },
+  action: true,
+  events: { orderBy: { id: 'asc' } },
+  cooldowns: { orderBy: { sourceKey: 'asc' } },
+} satisfies Prisma.RunInclude;
+
+type RunRow = Prisma.RunGetPayload<{ include: typeof CHILDREN }>;
+
+/** The run row without the id and the timestamps. */
+function runData(s: RunState): Omit<Prisma.RunUncheckedCreateInput, 'id' | 'createdAt' | 'endedAt'> {
+  return {
+    userId: s.userId,
+    status: s.status,
+    mode: s.mode,
+    elapsedMinutes: s.elapsedMinutes,
+    paused: s.paused,
+    speed: s.speed,
+    autoPause: s.autoPause,
+    rngSeed: s.rngSeed,
+    tickCounter: s.tickCounter,
+    level: s.hero.level,
+    xp: s.hero.xp,
+    hp: s.hero.hp,
+    pendingLevelUps: s.hero.pendingLevelUps,
+    str: s.hero.stats.str,
+    dex: s.hero.stats.dex,
+    con: s.hero.stats.con,
+    per: s.hero.stats.per,
+    cha: s.hero.stats.cha,
+    food: s.food,
+    coupons: s.coupons,
+    couponsEarnedTotal: s.couponsEarnedTotal,
+    kills: s.kills,
+    clears: s.clears,
+    clearScore: s.clearScore,
+    locationId: s.locationId,
+    prevLocationId: s.prevLocationId,
+    edgeJson: j(s.edge),
+    sceneJson: j(s.scene),
+    combatJson: j(s.combat),
+    lastOutcomeJson: j(s.lastOutcome),
+    modal: s.modal,
+    visitedJson: JSON.stringify(s.visited),
+    // The standoff state rides inside misc_json, as in the SQLite version.
+    miscJson: JSON.stringify({ ...s.misc, encounter: s.encounter }),
+    deathCause: s.deathCause,
+  };
+}
+
+/** Inserts of all child rows of the aggregate (lazy: they run when awaited or batched in a transaction). */
+function childWrites(db: Client, s: RunState): Prisma.PrismaPromise<unknown>[] {
+  const runId = s.id;
+  const writes: Prisma.PrismaPromise<unknown>[] = [];
+  const items: Prisma.RunItemCreateManyInput[] = Object.entries(s.inventory)
+    .filter(([, qty]) => qty > 0)
+    .map(([itemId, qty]) => ({ runId, itemId, qty, equippedSlot: '' }));
+  for (const slot of SLOTS) {
+    const itemId = s.equipment[slot];
+    if (itemId) items.push({ runId, itemId, qty: 1, equippedSlot: slot });
+  }
+  if (items.length) writes.push(db.runItem.createMany({ data: items }));
+  const points = Object.values(s.points).map((pt) => ({
+    runId,
+    locationId: pt.locationId,
+    state: pt.state,
+    scenarioId: pt.scenarioId,
+    refreshAtMinutes: pt.refreshAt,
+    cleared: pt.cleared,
+    spotsJson: JSON.stringify(pt.spots),
+  }));
+  if (points.length) writes.push(db.runPoint.createMany({ data: points }));
+  if (s.camps.length) {
+    writes.push(
+      db.runCamp.createMany({
+        data: s.camps.map((c) => ({
+          runId,
+          id: c.id,
+          kind: c.kind,
+          locationId: c.locationId,
+          pop: c.pop,
+          state: c.state,
+          vacantUntilMinutes: c.vacantUntil,
+          spawnReadyMinutes: c.spawnReadyAt,
+        })),
+      }),
+    );
+  }
+  if (s.units.length) {
+    writes.push(
+      db.runUnit.createMany({
+        data: s.units.map((u) => ({
+          runId,
+          id: u.id,
+          kind: u.kind,
+          size: u.size,
+          homeCampId: u.homeCampId,
+          atLocationId: u.at,
+          edgeFrom: u.edge?.from ?? null,
+          edgeTo: u.edge?.to ?? null,
+          edgeElapsed: u.edge?.elapsed ?? null,
+          edgeTotal: u.edge?.total ?? null,
+          state: u.state,
+          targetLocationId: u.target,
+          waitUntilMinutes: u.waitUntil,
+          holdSinceMinutes: u.holdSince,
+          stops: u.stops,
+          bornAtMinutes: u.bornAt,
+        })),
+      }),
+    );
+  }
+  if (s.control.length) {
+    writes.push(
+      db.runLocationControl.createMany({
+        data: s.control.map((c) => ({ runId, locationId: c.locationId, controlledBy: c.by, unitId: c.unitId, sinceMinutes: c.since })),
+      }),
+    );
+  }
+  if (s.action) {
+    writes.push(
+      db.runAction.create({
+        data: {
+          runId,
+          type: s.action.type,
+          elapsedMinutes: s.action.elapsed,
+          durationMinutes: s.action.duration,
+          startedAtMinutes: s.action.startedAt,
+          payloadJson: JSON.stringify(s.action.payload),
+        },
+      }),
+    );
+  }
+  if (s.journal.length) {
+    writes.push(db.runEvent.createMany({ data: s.journal.map((e) => ({ runId, minute: e.minute, type: e.type, dataJson: JSON.stringify(e.data) })) }));
+  }
+  if (s.cooldowns.length) {
+    writes.push(db.runExposureCooldown.createMany({ data: s.cooldowns.map((c) => ({ runId, sourceKey: c.sourceKey, untilMinutes: c.until })) }));
+  }
+  return writes;
+}
+
+function hydrate(r: RunRow): RunState {
+  const { encounter: storedEncounter, ...miscRest } = p(r.miscJson, {} as RunState['misc'] & { encounter?: EncounterState | null });
+  const inventory: Record<string, number> = {};
+  const equipment: Record<Slot, string | null> = { weapon: null, armor: null, artifact1: null, artifact2: null, artifact3: null };
+  for (const it of r.items) {
+    if (it.equippedSlot === '') inventory[it.itemId] = it.qty;
+    else equipment[it.equippedSlot as Slot] = it.itemId;
+  }
+  const points: Record<string, PointState> = {};
+  for (const pt of r.points) {
+    points[pt.locationId] = {
+      locationId: pt.locationId,
+      state: pt.state,
+      scenarioId: pt.scenarioId,
+      refreshAt: pt.refreshAtMinutes,
+      cleared: pt.cleared,
+      spots: p(pt.spotsJson, {}),
+    };
+  }
+  const camps = r.camps.map<Camp>((c) => ({
+    id: c.id,
+    kind: c.kind as Camp['kind'],
+    locationId: c.locationId,
+    pop: c.pop,
+    state: c.state,
+    vacantUntil: c.vacantUntilMinutes,
+    spawnReadyAt: c.spawnReadyMinutes,
+  }));
+  const units = r.units.map<Unit>((u) => ({
+    id: u.id,
+    kind: u.kind as Unit['kind'],
+    size: u.size,
+    homeCampId: u.homeCampId,
+    at: u.atLocationId,
+    edge: u.edgeFrom === null ? null : { from: u.edgeFrom, to: String(u.edgeTo), elapsed: Number(u.edgeElapsed), total: Number(u.edgeTotal) },
+    state: u.state,
+    target: u.targetLocationId,
+    waitUntil: u.waitUntilMinutes,
+    holdSince: u.holdSinceMinutes,
+    stops: u.stops,
+    bornAt: u.bornAtMinutes,
+  }));
+  const control = r.control.map<Control>((c) => ({
+    locationId: c.locationId,
+    by: c.controlledBy as Control['by'],
+    unitId: c.unitId,
+    since: c.sinceMinutes,
+  }));
+  const action: ActionState | null = r.action
+    ? {
+        type: r.action.type as ActionState['type'],
+        elapsed: r.action.elapsedMinutes,
+        duration: r.action.durationMinutes,
+        startedAt: r.action.startedAtMinutes,
+        payload: p(r.action.payloadJson, {}),
+      }
+    : null;
+  const journal = r.events.map<DomainEvent>((e) => ({ type: e.type, minute: e.minute, data: p(e.dataJson, {}) }));
+  const cooldowns = r.cooldowns.map<Cooldown>((c) => ({ sourceKey: c.sourceKey, until: c.untilMinutes }));
+
+  return {
+    id: r.id,
+    userId: r.userId,
+    status: r.status,
+    mode: r.mode as RunState['mode'],
+    elapsedMinutes: r.elapsedMinutes,
+    paused: r.paused,
+    speed: r.speed as RunState['speed'],
+    autoPause: r.autoPause,
+    rngSeed: r.rngSeed,
+    tickCounter: r.tickCounter,
+    hero: {
+      stats: { str: r.str, dex: r.dex, con: r.con, per: r.per, cha: r.cha },
+      level: r.level,
+      xp: r.xp,
+      hp: r.hp,
+      pendingLevelUps: r.pendingLevelUps,
+    },
+    food: r.food,
+    coupons: r.coupons,
+    couponsEarnedTotal: r.couponsEarnedTotal,
+    kills: r.kills,
+    clears: r.clears,
+    clearScore: r.clearScore,
+    locationId: r.locationId,
+    prevLocationId: r.prevLocationId,
+    edge: p(r.edgeJson, null),
+    inventory,
+    equipment,
+    action,
+    scene: p(r.sceneJson, null),
+    combat: p(r.combatJson, null),
+    encounter: storedEncounter ?? null,
+    lastOutcome: p(r.lastOutcomeJson, null),
+    modal: (r.modal as RunState['modal']) ?? null,
+    points,
+    camps,
+    units,
+    control,
+    cooldowns,
+    journal,
+    visited: p(r.visitedJson, []),
+    deathCause: r.deathCause,
+    misc: miscRest,
+  };
+}
+
+/** The run aggregate: the `runs` row plus its run_* child rows, always written together in one transaction. */
+export class PrismaRunRepository implements RunRepository {
+  constructor(private readonly db: Db) {}
+
+  async create(state: RunState): Promise<RunState> {
+    return this.db.$transaction(async (tx) => {
+      const row = await tx.run.create({ data: { ...runData(state), endedAt: state.status === 'dead' ? new Date() : null } });
+      const created: RunState = { ...state, id: row.id };
+      for (const write of childWrites(tx, created)) await write;
+      return created;
+    });
+  }
+
+  async save(s: RunState): Promise<void> {
+    const where = { runId: s.id };
+    // One batch transaction: the row, then all child rows replaced. ended_at is written once, on death.
+    await this.db.$transaction([
+      this.db.run.update({ where: { id: s.id }, data: runData(s) }),
+      ...(s.status === 'dead' ? [this.db.run.updateMany({ where: { id: s.id, endedAt: null }, data: { endedAt: new Date() } })] : []),
+      this.db.runItem.deleteMany({ where }),
+      this.db.runPoint.deleteMany({ where }),
+      this.db.runCamp.deleteMany({ where }),
+      this.db.runUnit.deleteMany({ where }),
+      this.db.runLocationControl.deleteMany({ where }),
+      this.db.runAction.deleteMany({ where }),
+      this.db.runEvent.deleteMany({ where }),
+      this.db.runExposureCooldown.deleteMany({ where }),
+      ...childWrites(this.db, s),
+    ]);
+  }
+
+  async findById(id: number): Promise<RunState | null> {
+    const row = await this.db.run.findUnique({ where: { id }, include: CHILDREN });
+    return row ? hydrate(row) : null;
+  }
+
+  async findActiveByUser(userId: number): Promise<RunState | null> {
+    const row = await this.db.run.findFirst({ where: { userId, status: 'active' }, orderBy: { id: 'desc' }, include: CHILDREN });
+    return row ? hydrate(row) : null;
+  }
+
+  async findLatestByUser(userId: number): Promise<RunState | null> {
+    const row = await this.db.run.findFirst({ where: { userId }, orderBy: { id: 'desc' }, include: CHILDREN });
+    return row ? hydrate(row) : null;
+  }
+}

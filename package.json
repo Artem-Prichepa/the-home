@@ -12,6 +12,8 @@
     "build": "npm run build -w client",
     "start": "npm run build -w client && npm run start -w server",
     "test": "npm run test -w server",
+    "db:migrate": "npm run db:migrate -w server",
+    "db:deploy": "npm run db:deploy -w server",
     "db:seed": "npm run db:seed -w server",
     "sim": "npm run sim -w server --",
     "icons": "tsx scripts/gen-icons.ts",
