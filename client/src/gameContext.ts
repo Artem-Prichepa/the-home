@@ -35,7 +35,8 @@ export interface GameContextValue {
   dismissToast(id: number): void;
   items: Map<string, ItemView>;
   /** Calls a run endpoint, stores the new state and shows the events. Returns false on error. */
-  act(path: string, body?: unknown): Promise<boolean>;
+  /** POST /<scope>/<run id>/<path>; scope 'dev/runs' is for the developer tools. */
+  act(path: string, body?: unknown, scope?: 'runs' | 'dev/runs'): Promise<boolean>;
   signIn(mode: 'login' | 'register', login: string, password: string): Promise<string | null>;
   signOut(): void;
   startRun(stats: Record<string, number>, force?: boolean): Promise<string | null>;

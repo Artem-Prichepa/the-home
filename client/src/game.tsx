@@ -123,7 +123,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const act = useCallback(
-    async (path: string, body?: unknown): Promise<boolean> => {
+    async (path: string, body?: unknown, scope: 'runs' | 'dev/runs' = 'runs'): Promise<boolean> => {
       const current = runRef.current;
       if (!current) return false;
       // Wait for a running request (usually the clock tick) so actions are applied in order.
@@ -131,7 +131,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       inFlight.current = true;
       setBusy(true);
       try {
-        applyResponse(await api<RunResponse>('POST', `/runs/${current.id}/${path}`, body));
+        applyResponse(await api<RunResponse>('POST', `/${scope}/${current.id}/${path}`, body));
         return true;
       } catch (e) {
         if (e instanceof ApiError) {

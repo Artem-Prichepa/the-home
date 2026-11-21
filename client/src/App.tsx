@@ -18,6 +18,12 @@ const BagTab = lazy(() => import('./tabs/HeroBagTabs').then((m) => ({ default: m
 const BoardTab = lazy(() => import('./tabs/BoardTab').then((m) => ({ default: m.BoardTab })));
 // A gallery of every icon for visual checks, not part of the main bundle.
 const IconsPage = lazy(() => import('./dev/IconsPage').then((m) => ({ default: m.IconsPage })));
+// Developer tools of the local test user: only in `npm run dev` with VITE_ENABLE_DEV_TOOLS=true. In a production
+// build `import.meta.env.DEV` is the constant false, so this import and the page are left out of the bundle.
+const DevToolsPage =
+  import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_TOOLS === 'true'
+    ? lazy(() => import('./dev/DevToolsPage').then((m) => ({ default: m.DevToolsPage })))
+    : null;
 
 function Loading() {
   const { t } = useTranslation();
@@ -123,6 +129,7 @@ export default function App() {
             <Route path="hero" element={<HeroTab />} />
             <Route path="bag" element={<BagTab />} />
             <Route path="board" element={<BoardTab />} />
+            {DevToolsPage && <Route path="dev/tools" element={<DevToolsPage />} />}
           </Route>
         </Route>
         <Route path="*" element={<NotFoundScreen />} />

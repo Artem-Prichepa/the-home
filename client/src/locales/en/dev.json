@@ -1,0 +1,30 @@
+{
+  "dev": {
+    "title": "Developer tools",
+    "note": "Local development only: works when the server runs with ENABLE_DEV_TOOLS=true and you are signed in as the test user.",
+    "unavailable": "Unavailable: switch on ENABLE_DEV_TOOLS on the server and sign in as the test user (DEV_TESTER_LOGIN).",
+    "stats": "Characteristics",
+    "items": "Items",
+    "item": "Item",
+    "count": "Amount",
+    "give": "Give",
+    "kit": "Give the tester kit",
+    "resources": "Resources",
+    "apply": "Apply",
+    "time": "Time",
+    "minutes": "Game minutes",
+    "skip": "Skip",
+    "field": { "coupons": "Coupons", "ammo": "Ammo (every kind)", "food": "Food", "hp": "HP", "level": "Level" }
+  },
+  "events": {
+    "DevAdjusted_stat": "Developer tools: {{stat}} {{before}} → {{after}}.",
+    "DevAdjusted_item": "Developer tools: gave \"{{item}}\" ×{{qty}}.",
+    "DevAdjusted_set": "Developer tools: resources changed.",
+    "DevAdjusted_time": "Developer tools: {{minutes}} min passed.",
+    "DevAdjusted_kit": "Developer tools: gave the tester kit."
+  },
+  "errors": {
+    "dev_unknown_stat": "No such characteristic.",
+    "dev_bad_value": "Invalid value."
+  }
+}

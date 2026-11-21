@@ -43,6 +43,13 @@ export function useEventText(): (e: DomainEvent) => string {
         level: d.level,
         food: d.food,
         hours: d.hours,
+        // Developer tools (DevAdjusted).
+        stat: typeof d.stat === 'string' ? t(`stat.${d.stat}.name`) : '',
+        item: typeof d.itemId === 'string' ? t(`items.${d.itemId}.name`) : '',
+        before: d.before,
+        after: d.after,
+        qty: d.qty,
+        minutes: d.minutes,
       };
       let key = e.type;
       if (e.type === 'DayNightChanged') key += d.night ? '_night' : '_day';
@@ -52,6 +59,7 @@ export function useEventText(): (e: DomainEvent) => string {
       else if (e.type === 'PlayerEncounter') key += d.kind === 'allies' ? '_friendly' : d.camp ? '_camp' : '';
       else if (e.type === 'GroupArrivedAtPlayer') key += d.friendly ? '_allies' : d.arrivedBy === 'player' ? '_player' : '_unit';
       else if (e.type === 'EncounterResolved') key += `_${String(d.result)}`;
+      else if (e.type === 'DevAdjusted') key += `_${String(d.what)}`;
       else if (e.type === 'ActionInterrupted') key += d.reason === 'encounter' || d.reason === 'attack' ? '_danger' : '';
       return t(`events.${key}`, { ...params, defaultValue: '' });
     },
