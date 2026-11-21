@@ -21,6 +21,28 @@ export function requireEnv(name: string): string {
   return value;
 }
 
+/** The local test user of the developer tools (see loadDevTools). */
+export interface DevToolsConfig {
+  login: string;
+  password: string;
+}
+
+/**
+ * Developer tools (the test user, /api/dev/*) are on only when NODE_ENV is not production AND ENABLE_DEV_TOOLS=true,
+ * and only with DEV_TESTER_LOGIN and DEV_TESTER_PASSWORD set: there are no built-in credentials.
+ * `warning` explains why the tools stay off although they were asked for.
+ */
+export function loadDevTools(env: NodeJS.ProcessEnv = process.env): { tools: DevToolsConfig | null; warning?: string } {
+  if (env.ENABLE_DEV_TOOLS?.trim() !== 'true') return { tools: null };
+  if (env.NODE_ENV === 'production') return { tools: null, warning: 'ENABLE_DEV_TOOLS is ignored in production: the developer tools stay off.' };
+  const login = env.DEV_TESTER_LOGIN?.trim() ?? '';
+  const password = env.DEV_TESTER_PASSWORD ?? '';
+  if (!login || !password) {
+    return { tools: null, warning: 'ENABLE_DEV_TOOLS=true, but DEV_TESTER_LOGIN or DEV_TESTER_PASSWORD is empty: the developer tools stay off.' };
+  }
+  return { tools: { login, password } };
+}
+
 export interface ServerConfig {
   port: number;
   jwtSecret: string;
@@ -29,6 +51,9 @@ export interface ServerConfig {
   /** Origins allowed to call the API from a browser (CORS_ORIGIN, comma-separated); empty = same origin only. */
   corsOrigins: string[];
   production: boolean;
+  /** Developer tools: null unless switched on for a local run (never in production). */
+  devTools: DevToolsConfig | null;
+  devToolsWarning?: string;
 }
 
 /** Reads the environment once, at start-up (src/index.ts). Tests pass their own options instead. */
@@ -43,5 +68,6 @@ export function loadServerConfig(): ServerConfig {
     .split(',')
     .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean);
-  return { port, jwtSecret: requireEnv('JWT_SECRET'), databaseUrl, corsOrigins, production };
+  const dev = loadDevTools();
+  return { port, jwtSecret: requireEnv('JWT_SECRET'), databaseUrl, corsOrigins, production, devTools: dev.tools, devToolsWarning: dev.warning };
 }

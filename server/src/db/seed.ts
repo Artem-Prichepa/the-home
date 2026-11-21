@@ -1,5 +1,7 @@
 import { pathToFileURL } from 'node:url';
-import { requireEnv } from '../config';
+import { loadDevTools, requireEnv } from '../config';
+import { ensureDevTester } from '../dev/tester';
+import { PrismaUserRepository } from '../repo/prisma';
 import { buildContent, loadBalance, loadRawContent, validateContent, type RawContent } from '../content/loader';
 import { createPrismaClient, type Db } from './prisma';
 
@@ -166,6 +168,10 @@ if (isMain) {
       db.weapon.count(),
       db.item.count(),
     ]);
+    // The local test user of the developer tools, only when they are on (never in production).
+    const dev = loadDevTools();
+    if (dev.warning) console.warn(dev.warning);
+    if (dev.tools) console.log(`Test user "${dev.tools.login}": ${await ensureDevTester(new PrismaUserRepository(db), dev.tools)}`);
     console.log(
       `Seeded: ${locations} locations, ${links} links, ${scenarios} scenarios, ${events} events, ` +
         `${enemies} enemies, ${weapons} weapons, ${items} items`,

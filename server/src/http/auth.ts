@@ -7,11 +7,12 @@ import { DuplicateLoginError, type UserRepository } from '../repo/interfaces';
 import { asyncHandler } from './async';
 
 /** bcrypt cost factor (2^10 rounds). */
-const BCRYPT_COST = 10;
+export const BCRYPT_COST = 10;
 /** Tokens expire; the client signs in again afterwards. */
 const TOKEN_TTL = '30d';
 
-const credentials = z.object({
+/** Login and password rules (also checked for the dev test user from the environment). */
+export const credentials = z.object({
   login: z
     .string()
     .trim()

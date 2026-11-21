@@ -1,5 +1,6 @@
 import { advanceCore } from './advance';
 import { clockStateOf, isNight, setSpeed } from './clock';
+import type { DevCommand } from './dev/devCommands';
 import { createCtx, type Ctx } from './events';
 import { graphOf } from './graph';
 import { addItem } from './hero/inventory';
@@ -199,6 +200,17 @@ export class GameEngine {
 
   levelUp(state: RunState, stat?: Stat): OpResult {
     return this.op(state, (ctx) => applyLevelUp(ctx, stat));
+  }
+
+  /**
+   * A developer command (only the dev routes of a local server call it): validated, executed and announced
+   * on the bus like any other operation, so the change is in the journal.
+   */
+  dev(state: RunState, command: DevCommand): OpResult {
+    return this.op(state, (ctx) => {
+      command.validate(ctx);
+      command.execute(ctx);
+    });
   }
 
   /** Gives up the run: counts as a death and goes to the leaderboards. */

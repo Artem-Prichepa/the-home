@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
+import { TesterKitCommand } from '../engine/dev/devCommands';
 import { GameEngine, type OpResult } from '../engine/game';
 import { ENCOUNTER_ACTIONS, GameError, SLOTS, STATS, type Content, type DomainEvent, type RunState } from '../engine/types';
 import { buildContentView, buildRunView, type RunView } from '../engine/view';
@@ -28,6 +29,8 @@ export class GameService {
   constructor(
     private readonly repos: Repositories,
     readonly content: Content,
+    /** Login of the local test user (developer tools on), whose new runs start with everything in quantity. */
+    private readonly devTesterLogin: string | null = null,
   ) {
     this.engine = new GameEngine(content);
   }
@@ -80,7 +83,10 @@ export class GameService {
         await this.repos.runs.save(this.engine.abandon(active).run);
       }
       // The seed is the only randomness that comes from outside the engine.
-      const fresh = this.engine.createRun(userId, randomInt(1, 2 ** 31 - 1), stats);
+      let fresh = this.engine.createRun(userId, randomInt(1, 2 ** 31 - 1), stats);
+      if (this.devTesterLogin && (await this.repos.users.findById(userId))?.login.toLowerCase() === this.devTesterLogin.toLowerCase()) {
+        fresh = this.engine.dev(fresh, new TesterKitCommand()).run;
+      }
       return this.view(await this.repos.runs.create(fresh));
     });
   }

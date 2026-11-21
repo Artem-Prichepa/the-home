@@ -1,5 +1,6 @@
 import { GAME_TITLE, loadServerConfig, type ServerConfig } from './config';
 import { createPrismaClient } from './db/prisma';
+import { ensureDevTester } from './dev/tester';
 import { seedFromFiles } from './db/seed';
 import type { Repositories } from './repo/interfaces';
 import { createMemoryRepositories } from './repo/memory';
@@ -37,7 +38,14 @@ if (config.databaseUrl) {
   repos = createMemoryRepositories();
 }
 
-const app = await createServer(repos, { jwtSecret: config.jwtSecret, corsOrigins: config.corsOrigins, production: config.production });
+if (config.devToolsWarning) console.warn(config.devToolsWarning);
+if (config.devTools) {
+  // Local developer tools: the test user exists in every storage (the in-memory one is empty after each start).
+  const result = await ensureDevTester(repos.users, config.devTools);
+  console.warn(`Developer tools ON (ENABLE_DEV_TOOLS): test user "${config.devTools.login}" ${result}. Never enable this in production.`);
+}
+
+const app = await createServer(repos, { jwtSecret: config.jwtSecret, corsOrigins: config.corsOrigins, production: config.production, devTools: config.devTools });
 const server = app.listen(config.port, () => {
   console.log(`${GAME_TITLE} server: http://localhost:${config.port} (${config.databaseUrl ? 'PostgreSQL' : 'in-memory storage'})`);
 });
