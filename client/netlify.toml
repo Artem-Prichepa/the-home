@@ -1,0 +1,7 @@
+# Netlify (alternative to Vercel): set "Base directory" to client. _redirects and _headers live in public/.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

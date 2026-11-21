@@ -12,6 +12,7 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
+    "db:local": "prisma dev --name the-home",
     "sim": "tsx src/sim/sim.ts",
     "sim:duel": "tsx src/sim/duel.ts",
     "test": "vitest run",
