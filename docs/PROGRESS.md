@@ -257,3 +257,14 @@
 - [x] README: опис, скріншоти (`docs/screenshots/`), стек, структура, запуск із `.env` і міграціями, скрипти, тести з PostgreSQL, розділ «Деплой» зі змінними оточення, посилання на `docs/`. Посилання на продакшн — заглушки, їх вписує студент після деплою.
 - [~] Деплой: підготовлено `render.yaml` (API), `client/vercel.json` і `client/netlify.toml` (клієнт), інструкцію для Neon; production-режим сервера перевірено локально (`NODE_ENV=production`, міграції, CORS). Саму публікацію виконує студент — потрібні його акаунти; на Vercel/Render/Neon не перевірялось.
 - [x] Журнал ШІ: `docs/AI_USAGE.md` з місцем «Що зробив студент сам»; текст записки агент не писав.
+
+## Тестовий користувач і режим розробника
+
+Завдання `agent-task-dev-tester.md`. Тестова група **dev** — `server/test/dev-tools.test.ts`.
+
+- [x] Вмикається лише поза production і з `ENABLE_DEV_TOOLS=true`; логін і пароль з `DEV_TESTER_LOGIN` / `DEV_TESTER_PASSWORD`, у `.env.example` без пароля; пароль — bcrypt (dev: «needs ENABLE_DEV_TOOLS=true…», «is created once with a bcrypt hash»).
+- [x] Тестер створюється при старті сервера (і in-memory, і PostgreSQL) та в `npm run db:seed`; повторно не дублюється (dev, також на PostgreSQL).
+- [x] Новий забіг тестера: уся зброя й броня по 1, набої 999, витратні предмети, відлунки, набори й здобич по 99, талони 9999, їжа 99, повне HP — через `TesterKitCommand` (dev: «kit…», HTTP «the test user… starts with everything»).
+- [x] `/api/dev/runs/:id/stats`, `/give`, `/set`, `/time`, `/kit` і `/dev/status`, валідація zod, межі не перевищуються, кожна зміна — подія `DevAdjusted` у журналі (dev).
+- [x] 404 для звичайного гравця, для чужого забігу і коли режим вимкнений (production), навіть без токена (dev: HTTP).
+- [x] Сторінка `/dev/tools` з `Panel`, `Btn`, `Bar` (без нового CSS), лише в `npm run dev` з `VITE_ENABLE_DEV_TOOLS=true`; у production-збірці її немає навіть із прапорцем (перевірено пошуком у зібраних файлах). У headless Edge: вхід `tester_1`, новий забіг із набором, +10 Сили, +5 аптечок, талони й рівень, перемотка 90 хв.
