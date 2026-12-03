@@ -382,9 +382,9 @@ sequenceDiagram
 **Приклад** (КБ із шарами, як у тесті `hero-combat.test.ts`):
 
 ```ts
-run.hero.stats.dex = 18;               // мод +4
+run.hero.stats.dex = 14;               // мод +4 (модифікатор = значення − 10)
 run.equipment.armor = 'plated';        // КБ +3, ліміт Спритності +2
-run.equipment.artifact1 = 'echo_knot'; // КБ +2, Чуття −2
+run.equipment.artifact1 = 'echo_knot'; // КБ +2, Чуття −1
 run.hero.level = 5;
 heroSheet(run, content).ac;                                       // 10 + 5 + min(4, 2) + 3 + 2 = 22
 heroSheet(run, content, [{ id: 'defend', mods: { ac: 2 } }]).ac;  // 24 (TempEffectLayer)

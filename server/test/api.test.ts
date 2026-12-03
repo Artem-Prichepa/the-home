@@ -99,7 +99,7 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     expect((await api.post('/runs', { stats: { str: 9 } })).body.error.code).toBe('bad_stats');
     expect((await api.post('/runs', { stats: { str: -3 } })).body.error.code).toBe('bad_stats');
     expect((await api.post('/runs', { stats: { luck: 1 } })).status).toBe(400);
-    const created = await api.post('/runs', { stats: { dex: 3, per: 3 } });
+    const created = await api.post('/runs', { stats: { dex: 2, per: 1 } });
     expect(created.status).toBe(201);
     const id = created.body.run.id as number;
     expect(created.body.run.clock.paused).toBe(true);

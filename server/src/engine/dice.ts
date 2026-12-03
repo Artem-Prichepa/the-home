@@ -25,7 +25,8 @@ export function averageDice(expr: string): number {
   return (d.count * (d.sides + 1)) / 2 + d.bonus;
 }
 
-export const modOf = (value: number): number => Math.floor((value - 10) / 2);
+/** Modifier of a characteristic: +1 for every point above 10, -1 for every point below (10 -> 0, 13 -> +3, 8 -> -2). */
+export const modOf = (value: number): number => value - 10;
 
 const ORDER: Degree[] = ['crit_failure', 'failure', 'success', 'crit_success'];
 

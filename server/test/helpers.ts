@@ -22,7 +22,7 @@ export const engine = new GameEngine(content);
 /** A new run with the clock running. `empty` removes all camps and groups for controlled scenarios. */
 export function makeRun(opts: { seed?: number; empty?: boolean; engine?: GameEngine } = {}): RunState {
   const e = opts.engine ?? engine;
-  const run = e.createRun(1, opts.seed ?? 42, { dex: 2, con: 2, per: 2 });
+  const run = e.createRun(1, opts.seed ?? 42, { dex: 1, con: 1, per: 1 }); // +1 to each modifier
   run.paused = false;
   if (opts.empty) {
     run.camps = [];

@@ -70,12 +70,13 @@ export function NewRunScreen({ force = false, onCancel }: { force?: boolean; onC
   const { t } = useTranslation();
   const { content, startRun, login, signOut } = useGame();
   const errorText = useErrorText();
-  const cfg = content?.config.hero ?? { baseStat: 10, minStartStat: 8, freePoints: 6, maxStartStat: 16 };
+  const cfg = content?.config.hero ?? { baseStat: 10, minStartStat: 8, freePoints: 3, maxStartStat: 13 };
   const [alloc, setAlloc] = useState<Record<Stat, number>>({ str: 0, dex: 0, con: 0, per: 0, cha: 0 });
   const [error, setError] = useState<string | null>(null);
   const spent = STATS.reduce((n, s) => n + alloc[s], 0);
   const left = cfg.freePoints - spent;
-  const mod = (v: number) => Math.floor((v - 10) / 2);
+  // The same formula as the server's modOf: +1 for every point above 10.
+  const mod = (v: number) => v - 10;
   const change = (s: Stat, d: number) => {
     const next = alloc[s] + d;
     // One point = +1; lowering a characteristic (down to minStartStat) gives the point back.

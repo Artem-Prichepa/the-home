@@ -135,7 +135,7 @@ async function main(): Promise<void> {
   const isHub = (id: string): boolean => locs.get(id)?.kind === 'hub';
 
   for (let attempt = 1; attempt <= 10 && done.size < MILESTONES.length; attempt++) {
-    const created = await call('POST', '/runs', { stats: { dex: 4, con: 2 } });
+    const created = await call('POST', '/runs', { stats: { dex: 2, con: 1 } });
     assert(created.status === 201, `create run: ${JSON.stringify(created.body)}`);
     let run: RunView = created.body.run;
     const id = run.id as number;

@@ -61,7 +61,7 @@ async function main() {
   const hubs = new Set<string>(content.locations.filter((l) => l.kind === 'hub').map((l) => l.id));
   const danger = (id: string): number => content.locations.find((l) => l.id === id)?.danger ?? 0;
 
-  const created = await call('POST', '/runs', { stats: { dex: 4, con: 2 } });
+  const created = await call('POST', '/runs', { stats: { dex: 2, con: 1 } });
   assert(created.status === 201, 'create run');
   let run: RunView = created.body.run;
   const id = run.id as number;

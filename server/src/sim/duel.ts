@@ -40,10 +40,10 @@ for (let level = 1; level <= 7; level++) {
   let hits = 0;
   let attacks = 0;
   for (let i = 0; i < fightsPerLevel; i++) {
-    const run = engine.createRun(1, i, { dex: 4, con: 2 });
+    const run = engine.createRun(1, i, { dex: 2, con: 1 });
     run.hero.level = level;
-    run.hero.stats.dex = 14 + Math.floor(level / 4);
-    run.hero.stats.str = 12; // enough for the vest, as a player wearing it would have
+    run.hero.stats.dex = 12 + Math.floor(level / 8);
+    run.hero.stats.str = 11; // enough for the vest, as a player wearing it would have
     const [weapon, armor, ammo] = GEAR[level];
     run.equipment.weapon = weapon;
     run.equipment.armor = armor;

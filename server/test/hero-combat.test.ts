@@ -47,8 +47,8 @@ describe('dice and degrees of success', () => {
     expect(() => parseDice('banana')).toThrow();
   });
 
-  it('modifier is floor((value - 10) / 2)', () => {
-    expect([8, 9, 10, 11, 12, 15, 16].map(modOf)).toEqual([-1, -1, 0, 0, 1, 2, 3]);
+  it('modifier is value - 10: every point is +1', () => {
+    expect([8, 9, 10, 11, 12, 13, 15].map(modOf)).toEqual([-2, -1, 0, 1, 2, 3, 5]);
   });
 
   it('four degrees: +-10 from the target, natural 20 and 1 shift one step', () => {
@@ -66,15 +66,15 @@ describe('dice and degrees of success', () => {
 });
 
 describe('hero: characteristics, levels, gear (Decorator)', () => {
-  it('validates the starting allocation: 10 each, 1 point = +1, 6 points, 8..16 per characteristic', () => {
-    expect(engine.createRun(1, 1, { str: 6 }).hero.stats.str).toBe(16);
-    expect(engine.createRun(1, 1, { str: 2, dex: 2, con: 2 }).hero.stats).toEqual({ str: 12, dex: 12, con: 12, per: 10, cha: 10 });
+  it('validates the starting allocation: 10 each, 1 point = +1, 3 points, 8..13 per characteristic', () => {
+    expect(engine.createRun(1, 1, { str: 3 }).hero.stats.str).toBe(13);
+    expect(engine.createRun(1, 1, { str: 1, dex: 1, con: 1 }).hero.stats).toEqual({ str: 11, dex: 11, con: 11, per: 10, cha: 10 });
     // Lowering gives the point back, 1:1: two characteristics at 8 pay for +4 elsewhere.
-    expect(engine.createRun(1, 1, { str: 6, dex: 4, cha: -2, per: -2 }).hero.stats).toEqual({ str: 16, dex: 14, con: 10, per: 8, cha: 8 });
-    expect(codeOf(() => engine.createRun(1, 1, { str: 7 }))).toBe('bad_stats');
-    expect(codeOf(() => engine.createRun(1, 1, { str: 4, dex: 3 }))).toBe('bad_stats');
+    expect(engine.createRun(1, 1, { str: 3, dex: 3, cha: -2, per: -1 }).hero.stats).toEqual({ str: 13, dex: 13, con: 10, per: 9, cha: 8 });
+    expect(codeOf(() => engine.createRun(1, 1, { str: 4 }))).toBe('bad_stats');
+    expect(codeOf(() => engine.createRun(1, 1, { str: 2, dex: 2 }))).toBe('bad_stats');
     expect(codeOf(() => engine.createRun(1, 1, { str: -3 }))).toBe('bad_stats');
-    expect(codeOf(() => engine.createRun(1, 1, { str: 6, dex: 6, cha: -2, per: -2 }))).toBe('bad_stats');
+    expect(codeOf(() => engine.createRun(1, 1, { str: 3, dex: 3, con: 3, cha: -2, per: -2 }))).toBe('bad_stats');
     expect(codeOf(() => engine.createRun(1, 1, { str: 0.5 }))).toBe('bad_stats');
     // Points left at the start are not kept: the pool is for level-ups only.
     expect(engine.createRun(1, 1, { cha: -2 }).hero.statPoints).toBe(0);
@@ -92,10 +92,10 @@ describe('hero: characteristics, levels, gear (Decorator)', () => {
   it('AC = 10 + level + min(Dex mod, armor cap) + armor + artifacts + temporary effects', () => {
     const run = makeRun();
     run.equipment.armor = null;
-    run.hero.stats.dex = 18; // +4
+    run.hero.stats.dex = 14; // +4
     expect(heroSheet(run, content).ac).toBe(10 + 1 + 4);
-    run.equipment.armor = 'plated'; // +3, cap 2, needs Str 14
-    run.hero.stats.str = 14;
+    run.equipment.armor = 'plated'; // +3, cap 2, needs Str 12
+    run.hero.stats.str = 12;
     expect(heroSheet(run, content).ac).toBe(10 + 1 + 2 + 3);
     run.equipment.artifact1 = 'echo_knot'; // +2 AC
     run.hero.level = 5;
@@ -116,19 +116,20 @@ describe('hero: characteristics, levels, gear (Decorator)', () => {
     const run = makeRun();
     run.equipment.armor = 'coverall';
     run.equipment.weapon = 'shotgun';
-    run.equipment.artifact1 = 'echo_glass'; // per +2, cha -2
-    run.equipment.artifact2 = 'echo_ember'; // con +2, hunger +25%
+    run.equipment.artifact1 = 'echo_glass'; // per +1, cha -1
+    run.equipment.artifact2 = 'echo_ember'; // con +1, hunger +25%
     const layers = buildStatSource(run, content, [{ id: 'aim', mods: { attack: 2 } }]).describe();
     expect(layers.map((l) => l.source)).toEqual(['base', 'armor', 'weapon', 'artifact', 'artifact', 'temp']);
     const sheet = heroSheet(run, content);
-    expect(sheet.stats.per).toBe(run.hero.stats.per + 2);
-    expect(sheet.stats.cha).toBe(run.hero.stats.cha - 2);
-    expect(sheet.stats.con).toBe(run.hero.stats.con + 2);
+    expect(sheet.stats.per).toBe(run.hero.stats.per + 1);
+    expect(sheet.stats.cha).toBe(run.hero.stats.cha - 1);
+    expect(sheet.stats.con).toBe(run.hero.stats.con + 1);
+    expect(sheet.mods.per).toBe(sheet.stats.per - 10);
     expect(sheet.hungerPct).toBe(25);
     expect(sheet.attackBonus).toBe(1);
     expect(sheet.anomalyResist).toBe(2);
     // The base hero is untouched by the layers.
-    expect(run.hero.stats.per).toBe(12);
+    expect(run.hero.stats.per).toBe(11);
   });
 
   it('artifact slots: 1 at start, 2 from level 4, 3 from level 8', () => {
@@ -148,7 +149,7 @@ describe('hero: characteristics, levels, gear (Decorator)', () => {
     expect(heroSheet(run, content).artifactSlots).toBe(3);
   });
 
-  it('levels up at 100 x level XP: pauses the clock, adds HP, even levels raise a characteristic', () => {
+  it('levels up at 100 x level XP: pauses the clock, adds HP, levels 4 and 8 give a characteristic point', () => {
     let run = makeRun({ empty: true });
     const ctx = ctxOf(run);
     grantXp(ctx, 99);
@@ -159,20 +160,24 @@ describe('hero: characteristics, levels, gear (Decorator)', () => {
     run = engine.setClock(run, { paused: true }).run;
     expect(run.autoPause).toBe('levelup');
     expect(codeOf(() => engine.leavePlan(run))).toBe('level_up_pending');
-    expect(codeOf(() => engine.levelUp(run, 'luck' as never))).toBe('bad_stat');
     const hpBefore = run.hero.hp;
-    run = engine.levelUp(run, 'con').run;
+    run = engine.levelUp(run).run;
     expect(run.hero.level).toBe(2);
-    expect(run.hero.stats.con).toBe(13);
-    expect(run.hero.statPoints).toBe(0);
-    expect(run.hero.hp).toBe(hpBefore + 7);
+    expect(run.hero.statPoints).toBe(0); // level 2 gives no point
+    expect(run.hero.hp).toBe(hpBefore + 7); // 6 per level + Con modifier 1
     expect(run.autoPause).toBeNull();
     expect(codeOf(() => engine.levelUp(run, 'con'))).toBe('no_level_up');
-    // Level 3 needs 200 XP and no characteristic.
-    const ctx2 = ctxOf(run);
-    grantXp(ctx2, 200);
-    run = engine.levelUp(run).run;
+    // Level 3 (200 XP) gives no point; level 4 (300 XP) gives one, and the level-up window spends it at once.
+    grantXp(ctxOf(run), 200);
+    run = engine.levelUp(run, 'con').run;
     expect(run.hero.level).toBe(3);
+    expect(run.hero.stats.con).toBe(11);
+    grantXp(ctxOf(run), 300);
+    expect(codeOf(() => engine.levelUp(run, 'luck' as never))).toBe('bad_stat');
+    run = engine.levelUp(run, 'con').run;
+    expect(run.hero.level).toBe(4);
+    expect(run.hero.stats.con).toBe(12);
+    expect(run.hero.statPoints).toBe(0);
   });
 
   it('never goes above the level cap', () => {
@@ -283,7 +288,7 @@ describe('combat', () => {
   it('melee uses Strength and adds it to damage; no ammo needed', () => {
     const run = makeRun({ empty: true });
     placeAt(run, 'depot');
-    run.hero.stats.str = 16;
+    run.hero.stats.str = 13; // +3
     run.inventory = {};
     const { act } = fight(run, dummy({ ac: 10 }), new ScriptedRng().d20(10).push(0.99).d20(2));
     expect(codeOf(() => act('attack'))).toBe('combat_action_unavailable');
@@ -592,20 +597,24 @@ describe('characteristic points: 1 point = +1', () => {
   };
 
   it('a level from statLevels gives one point into the pool (the level-up without a choice keeps it)', () => {
-    const run = levelTo(2);
+    expect(levelTo(3).hero.statPoints).toBe(0);
+    const run = levelTo(4);
     expect(run.hero.statPoints).toBe(1);
-    expect(run.journal.at(-1)).toMatchObject({ type: 'LevelUp', data: { level: 2, stat: null, statPoints: 1 } });
-    // Level 3 gives no point; by level 10 there are five (2, 4, 6, 8, 10).
-    expect(levelTo(3).hero.statPoints).toBe(1);
+    expect(run.journal.at(-1)).toMatchObject({ type: 'LevelUp', data: { level: 4, stat: null, statPoints: 1 } });
+    // By level 10 there are two (levels 4 and 8).
     expect(levelTo(10).hero.statPoints).toBe(content.balance.hero.statLevels.length);
+    expect(content.balance.hero.statLevels).toEqual([4, 8]);
   });
 
   it('spending: +1 to the chosen characteristic whatever its value, one point each, announced', () => {
-    let run = levelTo(4);
+    let run = levelTo(8);
     expect(run.hero.statPoints).toBe(2);
     const dex = run.hero.stats.dex;
+    const dexMod = heroSheet(run, content).mods.dex;
     run = engine.raiseStat(run, 'dex').run;
     expect(run.hero.stats.dex).toBe(dex + 1);
+    // +1 to the characteristic is +1 to its modifier too.
+    expect(heroSheet(run, content).mods.dex).toBe(dexMod + 1);
     expect(run.hero.statPoints).toBe(1);
     expect(run.journal.at(-1)).toMatchObject({ type: 'StatRaised', data: { stat: 'dex', value: dex + 1, left: 1 } });
     // Constitution raises max HP and keeps the wounds: the gain goes to current HP too.
@@ -616,31 +625,32 @@ describe('characteristic points: 1 point = +1', () => {
   });
 
   it('never below zero points, never above maxStat, only real characteristics, not after death', () => {
-    let run = levelTo(2);
+    let run = levelTo(4);
     run = engine.raiseStat(run, 'str').run;
     expect(codeOf(() => engine.raiseStat(run, 'str'))).toBe('no_stat_points');
     expect(run.hero.statPoints).toBe(0);
-    const capped = levelTo(2);
+    const capped = levelTo(4);
     capped.hero.stats.cha = content.balance.hero.maxStat;
     expect(codeOf(() => engine.raiseStat(capped, 'cha'))).toBe('stat_maxed');
     expect(codeOf(() => engine.raiseStat(capped, 'strength'))).toBe('bad_stat');
     // A refused level-up choice changes nothing.
     const pending = makeRun({ empty: true });
-    grantXp(ctxOf(pending), 100);
+    pending.hero.level = 3;
+    grantXp(ctxOf(pending), 300);
     pending.hero.stats.con = content.balance.hero.maxStat;
     expect(codeOf(() => engine.levelUp(pending, 'con'))).toBe('stat_maxed');
-    expect(pending.hero).toMatchObject({ level: 1, pendingLevelUps: 1, statPoints: 0 });
-    const dead = engine.abandon(levelTo(2)).run;
+    expect(pending.hero).toMatchObject({ level: 3, pendingLevelUps: 1, statPoints: 0 });
+    const dead = engine.abandon(levelTo(4)).run;
     expect(codeOf(() => engine.raiseStat(dead, 'str'))).toBe('run_over');
   });
 
   it('the view tells the client the free points, the values and the limits', () => {
-    const run = levelTo(2);
+    const run = levelTo(4);
     const view = buildRunView(run, content);
     expect(view.hero.statPoints).toBe(1);
     expect(view.hero.statMax).toBe(content.balance.hero.maxStat);
     expect(view.hero.baseStats).toEqual(run.hero.stats);
     const config = buildContentView(content).config.hero;
-    expect(config).toMatchObject({ baseStat: 10, minStartStat: 8, maxStartStat: 16, freePoints: 6, maxStat: 20 });
+    expect(config).toMatchObject({ baseStat: 10, minStartStat: 8, maxStartStat: 13, freePoints: 3, maxStat: 15 });
   });
 });

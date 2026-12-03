@@ -54,14 +54,14 @@
   "hero": {
     "baseStat": 10,
     "minStartStat": 8,
-    "freePoints": 6,
-    "maxStartStat": 16,
-    "maxStat": 20,
+    "freePoints": 3,
+    "maxStartStat": 13,
+    "maxStat": 15,
     "levelCap": 10,
     "xpPerLevel": 100,
     "hpBase": 12,
     "hpPerLevel": 6,
-    "statLevels": [2, 4, 6, 8, 10],
+    "statLevels": [4, 8],
     "artifactSlots": [
       { "level": 1, "slots": 1 },
       { "level": 4, "slots": 2 },

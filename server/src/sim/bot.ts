@@ -39,10 +39,10 @@ export interface BotResult {
 }
 
 const STYLE = {
-  cautious: { stats: { dex: 4, con: 2 }, fleeAt: 0.3, homeAt: 0.55, food: 14, dangerBonus: 0, skipRisky: true, maxDanger: 99 },
-  risky: { stats: { dex: 4, con: 2 }, fleeAt: 0.2, homeAt: 0.45, food: 11, dangerBonus: 1, skipRisky: false, maxDanger: 99 },
+  cautious: { stats: { dex: 2, con: 1 }, fleeAt: 0.3, homeAt: 0.55, food: 14, dangerBonus: 0, skipRisky: true, maxDanger: 99 },
+  risky: { stats: { dex: 2, con: 1 }, fleeAt: 0.2, homeAt: 0.45, food: 11, dangerBonus: 1, skipRisky: false, maxDanger: 99 },
   // Farms only the safest points (danger 1) forever: checks that safe farming does not pay off.
-  farmer: { stats: { dex: 4, con: 2 }, fleeAt: 0.3, homeAt: 0.55, food: 14, dangerBonus: 0, skipRisky: true, maxDanger: 1 },
+  farmer: { stats: { dex: 2, con: 1 }, fleeAt: 0.3, homeAt: 0.55, food: 14, dangerBonus: 0, skipRisky: true, maxDanger: 1 },
 } as const;
 
 /**
