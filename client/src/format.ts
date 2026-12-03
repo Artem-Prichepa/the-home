@@ -50,6 +50,7 @@ export function useEventText(): (e: DomainEvent) => string {
         after: d.after,
         qty: d.qty,
         minutes: d.minutes,
+        value: d.value,
       };
       let key = e.type;
       if (e.type === 'DayNightChanged') key += d.night ? '_night' : '_day';

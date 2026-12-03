@@ -70,7 +70,7 @@ export function NewRunScreen({ force = false, onCancel }: { force?: boolean; onC
   const { t } = useTranslation();
   const { content, startRun, login, signOut } = useGame();
   const errorText = useErrorText();
-  const cfg = content?.config.hero ?? { baseStat: 10, freePoints: 6, maxStartStat: 16 };
+  const cfg = content?.config.hero ?? { baseStat: 10, minStartStat: 8, freePoints: 6, maxStartStat: 16 };
   const [alloc, setAlloc] = useState<Record<Stat, number>>({ str: 0, dex: 0, con: 0, per: 0, cha: 0 });
   const [error, setError] = useState<string | null>(null);
   const spent = STATS.reduce((n, s) => n + alloc[s], 0);
@@ -78,7 +78,8 @@ export function NewRunScreen({ force = false, onCancel }: { force?: boolean; onC
   const mod = (v: number) => Math.floor((v - 10) / 2);
   const change = (s: Stat, d: number) => {
     const next = alloc[s] + d;
-    if (next < 0 || cfg.baseStat + next > cfg.maxStartStat || (d > 0 && left <= 0)) return;
+    // One point = +1; lowering a characteristic (down to minStartStat) gives the point back.
+    if (cfg.baseStat + next < cfg.minStartStat || cfg.baseStat + next > cfg.maxStartStat || (d > 0 && left <= 0)) return;
     setAlloc({ ...alloc, [s]: next });
   };
 
@@ -107,7 +108,7 @@ export function NewRunScreen({ force = false, onCancel }: { force?: boolean; onC
                   <span className={cx(ui.dim, ui.small)}>{t(`stat.${statKey}.desc`)}</span>
                 </div>
                 <div className={ui.stepper}>
-                  <button type="button" onClick={() => change(statKey, -1)} disabled={alloc[statKey] === 0} aria-label={`${t(`stat.${statKey}.name`)} −`}>
+                  <button type="button" onClick={() => change(statKey, -1)} disabled={value <= cfg.minStartStat} aria-label={`${t(`stat.${statKey}.name`)} −`}>
                     −
                   </button>
                   <b>{value}</b>

@@ -7,6 +7,7 @@ import ukEncounters from './locales/uk/encounters.json';
 import ukStandoff from './locales/uk/standoff.json';
 import ukRoutes from './locales/uk/routes.json';
 import ukDev from './locales/uk/dev.json';
+import ukStats from './locales/uk/stats.json';
 import enUi from './locales/en/ui.json';
 import enWorld from './locales/en/world.json';
 import enScenarios from './locales/en/scenarios.json';
@@ -14,6 +15,7 @@ import enEncounters from './locales/en/encounters.json';
 import enStandoff from './locales/en/standoff.json';
 import enRoutes from './locales/en/routes.json';
 import enDev from './locales/en/dev.json';
+import enStats from './locales/en/stats.json';
 
 export const LANGS = ['uk', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
@@ -38,8 +40,8 @@ document.documentElement.lang = initial;
 
 void i18n.use(initReactI18next).init({
   resources: {
-    uk: { translation: merge(ukUi, ukWorld, ukScenarios, ukEncounters, ukStandoff, ukRoutes, ukDev) },
-    en: { translation: merge(enUi, enWorld, enScenarios, enEncounters, enStandoff, enRoutes, enDev) },
+    uk: { translation: merge(ukUi, ukWorld, ukScenarios, ukEncounters, ukStandoff, ukRoutes, ukDev, ukStats) },
+    en: { translation: merge(enUi, enWorld, enScenarios, enEncounters, enStandoff, enRoutes, enDev, enStats) },
   },
   lng: initial,
   fallbackLng: 'en',

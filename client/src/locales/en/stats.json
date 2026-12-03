@@ -1,0 +1,9 @@
+{
+  "events": {
+    "StatRaised": "{{stat}} is now {{value}}."
+  },
+  "errors": {
+    "no_stat_points": "No free characteristic points.",
+    "bad_stat": "No such characteristic."
+  }
+}
