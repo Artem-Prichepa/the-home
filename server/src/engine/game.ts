@@ -4,7 +4,7 @@ import type { DevCommand } from './dev/devCommands';
 import { createCtx, type Ctx } from './events';
 import { graphOf } from './graph';
 import { addItem } from './hero/inventory';
-import { applyLevelUp, validateStartStats } from './hero/leveling';
+import { applyLevelUp, spendStatPoint, validateStartStats } from './hero/leveling';
 import { heroSheet } from './hero/stats';
 import { deriveRng, nextRng, type Rng } from './rng';
 import { syncAutoPause } from './run/lifecycle';
@@ -49,7 +49,7 @@ export class GameEngine {
       autoPause: null,
       rngSeed: seed >>> 0,
       tickCounter: 0,
-      hero: { stats, level: 1, xp: 0, hp: 1, pendingLevelUps: 0 },
+      hero: { stats, level: 1, xp: 0, hp: 1, pendingLevelUps: 0, statPoints: 0 },
       food: b.start.food,
       coupons: b.start.coupons,
       couponsEarnedTotal: 0,
@@ -198,8 +198,14 @@ export class GameEngine {
     return this.play(state, (ops) => ops.encounter(action));
   }
 
+  /** Confirms a level-up; on a level with a characteristic point, `stat` spends it at once (or it waits in the pool). */
   levelUp(state: RunState, stat?: Stat): OpResult {
     return this.op(state, (ctx) => applyLevelUp(ctx, stat));
+  }
+
+  /** Spends one free characteristic point: +1 to `stat` (the client can only ask for this "+1"). */
+  raiseStat(state: RunState, stat: string): OpResult {
+    return this.op(state, (ctx) => spendStatPoint(ctx, stat));
   }
 
   /**

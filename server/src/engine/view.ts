@@ -254,6 +254,10 @@ export function buildRunView(run: RunState, content: Content) {
       artifactSlots: sheet.artifactSlots,
       layers: sheet.layers,
       pendingLevelUps: run.hero.pendingLevelUps,
+      /** Free characteristic points: each one is "+1" to a characteristic (POST /runs/:id/stat). */
+      statPoints: run.hero.statPoints,
+      /** The highest value a characteristic can reach with points (balance.hero.maxStat). */
+      statMax: content.balance.hero.maxStat,
       nextLevel,
       nextLevelNeedsStat: needsStatChoice(nextLevel, content),
       levelCap: b.hero.levelCap,
@@ -319,6 +323,7 @@ export function buildContentView(content: Content) {
       time: b.time,
       hero: {
         baseStat: b.hero.baseStat,
+        minStartStat: b.hero.minStartStat,
         freePoints: b.hero.freePoints,
         maxStartStat: b.hero.maxStartStat,
         maxStat: b.hero.maxStat,

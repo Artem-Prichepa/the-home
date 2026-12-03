@@ -373,6 +373,8 @@ export interface HeroState {
   xp: number;
   hp: number;
   pendingLevelUps: number;
+  /** Free characteristic points (from level-ups), each spent as +1 to one characteristic. */
+  statPoints: number;
 }
 
 export interface RunState {

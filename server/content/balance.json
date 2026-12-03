@@ -53,6 +53,7 @@
   },
   "hero": {
     "baseStat": 10,
+    "minStartStat": 8,
     "freePoints": 6,
     "maxStartStat": 16,
     "maxStat": 20,

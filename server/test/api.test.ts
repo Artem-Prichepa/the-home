@@ -97,12 +97,19 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     expect(content.body.links).toHaveLength(22);
 
     expect((await api.post('/runs', { stats: { str: 9 } })).body.error.code).toBe('bad_stats');
+    expect((await api.post('/runs', { stats: { str: -3 } })).body.error.code).toBe('bad_stats');
     expect((await api.post('/runs', { stats: { luck: 1 } })).status).toBe(400);
     const created = await api.post('/runs', { stats: { dex: 3, per: 3 } });
     expect(created.status).toBe(201);
     const id = created.body.run.id as number;
     expect(created.body.run.clock.paused).toBe(true);
     expect((await api.post('/runs', {})).body.error.code).toBe('run_exists');
+    // Characteristic points: the client only asks for "+1"; a new hero has no free points yet.
+    expect(created.body.run.hero.statPoints).toBe(0);
+    const noPoints = await api.post(`/runs/${id}/stat`, { stat: 'dex' });
+    expect([noPoints.status, noPoints.body.error.code]).toEqual([409, 'no_stat_points']);
+    expect((await api.post(`/runs/${id}/stat`, { stat: 'luck' })).status).toBe(400);
+    expect((await api.post(`/runs/${id}/stat`, { stat: 'dex', amount: 5 })).status).toBe(400);
 
     // Paused: advance is rejected; after unpausing time moves and the state is persisted.
     expect((await api.post(`/runs/${id}/advance`, { minutes: 5 })).body.error.code).toBe('clock_paused');

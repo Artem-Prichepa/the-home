@@ -32,35 +32,81 @@ export function grantXp(ctx: Ctx, amount: number, deltas?: Deltas): void {
 
 export const needsStatChoice = (level: number, content: Content): boolean => content.balance.hero.statLevels.includes(level);
 
-/** Confirms one pending level-up. Even levels (2, 4, 6, 8, 10) also raise a chosen characteristic by 1. */
+/** Raises max HP and keeps the hero's wounds: the gain of max HP is added to the current HP. */
+function withHpGain(ctx: Ctx, change: () => void): number {
+  const before = heroSheet(ctx.run, ctx.content).maxHp;
+  change();
+  const after = heroSheet(ctx.run, ctx.content).maxHp;
+  ctx.run.hero.hp = Math.min(after, ctx.run.hero.hp + Math.max(0, after - before));
+  return after - before;
+}
+
+/** Checks that one free point can go into `stat` (a real characteristic, a free point, below the maximum). */
+function assertCanRaise(ctx: Ctx, stat: string | undefined): asserts stat is Stat {
+  const hero = ctx.run.hero;
+  if (!stat || !(STATS as readonly string[]).includes(stat)) throw new GameError('bad_stat', { stat: stat ?? null }, 400);
+  if (hero.statPoints < 1) throw new GameError('no_stat_points');
+  if (hero.stats[stat as Stat] >= ctx.content.balance.hero.maxStat) throw new GameError('stat_maxed', { stat });
+}
+
+/** One point = +1 to one characteristic, whatever its value; points never go below zero. */
+export function spendStatPoint(ctx: Ctx, stat: string): void {
+  assertCanRaise(ctx, stat);
+  const hero = ctx.run.hero;
+  withHpGain(ctx, () => {
+    hero.stats[stat] += 1;
+    hero.statPoints -= 1;
+  });
+  ctx.emit('StatRaised', { stat, value: hero.stats[stat], left: hero.statPoints });
+}
+
+/**
+ * Confirms one pending level-up. Levels from balance.hero.statLevels (2, 4, 6, 8, 10) also give one characteristic
+ * point. If `stat` is given the point is spent at once (the level-up window does so), otherwise it waits in the pool.
+ */
 export function applyLevelUp(ctx: Ctx, stat: Stat | undefined): void {
   const { run, content } = ctx;
   const hero = run.hero;
   if (hero.pendingLevelUps <= 0) throw new GameError('no_level_up');
   const newLevel = hero.level + 1;
-  const before = heroSheet(run, content).maxHp;
-  if (needsStatChoice(newLevel, content)) {
-    if (!stat || !STATS.includes(stat)) throw new GameError('stat_required', { level: newLevel }, 400);
-    if (hero.stats[stat] >= content.balance.hero.maxStat) throw new GameError('stat_maxed', { stat });
-    hero.stats[stat] += 1;
+  const point = needsStatChoice(newLevel, content);
+  // Check the choice before changing anything, so a refused level-up leaves the run as it was.
+  if (point && stat !== undefined) {
+    hero.statPoints += 1;
+    try {
+      assertCanRaise(ctx, stat);
+    } finally {
+      hero.statPoints -= 1;
+    }
   }
-  hero.level = newLevel;
-  hero.pendingLevelUps -= 1;
-  const after = heroSheet(run, content).maxHp;
-  hero.hp = Math.min(after, hero.hp + Math.max(0, after - before));
-  ctx.emit('LevelUp', { level: newLevel, stat: needsStatChoice(newLevel, content) ? stat : null, hp: after - before });
+  const hpGain = withHpGain(ctx, () => {
+    hero.level = newLevel;
+    hero.pendingLevelUps -= 1;
+    if (point) {
+      hero.statPoints += 1;
+      if (stat !== undefined) {
+        hero.stats[stat] += 1;
+        hero.statPoints -= 1;
+      }
+    }
+  });
+  ctx.emit('LevelUp', { level: newLevel, stat: point && stat !== undefined ? stat : null, hp: hpGain, statPoints: hero.statPoints });
 }
 
-/** Validates the starting allocation: base value in every stat plus the free points, capped per stat. */
+/**
+ * Validates the starting allocation: every characteristic starts at baseStat (10); one point raises it by 1 (up to
+ * maxStartStat, 16), lowering it by 1 (down to minStartStat, 8) gives one point back. At most freePoints (6) may be
+ * spent in total; points left unspent at the start are lost, so lowered characteristics cannot be cashed in later.
+ */
 export function validateStartStats(alloc: Partial<Record<Stat, number>> | undefined, content: Content): Record<Stat, number> {
   const h = content.balance.hero;
   const stats = {} as Record<Stat, number>;
   let spent = 0;
   for (const s of STATS) {
     const add = alloc?.[s] ?? 0;
-    if (!Number.isInteger(add) || add < 0) throw new GameError('bad_stats', {}, 400);
+    if (!Number.isInteger(add)) throw new GameError('bad_stats', {}, 400);
     stats[s] = h.baseStat + add;
-    if (stats[s] > h.maxStartStat) throw new GameError('bad_stats', { stat: s }, 400);
+    if (stats[s] > h.maxStartStat || stats[s] < h.minStartStat) throw new GameError('bad_stats', { stat: s }, 400);
     spent += add;
   }
   if (spent > h.freePoints) throw new GameError('bad_stats', { spent }, 400);

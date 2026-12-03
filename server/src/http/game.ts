@@ -96,7 +96,8 @@ export class GameService {
   }
 }
 
-const statsSchema = z.object(Object.fromEntries(STATS.map((s) => [s, z.number().int().min(0).max(10).optional()]))).strict();
+// Start allocation per characteristic, relative to the base value: negative lowers it (and gives a point back).
+const statsSchema = z.object(Object.fromEntries(STATS.map((s) => [s, z.number().int().min(-10).max(10).optional()]))).strict();
 const id = z.string().min(1).max(64);
 
 const schemas = {
@@ -112,6 +113,7 @@ const schemas = {
   equip: z.object({ slot: z.enum(SLOTS as [string, ...string[]]), itemId: id.nullable() }),
   use: z.object({ itemId: id }),
   levelup: z.object({ stat: z.enum(STATS).optional() }),
+  stat: z.object({ stat: z.enum(STATS) }).strict(),
   npc: z.object({ npcId: id, action: id, itemId: id.optional(), qty: z.number().int().min(1).max(999).optional() }),
   camp: z.object({ hours: z.number().int().min(1).max(24) }),
   cancel: z.object({ how: z.enum(['stop', 'return', 'cancel']).optional() }),
@@ -231,6 +233,15 @@ export function gameRouter(service: GameService): Router {
     asyncHandler(async (req, res) => {
       const { itemId } = schemas.use.parse(req.body);
       res.json(await service.apply(user(req), runId(req), (e, run) => e.useItem(run, itemId)));
+    }),
+  );
+
+  // One free characteristic point: "+1" to one characteristic. Everything else is checked by the engine.
+  router.post(
+    '/runs/:id/stat',
+    asyncHandler(async (req, res) => {
+      const { stat } = schemas.stat.parse(req.body);
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.raiseStat(run, stat)));
     }),
   );
 

@@ -263,6 +263,8 @@ model Run {
   xp                 Int
   hp                 Int
   pendingLevelUps    Int       @map("pending_level_ups")
+  /// Free characteristic points from level-ups (each one is +1 to a characteristic).
+  statPoints         Int       @default(0) @map("stat_points")
   str                Int
   dex                Int
   con                Int
