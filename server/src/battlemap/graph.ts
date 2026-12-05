@@ -3,6 +3,7 @@
  * A pure check (no files): which maps the hero can never reach from the start map, and which portals lead nowhere.
  * Pure code: the client may import it like ./core.
  */
+import { ZONE_EXIT } from './core';
 
 /** What the check needs of one map: its entry ids and where its portals lead. */
 export interface GraphMap {
@@ -54,6 +55,8 @@ export function checkLocationGraph(location: GraphLocation, maps: ReadonlyMap<st
     const next: string[] = [];
     for (const portal of map.portals) {
       const { to } = portal;
+      // The way out to the Zone map is no edge and leads nowhere wrong.
+      if (to.map === ZONE_EXIT) continue;
       const reason: PortalTargetProblem | null = !inLocation.has(to.map)
         ? 'outside'
         : !present(to.map)

@@ -32,6 +32,7 @@ import {
   RESERVED_MAP_IDS,
   ROTATIONS,
   SPAWN_BEHAVIORS,
+  ZONE_EXIT,
   ZONES,
   type BattleCatalog,
   type BattleMap,
@@ -119,7 +120,7 @@ const mapSchema = z
             y: coord,
             w: size.default(1),
             h: size.default(1),
-            to: z.object({ map: slug, entry: slug }).strict(),
+            to: z.object({ map: z.union([slug, z.literal(ZONE_EXIT)]), entry: slug }).strict(),
             label: z.string().trim().min(1).max(80).optional(),
             lock: lockSchema.optional(),
           })
@@ -478,6 +479,7 @@ export function validateBattleMap(input: unknown, catalog: BattleCatalog, option
     const targets = options.targets;
     map.portals.forEach((portal, i) => {
       const { map: target, entry } = portal.to;
+      if (target === ZONE_EXIT) return;
       const entries = target === map.id ? map.entries.map((e) => e.id) : targets.get(target);
       if (!entries) warn({ code: 'portal_target_missing', path: `portals.${i}.to`, params: { id: portal.id, map: target, entry, reason: 'map' } });
       else if (!entries.includes(entry)) warn({ code: 'portal_target_missing', path: `portals.${i}.to`, params: { id: portal.id, map: target, entry, reason: 'entry' } });

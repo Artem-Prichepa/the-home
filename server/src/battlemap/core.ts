@@ -17,6 +17,11 @@ export const FOLDER_RE = /^[a-z0-9_-]+(\/[a-z0-9_-]+)*$/;
 export const MAP_ID_RE = /^[a-z0-9-]+$/;
 /** The catalog files (objects.json, containers.json) share the folder with the maps, so no map may take their ids. */
 export const RESERVED_MAP_IDS: readonly string[] = ['objects', 'containers'];
+/**
+ * Target map of a portal that leads out of the location to the Zone map (the visit ends there). It is not a map id
+ * (`$` is not allowed in one), and the target entry of such a portal is not used.
+ */
+export const ZONE_EXIT = '$zone';
 /** Width and height in cells (the JSON body limit of the API keeps a 48x48 map well inside 100 kB). */
 export const MAP_SIZE = { min: 4, max: 48 } as const;
 /** Size of one cell on screen, in pixels. */
@@ -79,6 +84,7 @@ export interface MapPortal extends Point {
   /** Size in cells (1 when absent in the input; always written on save). */
   w: number;
   h: number;
+  /** `map` is another map of the location, or ZONE_EXIT (back to the Zone map; `entry` is then not used). */
   to: { map: string; entry: string };
   /** Readable caption (Ukrainian), e.g. "Нагору". */
   label?: string;
