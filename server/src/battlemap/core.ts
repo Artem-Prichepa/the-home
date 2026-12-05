@@ -6,6 +6,8 @@
  */
 
 export const BATTLEMAP_VERSION = 1;
+/** A catalog folder: lower-case segments joined by `/`, no empty segments, no dots (so no `..`). */
+export const FOLDER_RE = /^[a-z0-9_-]+(\/[a-z0-9_-]+)*$/;
 /** Map ids are file names: lower-case letters, digits and dashes only (no dots, no slashes). */
 export const MAP_ID_RE = /^[a-z0-9-]+$/;
 /** `objects` is the catalog file (objects.json) in the same folder, so no map may take that id. */
@@ -77,6 +79,10 @@ export interface BattleMap {
 
 export interface ObjectDef {
   id: string;
+  /** Folder of the editor's object tree, segments joined by `/` (e.g. `nature/rocks`); none means "no folder". */
+  folder?: string;
+  /** Readable name in the editor (Ukrainian); the id is shown when it is missing. */
+  label?: string;
   footprint: { w: number; h: number };
   passable: boolean;
   blocksLos: boolean;

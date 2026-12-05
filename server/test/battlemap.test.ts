@@ -267,6 +267,19 @@ describe('battle map: validation', () => {
     expect(codes(null)).toEqual(['schema']);
   });
 
+  it('the catalog takes objects with and without `folder` and `label`; a bad folder is refused', () => {
+    const crate = catalog.objects.find((o) => o.id === 'crate-wood')!;
+    const { folder: _f, label: _l, ...bare } = crate;
+    expect(validateCatalog({ ...catalog, objects: [bare] }).ok).toBe(true);
+    expect(validateCatalog({ ...catalog, objects: [{ ...bare, folder: 'props', label: 'Ящик' }] }).ok).toBe(true);
+    expect(validateCatalog({ ...catalog, objects: [{ ...bare, folder: 'props/containers/small_1' }] }).ok).toBe(true);
+    for (const folder of ['', '/props', 'props/', 'props//boxes', '../props', 'props/..', 'props/./boxes', 'Props', 'props\boxes']) {
+      expect(validateCatalog({ ...catalog, objects: [{ ...bare, folder }] }).ok, folder).toBe(false);
+    }
+    expect(validateCatalog({ ...catalog, objects: [{ ...bare, label: '   ' }] }).ok).toBe(false);
+    expect(catalog.objects.every((o) => o.folder && o.label)).toBe(true);
+  });
+
   it('the catalog checks openable objects and duplicates', () => {
     const door = catalog.objects.find((o) => o.id === 'door-wood')!;
     expect(validateCatalog({ ...catalog, objects: [...catalog.objects, door] }).issues.map((i) => i.code)).toEqual(['duplicate_id']);

@@ -10,6 +10,7 @@ import {
   COVERS,
   deriveGrid,
   fitsInMap,
+  FOLDER_RE,
   inBounds,
   MAP_ID_RE,
   MAP_SIZE,
@@ -87,6 +88,8 @@ const mapSchema = z
 const objectDefSchema = z
   .object({
     id: slug,
+    folder: z.string().max(128).regex(FOLDER_RE).optional(),
+    label: z.string().trim().min(1).max(80).optional(),
     footprint: z.object({ w: z.number().int().min(1).max(16), h: z.number().int().min(1).max(16) }).strict(),
     passable: z.boolean(),
     blocksLos: z.boolean(),
