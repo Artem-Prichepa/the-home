@@ -6,9 +6,9 @@
 |---|---|---|
 | Repository | Доступ до даних через інтерфейси; Prisma + PostgreSQL і in-memory | `server/src/repo/` |
 | State | Стан забігу, стан точки, стан годинника | `server/src/engine/run/states.ts`, `scenes/points.ts`, `clock.ts` |
-| Strategy | Дії бою; ріст табору; рух групи; шанс події в зоні | `combat/combat.ts`, `world/campStrategies.ts`, `world/unitStrategies.ts`, `world/zones.ts` |
+| Strategy | Дії бою; ріст табору; рух групи; шанс події в зоні; поведінка ворогів у бою на сітці | `combat/combat.ts`, `world/campStrategies.ts`, `world/unitStrategies.ts`, `world/zones.ts`, `battle/ai.ts` |
 | Factory | Ворог із шаблону; вміст точки й сценарій | `combat/enemyFactory.ts`, `scenes/points.ts` |
-| Command | Тривалі дії гравця | `actions/commands.ts` |
+| Command | Тривалі дії гравця; дії в бою на сітці | `actions/commands.ts`, `battle/commands.ts` |
 | Observer | EventBus доменних подій | `events.ts` |
 | Decorator | Ефективні характеристики героя шарами | `hero/stats.ts` |
 
@@ -157,6 +157,7 @@ stateDiagram-v2
 - `UnitStrategy` (`world/unitStrategies.ts`): змінені полюють уночі й повертаються на світанку, ключники патрулюють і захоплюють, сусіди водять каравани.
 - `RoadChanceStrategy` (`world/zones.ts`): годинна ставка події в зоні за видом.
 - `EncounterActionStrategy` (`encounter/encounter.ts`): дії покрокової зустрічі з групою — `HideStrategy`, `AmbushStrategy`, `WaitStrategy`, `FleeStrategy`, `FightStrategy`, `ParleyStrategy`. Кожна має `unavailable` (причина блокування для клієнта), `check` (стат і DC для клієнта) і `execute` (кидок d20 і наслідок без зміни стану).
+- `EnemyBehavior` (`battle/ai.ts`): поведінка ворога в бою на сітці — `RushBehavior`, `KeepDistanceBehavior`, `SeekCoverBehavior`; яку саме, задає поле `tactics.behavior` ворога в `enemies.json`. `decide()` лише пропонує наступну команду, а її перевіряють ті самі правила, що й команду гравця.
 
 **Чому саме він.** Кожну стратегію тестовано окремо (ріст уночі й удень, мисливський цикл, захоплення, ступені успіху атак), а клієнт отримує список дій бою з причинами недоступності прямо від стратегій.
 
@@ -270,6 +271,8 @@ classDiagram
 **Проблема.** Дії гравця тривають у часі (подорож години, пошук десятки хвилин), поки світ живе. Дію треба зберегти в базу між запитами, просувати разом із годинником, завершити або перервати (зустріччю, нападом, рішенням гравця). Кожна дія завершується по-різному.
 
 **Рішення.** Абстрактний `Command` з `start`, `tick(minutes)`, `complete`, `interrupt(reason)`. Серіалізована частина (`ActionState`: тип, минуло, тривалість, дані) зберігається в `run_actions`; `commandFor(state)` відновлює об'єкт команди за типом. Команди: `TravelCommand` (рух по ребрах, проміжні вузли, розворот), `SearchCommand` (відкриває сцену), `RestCommand`, `CampCommand` (привал, події `CampMade`/`CampBroken`), `HealCommand`, `TradeCommand`, `EquipCommand`. `startCommand` гарантує, що одночасно йде одна дія.
+
+Бій на сітці (`battle/commands.ts`) має власні миттєві команди `move`, `attack`, `useItem`, `openObject`, `endTurn`: `parseCommand` (фабрика з того, що надіслав клієнт) створює об'єкт `BattleCommand` з `validate()` (перевіряє правила й повертає вартість у діях, нічого не змінюючи) і `execute()`; інвокер `act()` перевіряє чергу й залишок дій, тож відхилена команда нічого не змінює. Ті самі команди виконують і поведінки ворогів.
 
 Окремо, для миттєвих рішень, є `EncounterCommand` (`encounter/encounter.ts`): класична команда-запит з `validate()` (режим, відома дія, доступність, група ще на місці) і `execute()` (стратегія → наслідок → подія `EncounterResolved`). Вона не наслідує `Command` тривалих дій, бо не триває в часі; викликається з `EncounterModeState.encounter()`.
 
