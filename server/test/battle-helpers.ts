@@ -4,6 +4,10 @@ import type { BattleCatalog, BattleMap, MapObject, MapZones } from '../src/battl
 import { BATTLEMAPS_DIR } from '../src/battlemap/store';
 import { validateBattleMap, validateCatalog } from '../src/battlemap/validate';
 import { loadGridContent } from '../src/content/loader';
+import { startBattle, type BattleSetup } from '../src/engine/battle/battle';
+import type { BattleEnv, BattleState } from '../src/engine/battle/types';
+import type { CombatEnemy, RunState } from '../src/engine/types';
+import { content, ctxOf, makeRun } from './helpers';
 
 export const grid = loadGridContent();
 
@@ -63,4 +67,55 @@ export function mapOf(rows: string[]): BattleMap {
     cells: [],
     zones,
   };
+}
+
+/** An enemy straight from its template, at its own level (what EnemyFactory gives without scaling). */
+export function enemyOf(id: string, patch: Partial<CombatEnemy> = {}): CombatEnemy {
+  const t = content.enemies.find((e) => e.id === id);
+  if (!t) throw new Error(`no enemy ${id}`);
+  return {
+    templateId: t.id,
+    kind: t.kind,
+    level: t.level,
+    hp: t.hp,
+    maxHp: t.hp,
+    ac: t.ac,
+    attackBonus: t.attackBonus,
+    damageDice: t.damageDice,
+    damageBonus: 0,
+    fleeDc: 0,
+    xp: t.xp,
+    icon: t.icon,
+    ...patch,
+  };
+}
+
+export function envOf(map: BattleMap, run: RunState = makeRun({ empty: true }), catalog: BattleCatalog = testCatalog): BattleEnv {
+  return { ctx: ctxOf(run), grid, map, catalog };
+}
+
+/** A battle on `map` with the enemies' first turns not played yet. */
+export function battleOn(map: BattleMap, enemies: (CombatEnemy | string)[], setup: Partial<BattleSetup> = {}, run?: RunState): { env: BattleEnv; battle: BattleState } {
+  const env = envOf(map, run);
+  const battle = startBattle(env, {
+    seed: 1,
+    enemies: enemies.map((e) => ({ enemy: typeof e === 'string' ? enemyOf(e) : e })),
+    runEnemies: false,
+    ...setup,
+  });
+  return { env, battle };
+}
+
+/** Gives the turn to `id` with a full set of actions (tests set up the moment they look at). */
+export function turnOf(env: BattleEnv, battle: BattleState, id: string): void {
+  battle.turn = battle.order.indexOf(id);
+  battle.actionsLeft = env.grid.rules.actionsPerTurn;
+  battle.attacksThisTurn = 0;
+}
+
+export function place(battle: BattleState, id: string, x: number, y: number): void {
+  const c = battle.combatants.find((b) => b.id === id);
+  if (!c) throw new Error(`no combatant ${id}`);
+  c.x = x;
+  c.y = y;
 }

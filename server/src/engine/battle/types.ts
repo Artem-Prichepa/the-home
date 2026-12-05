@@ -123,8 +123,10 @@ export interface BattleState {
   combatants: Combatant[];
   /** Current state of every openable object, by its index in map.objects (JSON keys are strings). */
   open: Record<string, boolean>;
-  /** The hero's weapon (equipment cannot change during a battle) and the rounds in it (they are also in the bag). */
-  weaponId: string | null;
+  /**
+   * Rounds in the magazine of the hero's weapon (run.equipment.weapon; there is no way to change it in a battle).
+   * They are counted in the bag too: a shot takes them from both, a reload only fills the magazine from the bag.
+   */
   loaded: number;
   status: BattleStatus;
   /** What the battle changed in the run: HP, spent items, XP for kills, loot of a victory. */
