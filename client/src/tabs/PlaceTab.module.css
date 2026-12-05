@@ -23,26 +23,26 @@
 }
 .planFence {
   fill: none;
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.25;
   stroke-width: 0.3;
   stroke-dasharray: 2 1;
 }
 .planPath {
   fill: none;
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.14;
   stroke-width: 0.8;
 }
 .planBuilding rect,
 .planBuilding ellipse {
   fill: #1e1e20;
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.4;
   stroke-width: 0.3;
 }
 .planBuilding line {
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.25;
   stroke-width: 0.25;
 }
@@ -63,11 +63,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #0d0d0f;
+  background: var(--bg-deep);
   border: 2px solid var(--dim);
   border-radius: 50%;
   font-weight: 700;
-  color: #eeeef0;
+  color: var(--text-bright);
 }
 .spotQuiet .spotN {
   border-color: var(--good);
@@ -90,7 +90,7 @@
 }
 .spotName {
   padding: 0 5px;
-  background: #0d0d0fcc;
+  background: color-mix(in srgb, var(--bg-deep) 80%, transparent);
   border-radius: 2px;
   font-size: 10px;
   white-space: nowrap;
@@ -141,7 +141,7 @@
   color: var(--dim);
 }
 .tradeRow b {
-  color: #eeeef0;
+  color: var(--text-bright);
 }
 .modalWide {
   width: min(1100px, 100%);
@@ -197,7 +197,7 @@
 .planZoom button {
   width: 26px;
   height: 26px;
-  background: #0d0d0f;
+  background: var(--bg-deep);
   border: 1px solid var(--line);
   border-radius: 3px;
   color: var(--text);
@@ -237,12 +237,12 @@
   stroke-dasharray: 1 1.4;
 }
 .planPost {
-  fill: #c6c6c8;
+  fill: var(--ink);
   fill-opacity: 0.4;
 }
 .planRoadBase {
   fill: none;
-  stroke: #0d0d0f;
+  stroke: var(--bg-deep);
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-opacity: 0.5;
@@ -258,8 +258,8 @@
   stroke-dasharray: 1.2 1.6;
 }
 .planTent {
-  fill: #252527;
-  stroke: #c6c6c8;
+  fill: var(--panel-3);
+  stroke: var(--ink);
   stroke-opacity: 0.4;
   stroke-width: 0.25;
 }
@@ -268,14 +268,14 @@
   fill-opacity: 0.8;
 }
 .planTree ellipse {
-  fill: #252527;
+  fill: var(--panel-3);
   stroke: #6f8a4a;
   stroke-opacity: 0.4;
   stroke-width: 0.2;
 }
 .planRubble {
   fill: #232325;
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.3;
   stroke-width: 0.2;
 }
@@ -289,7 +289,7 @@
 .planCrate rect,
 .planCrate ellipse {
   fill: #2a2418;
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.35;
   stroke-width: 0.2;
 }
@@ -312,7 +312,7 @@
   stroke-width: 0.5;
 }
 .planBuilding .planBreach {
-  fill: #0d0d0f;
+  fill: var(--bg-deep);
   stroke: none;
 }
 .spotResults {
@@ -348,12 +348,12 @@
 .planFurn rect,
 .planFurn circle {
   fill: #2c2a1c;
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.45;
   stroke-width: 0.15;
 }
 .planFurn line {
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.35;
   stroke-width: 0.12;
 }
@@ -362,14 +362,14 @@
   stroke-opacity: 0.45;
 }
 .planBuilding .planRidge {
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.12;
   stroke-width: 0.15;
 }
 .planBuilding .planVent,
 .planBuilding .planChimney {
   fill: #101012;
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.4;
   stroke-width: 0.2;
 }
@@ -382,7 +382,7 @@
 }
 .planStone {
   fill: #333335;
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.25;
   stroke-width: 0.1;
 }
@@ -401,12 +401,12 @@
 }
 .planBench rect {
   fill: #3a3220;
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.4;
   stroke-width: 0.15;
 }
 .planBench line {
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.35;
   stroke-width: 0.2;
 }
@@ -421,13 +421,13 @@
 }
 .planLog {
   fill: #4a3a22;
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.3;
   stroke-width: 0.1;
 }
 .planSandbag {
   fill: #6b5d3a;
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.35;
   stroke-width: 0.12;
 }
@@ -448,7 +448,7 @@
 }
 .planRubbleCrack {
   fill: none;
-  stroke: #c6c6c8;
+  stroke: var(--ink);
   stroke-opacity: 0.25;
   stroke-width: 0.1;
 }

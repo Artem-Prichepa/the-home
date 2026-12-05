@@ -63,7 +63,7 @@
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #eeeef0;
+  color: var(--text-bright);
 }
 
 .link {
@@ -150,16 +150,16 @@
 }
 .btn:hover:not(:disabled) {
   border-color: var(--accent);
-  color: #eeeef0;
+  color: var(--text-bright);
 }
 .btnPrimary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #131315;
+  color: var(--on-accent);
 }
 .btnPrimary:hover:not(:disabled) {
   filter: brightness(1.08);
-  color: #131315;
+  color: var(--on-accent);
 }
 .btnDanger {
   border-color: color-mix(in srgb, var(--bad) 70%, var(--line));
@@ -214,7 +214,7 @@
 .kv dd {
   margin: 0;
   text-align: right;
-  color: #e9e9eb;
+  color: var(--text-bright);
 }
 
 .tile {
@@ -229,7 +229,7 @@
 }
 .tile b {
   font-size: 17px;
-  color: #eeeef0;
+  color: var(--text-bright);
 }
 
 .segmented {
@@ -250,7 +250,7 @@
 .segmented button.on {
   background: var(--accent);
   border-color: var(--accent);
-  color: #131315;
+  color: var(--on-accent);
   font-weight: 700;
 }
 
@@ -271,7 +271,7 @@
 .stepper b {
   min-width: 34px;
   text-align: center;
-  color: #eeeef0;
+  color: var(--text-bright);
 }
 .rarityUncommon {
   color: var(--uncommon);
@@ -350,7 +350,7 @@
   color: var(--dim);
 }
 .choiceText {
-  color: #e9e9eb;
+  color: var(--text-bright);
 }
 .choiceMeta {
   font-size: 10px;
@@ -408,7 +408,7 @@
   color: var(--dim);
 }
 .rollMath b {
-  color: #eeeef0;
+  color: var(--text-bright);
 }
 .rollResult {
   font-weight: 700;
@@ -453,7 +453,7 @@
   border: 1px solid var(--dim);
   transform: rotate(45deg);
   font-weight: 700;
-  color: #eeeef0;
+  color: var(--text-bright);
   font-size: 11px;
 }
 .dieMax {
@@ -606,7 +606,7 @@
   width: max-content;
   max-width: 260px;
   padding: 7px 10px;
-  background: #0d0d0f;
+  background: var(--bg-deep);
   border: 1px solid var(--line);
   border-radius: 4px;
   color: var(--text);

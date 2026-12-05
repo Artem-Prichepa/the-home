@@ -6,10 +6,16 @@
   --device: #0f0f11;
   --panel: #141416;
   --panel-2: #19191c;
+  --panel-3: #252527;
   --line: #2c2d31;
   --line-soft: #1f2023;
+  --text-bright: #eeeef0;
   --text: #c6c8cb;
   --dim: #868a90;
+  --ink: #c6c6c8; /* strokes and fills of plan/map drawings */
+  --bg-deep: #0d0d0f; /* deepest background: map, plan, overlays */
+  --on-accent: #131315; /* text on a light accent background */
+
   --good: #6fb596;
   --warn: #d8a24a;
   --bad: #e0675c;
@@ -47,7 +53,7 @@ h1 {
   margin: 0 0 6px;
   font-size: 17px;
   font-weight: 700;
-  color: #e9e9eb;
+  color: var(--text-bright);
 }
 
 p {
@@ -88,7 +94,7 @@ i {
 /* ---------- auth, new run, death ---------- */
 input {
   padding: 9px 10px;
-  background: #0c0f08;
+  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 3px;
 }

@@ -1,6 +1,6 @@
 /* tabs/HeroBagTabs.module.css: styles of this component (CSS module, class names are local). */
 .statValue {
-  color: #eeeef0;
+  color: var(--text-bright);
   font-size: 15px;
 }
 .heroHead {
