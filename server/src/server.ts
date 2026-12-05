@@ -8,6 +8,7 @@ import { AuthService, authRouter } from './http/auth';
 import { battleMapRouter } from './http/battlemaps';
 import { devRouter } from './http/dev';
 import { GameService, gameRouter } from './http/game';
+import { loopbackOnly } from './http/loopback';
 import type { Repositories } from './repo/interfaces';
 
 export interface ServerOptions {
@@ -32,6 +33,8 @@ export async function createServer(repos: Repositories, options: ServerOptions):
     production: options.production,
     mountApi: (api) => {
       api.use('/auth', authRouter(auth));
+      // Every developer route answers only requests from this machine (404 otherwise, even with ENABLE_DEV_TOOLS).
+      api.use('/dev', loopbackOnly);
       // The editor works without a test user (no accounts at all), so it goes before the /dev guard below.
       if (options.battleMapsDir) api.use('/dev/battlemaps', battleMapRouter(new BattleMapStore(options.battleMapsDir)));
       if (options.devTools) api.use('/dev', auth.middleware, devRouter(game, options.devTools));
