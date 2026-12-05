@@ -81,7 +81,8 @@ export function costMap(grid: CellInfo[][], from: Point, opts: CostOptions): Cos
   const prev: (Point | null)[][] = grid.map((row) => row.map(() => null));
   if (!grid[from.y]?.[from.x]) return { dist, prev };
   dist[from.y][from.x] = 0;
-  const buckets: Point[][] = [[from]];
+  // A copy: `from` may be a combatant, and paths end up in the battle log.
+  const buckets: Point[][] = [[{ x: from.x, y: from.y }]];
   for (let d = 0; d < buckets.length; d++) {
     const bucket = buckets[d];
     if (!bucket) continue;
@@ -110,7 +111,7 @@ export function costMap(grid: CellInfo[][], from: Point, opts: CostOptions): Cos
 export function pathTo(map: CostMap, to: Point): Point[] {
   if (!Number.isFinite(map.dist[to.y]?.[to.x] ?? Infinity)) return [];
   const path: Point[] = [];
-  for (let p: Point | null = to; p; p = map.prev[p.y][p.x]) path.push(p);
+  for (let p: Point | null = to; p; p = map.prev[p.y][p.x]) path.push({ x: p.x, y: p.y });
   return path.reverse();
 }
 

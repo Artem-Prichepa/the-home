@@ -112,12 +112,15 @@ describe('grid battle: actions and moves', () => {
     // 1 + 2 + 2 + 1 + 1 + 1 = 8 cells of speed: two actions at speed 5.
     act(env, battle, 'hero', { type: 'move', x: 4, y: 2 });
     expect([hero.x, hero.y, battle.actionsLeft]).toEqual([4, 2, 1]);
-    expect(battle.log.at(-1)).toMatchObject({ kind: 'move', who: 'hero', cost: 8, actions: 2 });
+    const firstMove = battle.log.at(-1);
+    expect(firstMove).toMatchObject({ kind: 'move', who: 'hero', cost: 8, actions: 2 });
     // Back to the start would be 8 again: two actions, only one is left.
     expect(checkCommand(env, battle, 'hero', { type: 'move', x: 0, y: 0 })).toMatchObject({ ok: false, code: 'not_enough_actions', params: { need: 2, left: 1 } });
     expect(codeOf(() => act(env, battle, 'hero', { type: 'move', x: 6, y: 3 }))).toBe('cell_occupied');
     expect(codeOf(() => act(env, battle, 'hero', { type: 'move', x: 0, y: 1 }))).toBe('cell_blocked');
     act(env, battle, 'hero', { type: 'move', x: 0, y: 2 });
+    // The log keeps plain cells: later moves do not change what was written.
+    expect(firstMove?.kind === 'move' && firstMove.path[0]).toEqual({ x: 0, y: 0 });
     expect(currentActor(battle).id).toBe('e1');
     expect(battle.actionsLeft).toBe(3);
   });
