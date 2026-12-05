@@ -22,13 +22,40 @@ interface StatusBarProps {
   /** The selected object, if any. */
   selection: string | null;
   message: StatusMessage | null;
+  /** Errors of the last save or open: the map was not saved. */
   issues: MapIssue[];
+  /** Zone warnings of the last save or open: the map was saved anyway. */
+  warnings: MapIssue[];
 }
 
-/** The bottom line: the cell under the pointer, the tool, what is picked, the last message and save problems. */
-export function StatusBar({ hover, ground, info, tool, picked, selection, message, issues }: StatusBarProps) {
+/** A red (errors) or yellow (warnings) badge with a count; a click opens the list. */
+function ProblemList({ kind, list }: { kind: 'error' | 'warning'; list: MapIssue[] }) {
   const { t } = useTranslation();
-  const [showIssues, setShowIssues] = useState(false);
+  const [open, setOpen] = useState(false);
+  if (!list.length) return null;
+  const warning = kind === 'warning';
+  return (
+    <span className={s.issuesSlot}>
+      <button type="button" className={warning ? s.warnBadge : s.issuesBadge} aria-expanded={open} onClick={() => setOpen(!open)}>
+        ⚠ {t(warning ? 'dev.editor.status.warnings' : 'dev.editor.status.issues', { n: list.length })}
+      </button>
+      {open && (
+        <ul className={warning ? s.warnList : s.issuesList}>
+          {warning && <li className={s.listNote}>{t('dev.editor.warningsNote')}</li>}
+          {list.map((issue, i) => (
+            <li key={i}>
+              <code>{issue.path || '—'}</code>: {t(`dev.editor.issue.${issue.code}`, { ...issue.params, defaultValue: issue.code })}
+            </li>
+          ))}
+        </ul>
+      )}
+    </span>
+  );
+}
+
+/** The bottom line: the cell under the pointer, the tool, what is picked, the last message, errors and warnings. */
+export function StatusBar({ hover, ground, info, tool, picked, selection, message, issues, warnings }: StatusBarProps) {
+  const { t } = useTranslation();
   const yesNo = (v: boolean) => (v ? t('dev.editor.yes') : t('dev.editor.no'));
 
   return (
@@ -57,22 +84,8 @@ export function StatusBar({ hover, ground, info, tool, picked, selection, messag
           {message.text}
         </span>
       )}
-      {issues.length > 0 && (
-        <span className={s.issuesSlot}>
-          <button type="button" className={s.issuesBadge} aria-expanded={showIssues} onClick={() => setShowIssues(!showIssues)}>
-            ⚠ {t('dev.editor.status.issues', { n: issues.length })}
-          </button>
-          {showIssues && (
-            <ul className={s.issuesList}>
-              {issues.map((issue, i) => (
-                <li key={i}>
-                  <code>{issue.path || '—'}</code>: {t(`dev.editor.issue.${issue.code}`, { ...issue.params, defaultValue: issue.code })}
-                </li>
-              ))}
-            </ul>
-          )}
-        </span>
-      )}
+      <ProblemList kind="error" list={issues} />
+      <ProblemList kind="warning" list={warnings} />
     </footer>
   );
 }

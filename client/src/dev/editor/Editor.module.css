@@ -627,6 +627,7 @@
   right: 0;
   bottom: calc(100% + 6px);
   z-index: 40;
+  width: max-content;
   max-width: 640px;
   max-height: 50vh;
   margin: 0;
@@ -636,6 +637,23 @@
   border: 1px solid var(--bad);
   white-space: normal;
   color: var(--text);
+}
+
+.warnBadge {
+  padding: 1px 8px;
+  background: none;
+  border: 1px solid var(--warn);
+  border-radius: 3px;
+  color: var(--warn);
+}
+.warnList {
+  composes: issuesList;
+  border-color: var(--warn);
+}
+.listNote {
+  margin-left: -14px;
+  list-style: none;
+  color: var(--dim);
 }
 
 /* ---------- tooltip ---------- */

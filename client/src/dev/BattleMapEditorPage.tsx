@@ -108,6 +108,8 @@ function Editor() {
   const [bindings, setBindingsState] = useState<Bindings>(() => loadPref('keys', loadBindings));
   const [dialog, setDialog] = useState<DialogId | null>(null);
   const [issues, setIssues] = useState<MapIssue[]>([]);
+  /** Zone warnings from the last open or save: they never block saving. */
+  const [warnings, setWarnings] = useState<MapIssue[]>([]);
   const [message, setMessage] = useState<StatusMessage | null>(null);
   const drag = useRef<{ index: number; dx: number; dy: number } | null>(null);
   const painting = useRef(false);
@@ -191,6 +193,7 @@ function Editor() {
   const resetView = () => {
     setSelected(null);
     setIssues([]);
+    setWarnings([]);
     setMessage(null);
     setDialog(null);
   };
@@ -198,10 +201,11 @@ function Editor() {
   const openMap = async (id: string) => {
     if (!confirmDiscard()) return;
     try {
-      const r = await api<{ map: BattleMap; issues: MapIssue[] }>('GET', `/dev/battlemaps/${id}`);
+      const r = await api<{ map: BattleMap; issues: MapIssue[]; warnings?: MapIssue[] }>('GET', `/dev/battlemaps/${id}`);
       dispatch({ type: 'open', map: r.map });
       resetView();
       setIssues(r.issues);
+      setWarnings(r.warnings ?? []);
     } catch (e) {
       setMessage({ ok: false, text: t('errors.generic', { code: errorCode(e) }) });
     }
@@ -209,14 +213,18 @@ function Editor() {
 
   const saveMap = async (m: BattleMap) => {
     try {
-      const r = await api<{ map: BattleMap }>('PUT', `/dev/battlemaps/${m.id}`, m);
+      const r = await api<{ map: BattleMap; warnings?: MapIssue[] }>('PUT', `/dev/battlemaps/${m.id}`, m);
       dispatch({ type: 'saved', map: r.map });
       setIssues([]);
-      setMessage({ ok: true, text: t('dev.editor.savedOk', { file: `server/content/battlemaps/${m.id}.json` }) });
+      setWarnings(r.warnings ?? []);
+      const file = `server/content/battlemaps/${m.id}.json`;
+      const n = r.warnings?.length ?? 0;
+      setMessage({ ok: true, text: n ? t('dev.editor.savedWithWarnings', { file, n }) : t('dev.editor.savedOk', { file }) });
       refreshList();
     } catch (e) {
       const list = e instanceof ApiError && Array.isArray(e.params.issues) ? (e.params.issues as MapIssue[]) : [];
       setIssues(list);
+      setWarnings(e instanceof ApiError && Array.isArray(e.params.warnings) ? (e.params.warnings as MapIssue[]) : []);
       setMessage({ ok: false, text: list.length ? t('dev.editor.invalid', { n: list.length }) : t('errors.generic', { code: errorCode(e) }) });
     }
   };
@@ -350,7 +358,7 @@ function Editor() {
       );
     }
     for (const p of map.zones.playerStart) out.push({ ...p, fill: ZONE_STYLE.start.fill, label: ZONE_STYLE.start.label });
-    for (const p of map.zones.enemySpawn) out.push({ ...p, fill: ZONE_STYLE.enemy.fill, label: `${ZONE_STYLE.enemy.label}${p.group}` });
+    for (const p of map.zones.enemySpawn) out.push({ ...p, fill: ZONE_STYLE.enemy.fill, label: `${ZONE_STYLE.enemy.label}${p.group ?? '?'}` });
     for (const p of map.zones.exit) out.push({ ...p, fill: ZONE_STYLE.exit.fill, label: ZONE_STYLE.exit.label });
     return out;
   }, [map, derived, overlay]);
@@ -550,7 +558,7 @@ function Editor() {
           </div>
         )}
       </div>
-      <StatusBar hover={hover} ground={map && hover ? (map.ground[hover.y]?.[hover.x] ?? null) : null} info={hoverInfo} tool={tool} picked={picked} selection={selection} message={message} issues={issues} />
+      <StatusBar hover={hover} ground={map && hover ? (map.ground[hover.y]?.[hover.x] ?? null) : null} info={hoverInfo} tool={tool} picked={picked} selection={selection} message={message} issues={issues} warnings={warnings} />
 
       {dialog === 'new' && (
         <NewMapDialog

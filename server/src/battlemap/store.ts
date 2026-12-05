@@ -81,14 +81,20 @@ export class BattleMapStore {
     }
   }
 
-  /** Validates, normalizes and writes atomically. Returns the stored map, or the issues (nothing written). */
-  async save(input: unknown, catalog?: BattleCatalog): Promise<{ map: BattleMap; issues: [] } | { map: null; issues: MapIssue[] }> {
+  /**
+   * Validates, normalizes and writes atomically. Returns the stored map with its warnings (they never block), or
+   * the errors (nothing written).
+   */
+  async save(
+    input: unknown,
+    catalog?: BattleCatalog,
+  ): Promise<{ map: BattleMap; issues: []; warnings: MapIssue[] } | { map: null; issues: MapIssue[]; warnings: MapIssue[] }> {
     const cat = catalog ?? (await this.catalog());
     const result = validateBattleMap(input, cat);
-    if (!result.ok) return { map: null, issues: result.issues };
+    if (!result.ok) return { map: null, issues: result.issues, warnings: result.warnings };
     const map = normalizeBattleMap(result.map, cat);
     await this.writeAtomic(this.fileOf(map.id), serializeBattleMap(map));
-    return { map, issues: [] };
+    return { map, issues: [], warnings: result.warnings };
   }
 
   private async writeAtomic(file: string, text: string): Promise<void> {

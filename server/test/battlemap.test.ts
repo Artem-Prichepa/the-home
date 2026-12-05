@@ -37,10 +37,13 @@ function walled(map: BattleMap, x: number, gap?: { y: number; id: string; open?:
   return map;
 }
 
+/** Codes of the errors (they block saving). */
 const codes = (input: unknown, cat: BattleCatalog = catalog): string[] => {
   const r = validateBattleMap(input, cat);
   return r.issues.map((i: MapIssue) => i.code);
 };
+/** Codes of the warnings (they never block saving). */
+const warns = (input: unknown, cat: BattleCatalog = catalog): string[] => validateBattleMap(input, cat).warnings.map((i: MapIssue) => i.code);
 
 describe('battle map: footprints and the derived grid', () => {
   it('rotation by 90 or 270 swaps the footprint, 0 and 180 keep it', () => {
@@ -208,20 +211,49 @@ describe('battle map: validation', () => {
   });
 
   it('a correct map passes, closed doors included (they can be opened)', () => {
-    expect(validateBattleMap(baseMap(), catalog)).toMatchObject({ ok: true, issues: [] });
-    expect(codes(walled(baseMap(), 4, { y: 2, id: 'door-wood' }))).toEqual([]);
-    expect(codes(walled(baseMap(), 3, { y: 2, id: 'gate-metal' }))).toEqual([]);
+    expect(validateBattleMap(baseMap(), catalog)).toMatchObject({ ok: true, issues: [], warnings: [] });
+    expect(warns(walled(baseMap(), 4, { y: 2, id: 'door-wood' }))).toEqual([]);
+    expect(warns(walled(baseMap(), 3, { y: 2, id: 'gate-metal' }))).toEqual([]);
   });
 
-  it('the exit must be reachable from every start (a window never lets anyone through)', () => {
-    expect(codes(walled(baseMap(), 4))).toEqual(['exit_unreachable']);
-    expect(codes(walled(baseMap(), 4, { y: 2, id: 'window-frame', open: true }))).toEqual(['exit_unreachable']);
+  it('an unreachable exit is a warning, not an error (a window never lets anyone through)', () => {
+    expect(validateBattleMap(walled(baseMap(), 4), catalog)).toMatchObject({ ok: true, issues: [] });
+    expect(warns(walled(baseMap(), 4))).toEqual(['exit_unreachable']);
+    expect(warns(walled(baseMap(), 4, { y: 2, id: 'window-frame', open: true }))).toEqual(['exit_unreachable']);
     // A second start that is walled in alone.
     let map = toggleZone(baseMap(), 'playerStart', 0, 5);
     map = placeObject(map, catalog, 'crate-wood', 0, 4);
     map = placeObject(map, catalog, 'crate-wood', 1, 5);
     const r = validateBattleMap(map, catalog);
-    expect(r.issues).toEqual([{ code: 'exit_unreachable', path: 'zones.playerStart.1', params: { x: 0, y: 5 } }]);
+    expect(r.ok).toBe(true);
+    expect(r.warnings).toEqual([{ code: 'exit_unreachable', path: 'zones.playerStart.1', params: { x: 0, y: 5 } }]);
+  });
+
+  it('no start, no exit, a mark on a blocked cell and an enemy without a group are warnings; the map stays valid', () => {
+    const map = baseMap();
+    const empty = { ...map, zones: { playerStart: [], enemySpawn: [], exit: [] } };
+    expect(validateBattleMap(empty, catalog)).toMatchObject({ ok: true, issues: [] });
+    expect(validateBattleMap(empty, catalog).warnings).toEqual([
+      { code: 'zone_empty', path: 'zones.playerStart' },
+      { code: 'zone_empty', path: 'zones.exit' },
+    ]);
+    // Starts but no exit: only "no exit", no extra "unreachable" per start.
+    expect(warns({ ...map, zones: { ...map.zones, exit: [] } })).toEqual(['zone_empty']);
+    // A start anywhere, even on a crate, and as many as wanted.
+    const onCrate = toggleZone(placeObject(map, catalog, 'crate-wood', 4, 4), 'playerStart', 4, 4);
+    expect(codes(onCrate)).toEqual([]);
+    expect(warns(onCrate)).toEqual(['zone_blocked', 'exit_unreachable']);
+    expect(warns(toggleZone(placeObject(map, catalog, 'crate-wood', 5, 5), 'enemySpawn', 5, 5, 1))).toEqual(['zone_blocked']);
+    const noGroup = { ...map, zones: { ...map.zones, enemySpawn: [{ x: 5, y: 1 }] } };
+    expect(codes(noGroup)).toEqual([]);
+    expect(validateBattleMap(noGroup, catalog).warnings).toEqual([{ code: 'enemy_no_group', path: 'zones.enemySpawn.0', params: { x: 5, y: 1 } }]);
+    // A group, when given, is still 1..9.
+    expect(codes({ ...map, zones: { ...map.zones, enemySpawn: [{ x: 5, y: 1, group: 0 }] } })).toEqual(['schema']);
+    // Errors still block, and the zone warnings come with them.
+    const broken = validateBattleMap({ ...empty, objects: [{ id: 'tank-1', x: 2, y: 2, rot: 0 }] }, catalog);
+    expect(broken.ok).toBe(false);
+    expect(broken.issues.map((i) => i.code)).toEqual(['unknown_object']);
+    expect(broken.warnings.map((i) => i.code)).toEqual(['zone_empty', 'zone_empty']);
   });
 
   it('solid objects must not overlap (passable ones may)', () => {
@@ -250,13 +282,10 @@ describe('battle map: validation', () => {
     expect(codes({ ...map, objects: [{ id: 'crate-wood', x: 2, y: 49, rot: 0 }] })).toEqual(['schema']);
   });
 
-  it('the other rules: ground size, empty zones, blocked marks, duplicates, `open` on a plain object, reserved id, shape', () => {
+  it('the other errors: ground size, duplicates, `open` on a plain object, reserved id, shape', () => {
     const map = baseMap();
     expect(codes({ ...map, ground: map.ground.slice(1) })).toEqual(['ground_size']);
     expect(codes({ ...map, ground: map.ground.map((r, y) => (y === 2 ? r.slice(1) : r)) })).toEqual(['ground_size']);
-    expect(codes({ ...map, zones: { playerStart: [], enemySpawn: [], exit: [] } })).toEqual(['zone_empty', 'zone_empty']);
-    expect(codes(placeObject(map, catalog, 'crate-wood', 7, 2))).toEqual(['zone_blocked']);
-    expect(codes(toggleZone(placeObject(map, catalog, 'crate-wood', 5, 5), 'enemySpawn', 5, 5, 1))).toEqual(['zone_blocked']);
     expect(codes({ ...map, zones: { ...map.zones, exit: [{ x: 7, y: 2 }, { x: 7, y: 2 }] } })).toEqual(['duplicate_cell']);
     expect(codes({ ...map, cells: [{ x: 1, y: 1 }, { x: 1, y: 1, cover: 'full' }] })).toEqual(['duplicate_cell']);
     expect(codes({ ...map, objects: [{ id: 'crate-wood', x: 2, y: 2, rot: 0, open: true }] })).toEqual(['not_openable']);
@@ -309,6 +338,7 @@ describe('battle map: saving', () => {
     const stale = { ...map, sprites: ['old-thing'], textures: ['lava'] };
     const saved = await store.save(stale);
     expect(saved.issues).toEqual([]);
+    expect(saved.warnings).toEqual([]);
     expect(saved.map?.sprites).toEqual(['gate-metal', 'gate-metal-open']);
     expect(saved.map?.textures).toEqual(['asphalt', 'grass']);
     const back = await store.read('test-map');
@@ -334,9 +364,14 @@ describe('battle map: saving', () => {
     expect(collectSprites(map, catalog).sprites).toEqual(['door-wood', 'door-wood-open']);
   });
 
-  it('an invalid map is not written; ids are plain file names only', async () => {
-    const r = await store.save(walled({ ...baseMap(), id: 'bad-map' }, 4));
+  it('an invalid map is not written; a map with warnings is; ids are plain file names only', async () => {
+    const r = await store.save({ ...baseMap(), id: 'bad-map', objects: [{ id: 'tank-1', x: 2, y: 2, rot: 0 }] });
     expect(r.map).toBeNull();
+    const walledIn = await store.save(walled({ ...baseMap(), id: 'walled-map' }, 4));
+    expect(walledIn.map?.id).toBe('walled-map');
+    expect(walledIn.warnings.map((w) => w.code)).toEqual(['exit_unreachable']);
+    expect(fs.existsSync(path.join(dir, 'walled-map.json'))).toBe(true);
+    fs.rmSync(path.join(dir, 'walled-map.json'));
     expect(fs.existsSync(path.join(dir, 'bad-map.json'))).toBe(false);
     for (const id of ['../x', '..', 'a/b', 'a\\b', 'Depot', 'objects', 'x.json', '']) expect(() => store.fileOf(id), id).toThrow('invalid_map_id');
     expect(store.fileOf('depot-1')).toBe(path.join(dir, 'depot-1.json'));
@@ -391,21 +426,40 @@ describe('battle map dev API (HTTP)', () => {
     const depot = await call(on, 'GET', '/depot-1');
     expect(depot.status).toBe(200);
     expect(depot.body.issues).toEqual([]);
+    expect(depot.body.warnings).toEqual([]);
     expect((depot.body.map as BattleMap).width).toBe(24);
     const saved = await call(on, 'PUT', '/test-map', baseMap());
     expect(saved.status).toBe(200);
+    expect(saved.body.warnings).toEqual([]);
     expect((saved.body.map as BattleMap).textures).toEqual(['asphalt']);
     expect(fs.existsSync(path.join(dir, 'test-map.json'))).toBe(true);
     expect((await call(on, 'GET', '/missing')).status).toBe(404);
   });
 
   it('refuses an invalid map with its issues and writes nothing', async () => {
-    const r = await call(on, 'PUT', '/walled', walled({ ...baseMap(), id: 'walled' }, 4));
+    const bad = { ...baseMap(), id: 'bad', objects: [{ id: 'rock-large-1', x: 2, y: 2, rot: 0 }, { id: 'car-wreck', x: 3, y: 3, rot: 0 }] };
+    const r = await call(on, 'PUT', '/bad', bad);
     expect(r.status).toBe(422);
     expect(r.body.error?.code).toBe('battlemap_invalid');
-    expect(r.body.error?.params.issues?.map((i) => i.code)).toEqual(['exit_unreachable']);
-    expect(fs.existsSync(path.join(dir, 'walled.json'))).toBe(false);
+    expect(r.body.error?.params.issues?.map((i) => i.code)).toEqual(['overlap']);
+    expect(fs.existsSync(path.join(dir, 'bad.json'))).toBe(false);
     expect((await call(on, 'PUT', '/other-id', baseMap())).body.error?.code).toBe('battlemap_id_mismatch');
+  });
+
+  it('saves a map without start and exit, or with an unreachable exit, and returns the warnings', async () => {
+    const empty = { ...baseMap(), id: 'no-zones', zones: { playerStart: [], enemySpawn: [], exit: [] } };
+    const r = await call(on, 'PUT', '/no-zones', empty);
+    expect(r.status).toBe(200);
+    expect(r.body.issues).toEqual([]);
+    expect((r.body.warnings as MapIssue[]).map((w) => w.code)).toEqual(['zone_empty', 'zone_empty']);
+    expect(fs.existsSync(path.join(dir, 'no-zones.json'))).toBe(true);
+    const opened = await call(on, 'GET', '/no-zones');
+    expect((opened.body.warnings as MapIssue[]).map((w) => w.path)).toEqual(['zones.playerStart', 'zones.exit']);
+    const walledIn = await call(on, 'PUT', '/walled', walled({ ...baseMap(), id: 'walled' }, 4));
+    expect(walledIn.status).toBe(200);
+    expect((walledIn.body.warnings as MapIssue[]).map((w) => w.code)).toEqual(['exit_unreachable']);
+    fs.rmSync(path.join(dir, 'no-zones.json'));
+    fs.rmSync(path.join(dir, 'walled.json'));
   });
 
   it('an id with ../ (or any path) is refused; nothing is written outside the folder', async () => {

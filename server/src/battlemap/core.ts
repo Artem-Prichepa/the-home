@@ -49,8 +49,8 @@ export interface CellOverride {
 }
 
 export interface SpawnPoint extends Point {
-  /** Enemies of one group appear together (group numbers start at 1). */
-  group: number;
+  /** Enemies of one group appear together (group numbers start at 1). A spawn without one only gets a warning. */
+  group?: number;
 }
 
 export interface MapZones {

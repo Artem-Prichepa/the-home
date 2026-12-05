@@ -29,8 +29,9 @@ export function battleMapRouter(store: BattleMapStore): Router {
     '/:id',
     asyncHandler(async (req, res) => {
       const map = await store.read(req.params.id);
-      // A stored map that breaks the rules still opens (to be repaired); the issues come with it.
-      res.json({ map, issues: validateBattleMap(map, await store.catalog()).issues });
+      // A stored map that breaks the rules still opens (to be repaired); its errors and warnings come with it.
+      const { issues, warnings } = validateBattleMap(map, await store.catalog());
+      res.json({ map, issues, warnings });
     }),
   );
   router.put(
@@ -41,8 +42,9 @@ export function battleMapRouter(store: BattleMapStore): Router {
       const body = req.body as { id?: unknown } | undefined;
       if (!body || typeof body !== 'object' || body.id !== id) throw new GameError('battlemap_id_mismatch', { id }, 400);
       const result = await store.save(body);
-      if (!result.map) throw new GameError('battlemap_invalid', { issues: result.issues }, 422);
-      res.json({ map: result.map, issues: [] });
+      if (!result.map) throw new GameError('battlemap_invalid', { issues: result.issues, warnings: result.warnings }, 422);
+      // Warnings (no start, no exit, an unreachable exit...) never block saving.
+      res.json({ map: result.map, issues: [], warnings: result.warnings });
     }),
   );
   return router;

@@ -1,6 +1,8 @@
 /**
- * Validation of battle maps and of the object catalog: zod for the shape, then pure checks of the content
- * (bounds, ground size, known ids, overlapping solid objects, zones, the exit reachable from every start).
+ * Validation of battle maps and of the object catalog: zod for the shape, then pure checks of the content.
+ * Errors (bad shape, out of bounds, ground size, unknown ids, overlapping solid objects) block saving. The zone
+ * rules (a start and an exit exist, every exit is reachable, marks stand on passable cells, enemies have a
+ * group) only give warnings: the map is saved anyway and the editor shows them.
  * The same functions serve the tests and the save endpoint of the dev API.
  */
 import { z } from 'zod';
@@ -31,7 +33,8 @@ export interface MapIssue {
   params?: Record<string, string | number>;
 }
 
-export type MapValidation = { ok: true; map: BattleMap; issues: [] } | { ok: false; issues: MapIssue[] };
+/** `issues` are errors (nothing is saved); `warnings` never block saving. */
+export type MapValidation = { ok: true; map: BattleMap; issues: []; warnings: MapIssue[] } | { ok: false; issues: MapIssue[]; warnings: MapIssue[] };
 export type CatalogValidation = { ok: true; catalog: BattleCatalog; issues: [] } | { ok: false; issues: MapIssue[] };
 
 /** More issues than this are cut off: a wrong map size alone would otherwise list hundreds of cells. */
@@ -75,7 +78,8 @@ const mapSchema = z
     zones: z
       .object({
         playerStart: z.array(point).max(64).default([]),
-        enemySpawn: z.array(z.object({ x: coord, y: coord, group: z.number().int().min(1).max(9) }).strict()).max(64).default([]),
+        // A spawn without a group is accepted (with a warning); a group, when present, is 1..9.
+        enemySpawn: z.array(z.object({ x: coord, y: coord, group: z.number().int().min(1).max(9).optional() }).strict()).max(64).default([]),
         exit: z.array(point).max(256).default([]),
       })
       .strict(),
@@ -141,12 +145,16 @@ export function validateCatalog(input: unknown): CatalogValidation {
 /** Full check of a map against a catalog. On success `map` is the parsed map (missing lists filled with `[]`). */
 export function validateBattleMap(input: unknown, catalog: BattleCatalog): MapValidation {
   const parsed = mapSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, issues: zodIssues(parsed.error) };
+  if (!parsed.success) return { ok: false, issues: zodIssues(parsed.error), warnings: [] };
   const map = parsed.data as BattleMap;
   const index = catalogIndex(catalog);
   const issues: MapIssue[] = [];
+  const warnings: MapIssue[] = [];
   const add = (issue: MapIssue) => {
     if (issues.length < ISSUE_LIMIT) issues.push(issue);
+  };
+  const warn = (issue: MapIssue) => {
+    if (warnings.length < ISSUE_LIMIT) warnings.push(issue);
   };
 
   if (RESERVED_MAP_IDS.includes(map.id)) add({ code: 'reserved_id', path: 'id', params: { id: map.id } });
@@ -198,11 +206,12 @@ export function validateBattleMap(input: unknown, catalog: BattleCatalog): MapVa
     overridden.add(key);
   });
 
-  // Zones: start and exit are required; every mark inside the map, once, on a cell one can stand on.
+  // Zones. Errors: a mark outside the map, the same cell marked twice in one zone. Warnings only: no start, no
+  // exit, a mark on a cell nobody can stand on, an enemy spawn without a group.
   const grid = groundOk ? deriveGrid(map, catalog) : null;
   for (const zone of ZONES) {
     const list: Point[] = map.zones[zone];
-    if (zone !== 'enemySpawn' && list.length === 0) add({ code: 'zone_empty', path: `zones.${zone}` });
+    if (zone !== 'enemySpawn' && list.length === 0) warn({ code: 'zone_empty', path: `zones.${zone}` });
     const marked = new Set<string>();
     list.forEach((p, i) => {
       const path = `zones.${zone}.${i}`;
@@ -213,17 +222,21 @@ export function validateBattleMap(input: unknown, catalog: BattleCatalog): MapVa
       const key = `${p.x},${p.y}`;
       if (marked.has(key)) add({ code: 'duplicate_cell', path, params: { x: p.x, y: p.y } });
       marked.add(key);
-      if (grid && !grid[p.y][p.x].traversable) add({ code: 'zone_blocked', path, params: { x: p.x, y: p.y } });
+      if (grid && !grid[p.y][p.x].traversable) warn({ code: 'zone_blocked', path, params: { x: p.x, y: p.y } });
     });
   }
+  map.zones.enemySpawn.forEach((p, i) => {
+    if (p.group === undefined) warn({ code: 'enemy_no_group', path: `zones.enemySpawn.${i}`, params: { x: p.x, y: p.y } });
+  });
 
-  // The way out: from every start some exit cell must be reachable (a whole footprint blocks; doors can be opened).
-  if (grid && !issues.length) {
+  // The way out (a warning): from every start some exit cell should be reachable (a whole footprint blocks; doors
+  // can be opened). Checked only on a map without errors and with at least one exit (no exit is its own warning).
+  if (grid && !issues.length && map.zones.exit.length) {
     map.zones.playerStart.forEach((start, i) => {
       const reach = reachableCells(grid, [start]);
-      if (!map.zones.exit.some((e) => reach[e.y][e.x])) add({ code: 'exit_unreachable', path: `zones.playerStart.${i}`, params: { x: start.x, y: start.y } });
+      if (!map.zones.exit.some((e) => reach[e.y][e.x])) warn({ code: 'exit_unreachable', path: `zones.playerStart.${i}`, params: { x: start.x, y: start.y } });
     });
   }
 
-  return issues.length ? { ok: false, issues } : { ok: true, map, issues: [] };
+  return issues.length ? { ok: false, issues, warnings } : { ok: true, map, issues: [], warnings };
 }

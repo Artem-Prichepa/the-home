@@ -23,6 +23,8 @@
       "exists": "A map with this id exists: open it from the list.",
       "badSize": "Width and height from {{min}} to {{max}} cells.",
       "savedOk": "Saved: {{file}}",
+      "savedWithWarnings": "Saved with warnings ({{n}}): {{file}}",
+      "warningsNote": "Warnings do not stop the map from being saved.",
       "invalid": "The map was not saved: {{n}} problem(s).",
       "overlay": {
         "none": "No overlay",
@@ -106,7 +108,8 @@
       "status": {
         "tool": "Tool",
         "selected": "Selected",
-        "issues": "Problems: {{n}}"
+        "issues": "Problems: {{n}}",
+        "warnings": "Warnings: {{n}}"
       },
       "size": "Size",
       "blocksLos": "blocks sight",
@@ -132,7 +135,7 @@
       "tiled": "Tiled 3×3",
       "normalGround": "normal ground",
       "marks": "marks: {{n}}",
-      "zonesHelp": "A click puts a mark, a click on a mark removes it. Enemies get a group number. A map can be saved when it has a start and an exit and the exit can be reached from every start.",
+      "zonesHelp": "A click puts a mark, a click on a mark removes it. Enemies get a group number. Starts can go anywhere, as many as needed. A missing start or exit or an unreachable exit does not stop saving: these are only warnings (the yellow badge in the status bar).",
       "newTexture": "Texture for a new map",
       "idHelp": "A new id is saved as a new file; the old file stays. Enter or leaving the field applies the change.",
       "resize": "Resize",
@@ -170,7 +173,8 @@
         "duplicate_cell": "cell ({{x}}, {{y}}) twice",
         "zone_empty": "the zone is empty",
         "zone_blocked": "a mark on an impassable cell ({{x}}, {{y}})",
-        "exit_unreachable": "no way from the start ({{x}}, {{y}}) to an exit"
+        "exit_unreachable": "no way from the start ({{x}}, {{y}}) to an exit",
+        "enemy_no_group": "enemy ({{x}}, {{y}}) has no group"
       }
     }
   },
