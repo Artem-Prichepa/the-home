@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { MapZones } from '../../../../server/src/battlemap/core';
-import { GROUP_MAX, type ActionId, type Bindings, type Tool } from '../../../../server/src/battlemap/editor/actions';
+import { GROUP_MAX, keyLabel, type ActionId, type Bindings, type Tool } from '../../../../server/src/battlemap/editor/actions';
 import { cx } from '../../cx';
 import { actionTip } from './labels';
 import { useTip } from './tooltip';
@@ -52,7 +52,9 @@ export function ZonesTab({ zones, tool, group, bindings, onAction, onGroup }: Zo
       <label className={s.field}>
         <span>{t('dev.editor.group')}</span>
         <input type="number" min={1} max={GROUP_MAX} value={group} onChange={(e) => onGroup(Math.min(GROUP_MAX, Math.max(1, Number(e.target.value) || 1)))} />
-        <span className={s.dim}>{actionTip(t, bindings, 'tool.groupDown')} · {actionTip(t, bindings, 'tool.groupUp')}</span>
+        <span className={s.dim}>
+          {[keyLabel(bindings, 'tool.groupDown'), keyLabel(bindings, 'tool.groupUp')].filter(Boolean).join(' / ')}
+        </span>
       </label>
       <p className={s.dim}>{t('dev.editor.zonesHelp')}</p>
     </div>
