@@ -41,6 +41,86 @@ const HUB_SPOTS: Record<string, { x: number; y: number }> = {
   exit: { x: 48, y: 88 },
 };
 
+interface PlanArt {
+  src: string;
+  /** Open ground and landmarks of the painting where search spots stand (percent of the frame), best first. */
+  slots: { x: number; y: number }[];
+  /** Where the way out of the yard is. */
+  exit: { x: number; y: number };
+  /** Named spots of one particular place (spot id -> position), when the painting was matched to it. */
+  spots?: Record<string, { x: number; y: number }>;
+}
+
+/** Painted plans for the places other than the hub. Spots stand at landmarks of the picture. */
+const PLAN_ART: Record<string, PlanArt> = {
+  ruins: {
+    src: '/art/locations/ruins.webp',
+    slots: [{ x: 50, y: 25 }, { x: 12, y: 40 }, { x: 88, y: 30 }, { x: 80, y: 66 }, { x: 34, y: 58 }, { x: 55, y: 52 }, { x: 22, y: 82 }, { x: 62, y: 38 }],
+    exit: { x: 46, y: 90 },
+  },
+  depot: {
+    src: '/art/locations/depot.webp',
+    slots: [{ x: 50, y: 30 }, { x: 17, y: 40 }, { x: 15, y: 55 }, { x: 80, y: 47 }, { x: 80, y: 66 }, { x: 50, y: 56 }, { x: 32, y: 66 }, { x: 68, y: 62 }],
+    exit: { x: 50, y: 88 },
+  },
+  tower: {
+    src: '/art/locations/radio-tower.webp',
+    slots: [{ x: 54, y: 40 }, { x: 30, y: 52 }, { x: 20, y: 66 }, { x: 82, y: 52 }, { x: 50, y: 64 }, { x: 70, y: 70 }, { x: 84, y: 30 }, { x: 38, y: 74 }],
+    exit: { x: 50, y: 88 },
+  },
+  anomaly: {
+    src: '/art/locations/anomaly.webp',
+    slots: [{ x: 50, y: 48 }, { x: 27, y: 15 }, { x: 84, y: 43 }, { x: 78, y: 72 }, { x: 18, y: 58 }, { x: 35, y: 82 }, { x: 68, y: 22 }, { x: 60, y: 66 }],
+    exit: { x: 50, y: 92 },
+  },
+  lair: {
+    src: '/art/locations/lair.webp',
+    slots: [{ x: 50, y: 22 }, { x: 22, y: 46 }, { x: 80, y: 42 }, { x: 74, y: 72 }, { x: 15, y: 76 }, { x: 46, y: 60 }, { x: 34, y: 82 }, { x: 88, y: 86 }],
+    exit: { x: 50, y: 93 },
+  },
+  wild: {
+    src: '/art/locations/wild.webp',
+    slots: [{ x: 52, y: 52 }, { x: 82, y: 45 }, { x: 22, y: 42 }, { x: 40, y: 26 }, { x: 26, y: 70 }, { x: 88, y: 25 }, { x: 75, y: 22 }, { x: 55, y: 82 }],
+    exit: { x: 14, y: 82 },
+  },
+  checkpoint: {
+    src: '/art/locations/checkpoint.webp',
+    slots: [{ x: 28, y: 42 }, { x: 55, y: 45 }, { x: 80, y: 58 }, { x: 36, y: 60 }, { x: 72, y: 40 }, { x: 92, y: 65 }, { x: 50, y: 70 }, { x: 45, y: 25 }],
+    exit: { x: 50, y: 90 },
+  },
+};
+
+/** Which paintings suit a place type; the place id picks one, so a place always looks the same. */
+const PLAN_VARIANTS: Record<string, string[]> = {
+  ruins: ['ruins'],
+  depot: ['depot', 'tower', 'checkpoint'],
+  wild: ['wild', 'checkpoint'],
+  anomaly: ['anomaly'],
+  lair: ['lair'],
+};
+
+/** Place id -> painting and where each of its named spots stands on it. */
+const PLACE_ART: Record<string, { art: string; spots: Record<string, { x: number; y: number }> }> = {
+  tower: { art: 'tower', spots: { base: { x: 30, y: 52 }, stairs: { x: 34, y: 36 }, cabin: { x: 54, y: 40 }, generator: { x: 20, y: 66 } } },
+  depot: { art: 'depot', spots: { hangar: { x: 80, y: 47 }, office: { x: 50, y: 28 }, crates: { x: 16, y: 45 }, tanks: { x: 80, y: 66 }, watchtower: { x: 84, y: 14 } } },
+  pump: { art: 'depot', spots: { hall: { x: 50, y: 28 }, control: { x: 80, y: 47 }, pipes: { x: 80, y: 66 }, reservoir: { x: 16, y: 45 }, booth: { x: 84, y: 14 } } },
+  dock: { art: 'depot', spots: { crane: { x: 84, y: 14 }, containers: { x: 16, y: 45 }, customs: { x: 50, y: 28 }, slip: { x: 50, y: 58 }, tug: { x: 80, y: 66 } } },
+  rail: { art: 'checkpoint', spots: { wagons: { x: 80, y: 58 }, signalbox: { x: 28, y: 42 }, platform: { x: 55, y: 48 }, tunnel: { x: 47, y: 14 }, workshop: { x: 36, y: 62 } } },
+  grove: { art: 'wild', spots: { clearing: { x: 60, y: 72 }, hut: { x: 22, y: 42 }, ravine: { x: 40, y: 26 }, truck: { x: 82, y: 45 }, well: { x: 26, y: 70 } } },
+  shoal: { art: 'wild', spots: { barge: { x: 66, y: 74 }, sandbar: { x: 44, y: 64 }, pier: { x: 52, y: 52 }, boathouse: { x: 82, y: 45 } } },
+  greenhouse: { art: 'ruins', spots: { beds: { x: 34, y: 58 }, boiler: { x: 12, y: 40 }, shed: { x: 88, y: 30 }, glasshall: { x: 50, y: 25 } } },
+  den: { art: 'lair', spots: { burrows: { x: 50, y: 22 }, bonepit: { x: 78, y: 42 }, cellar: { x: 22, y: 46 }, orchard: { x: 74, y: 72 }, barn: { x: 15, y: 76 } } },
+  mine: { art: 'lair', spots: { shaft: { x: 50, y: 24 }, bones: { x: 78, y: 42 }, eggs: { x: 15, y: 76 } } },
+};
+
+function artFor(plan: { id: string; type: string }): PlanArt | undefined {
+  const place = PLACE_ART[plan.id];
+  if (place) return { ...PLAN_ART[place.art], spots: place.spots };
+  const variants = PLAN_VARIANTS[plan.type];
+  if (!variants) return undefined;
+  return PLAN_ART[variants[Math.floor(hash(plan.id) * variants.length) % variants.length]];
+}
+
 /** Field camp controls: shown on a point and on a halted road. */
 export function CampBox() {
   const { t } = useTranslation();
@@ -714,6 +794,7 @@ export function PlaceTab() {
   }
 
   const plan = run.plan;
+  const art = artFor(plan);
   const insideSpot = plan.spots.find((sp) => sp.id === insideId && !sp.npc);
   const spot = insideSpot ?? plan.spots.find((sp) => sp.id === selected) ?? plan.spots[0];
   const inPlan = run.mode === 'plan';
@@ -760,17 +841,24 @@ export function PlaceTab() {
           />
         ) : (
         <>
-        <ZoomPlan key={plan.id} dim={!inPlan} picture={plan.type === 'hub'}>
+        <ZoomPlan key={plan.id} dim={!inPlan} picture={plan.type === 'hub' || !!art}>
           {plan.type === 'hub' ? (
             <img className={s.planArt} src="/art/locations/camp-yard.webp" alt="" width={1280} height={801} decoding="async" draggable={false} />
+          ) : art ? (
+            <img className={s.planArt} src={art.src} alt="" width={1280} height={801} decoding="async" draggable={false} />
           ) : (
             <PlanSketch plan={plan} />
           )}
           {plan.spots.map((sp, i) => {
             const hint = sp.npc ? 'npc' : sp.searched ? 'done' : RISK[sp.hint ?? 0];
-            // The painted camp yard has fixed buildings, so the hub's services stand at them.
-            const hubKey = plan.type === 'hub' ? (sp.npc ?? (sp.icon === 'map_exit' ? 'exit' : '')) : '';
-            const pos = HUB_SPOTS[hubKey] ?? { x: sp.x, y: sp.y };
+            // The painted plans have fixed buildings and landmarks, so the spots stand at them.
+            const isExit = sp.npc === 'exit' || sp.icon === 'map_exit';
+            const hubKey = plan.type === 'hub' ? (sp.npc ?? (isExit ? 'exit' : '')) : '';
+            let pos = HUB_SPOTS[hubKey] ?? { x: sp.x, y: sp.y };
+            if (art) {
+              const slot = plan.spots.slice(0, i).filter((o) => !(o.npc === 'exit' || o.icon === 'map_exit')).length;
+              pos = isExit ? art.exit : (art.spots?.[sp.id] ?? art.slots[slot] ?? { x: sp.x, y: sp.y });
+            }
             return (
               <button
                 key={sp.id}

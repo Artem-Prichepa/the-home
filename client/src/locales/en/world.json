@@ -1,18 +1,18 @@
 {
   "kind": {
-    "mutants": "the changed",
-    "mercs": "Lockmen",
-    "allies": "Neighbors"
+    "mutants": "monsters",
+    "mercs": "neutrals",
+    "allies": "friendlies"
   },
   "kindOne": {
-    "mutants": "The changed",
-    "mercs": "Lockmen",
-    "allies": "Neighbors"
+    "mutants": "Monsters",
+    "mercs": "Neutrals",
+    "allies": "Friendlies"
   },
   "campName": {
-    "mutants": "Lair of the changed",
-    "mercs": "Lockmen camp",
-    "allies": "Neighbors' yard"
+    "mutants": "Monster lair",
+    "mercs": "Neutral camp",
+    "allies": "Friendly camp"
   },
   "loc": {
     "north": {
@@ -73,7 +73,7 @@
     "mine": {
       "name": "The Mine",
       "desc": "A headframe over a black hole. Below, the stone sings and the dearest echoes lie.",
-      "spots": { "headframe": "Headframe", "lamproom": "Lamp room", "shaft": "Shaft", "dump": "Spoil heap", "drift": "Drift", "washery": "Washery" }
+      "spots": { "shaft": "Mine shaft", "bones": "Bones", "eggs": "Unknown object" }
     }
   },
   "locType": {

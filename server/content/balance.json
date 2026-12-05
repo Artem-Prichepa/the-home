@@ -1,8 +1,8 @@
 {
   "time": {
     "stepMinutes": 10,
-    "maxAdvanceMinutes": 30,
-    "realSecondsPerMinute": 1,
+    "maxAdvanceMinutes": 60,
+    "realSecondsPerMinute": 0.25,
     "speeds": [1, 2, 4, 8],
     "nightStartHour": 22,
     "nightEndHour": 5,

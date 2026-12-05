@@ -24,7 +24,7 @@
   },
   "ev": {
     "gh_bloom_1": {
-      "text": "Among the dead beds lies a patch of summer: green grass, trembling air. The greenhouse lost its glass long ago, yet here it is warm like home. That is exactly the worrying part.",
+      "text": "Among the dead tower blocks lies a patch of summer: green grass, trembling air. The windows lost their glass long ago, yet here it is warm like home. That is exactly the worrying part.",
       "c": { "probe": "Circle the patch tossing pebbles to find a safe way in", "push": "Hold your breath and walk straight through" },
       "o": {
         "probe": {
@@ -67,7 +67,7 @@
         },
         "break": {
           "success": "The door gives on the third hit. So does your shoulder, a little later.",
-          "failure": "The crash carries across the whole greenhouse. Whatever was sleeping nearby is not any more."
+          "failure": "The crash carries across the whole estate. Whatever was sleeping nearby is not any more."
         }
       }
     },

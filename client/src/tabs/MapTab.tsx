@@ -66,7 +66,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
   const duration = useDuration();
   const [selected, setSelected] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
-  const [filters, setFilters] = useState<Record<Filter, boolean>>({ mutants: true, mercs: true, allies: true, zones: true, risk: true });
+  const [filters, setFilters] = useState<Record<Filter, boolean>>({ mutants: true, mercs: true, allies: true, zones: true, risk: false });
   const model = useMapModel(run, content);
   const at = (id: string): Pt => model.pos.get(id) ?? { x: 0, y: 0 };
 
@@ -116,9 +116,9 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
       <div className={ui.col}>
         <div className={s.mapToolbar}>
           <div className={ui.segmented} role="group" aria-label={t('map.filters')}>
-            {(['mutants', 'mercs', 'allies', 'zones', 'risk'] as Filter[]).map((f) => (
+            {(['mutants', 'mercs', 'allies', 'zones'] as Filter[]).map((f) => (
               <button key={f} type="button" className={filters[f] ? ui.on : undefined} onClick={() => toggle(f)} aria-pressed={filters[f]}>
-                {f === 'zones' ? t('map.filter.zones') : f === 'risk' ? t('map.filter.risk') : t(`kind.${f}`)}
+                {f === 'zones' ? t('map.filter.zones') : t(`kind.${f}`)}
               </button>
             ))}
           </div>
@@ -136,10 +136,6 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
           <div className={s.map} style={{ width: `calc(${zoom} * min(100%, 100vh - 270px))` }}>
             <svg viewBox="0 0 100 100" className={s.mapSvg} aria-hidden="true">
               <defs>
-                <filter id="map-noise" x="0" y="0" width="100%" height="100%">
-                  <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="4" seed="7" />
-                  <feColorMatrix values="0 0 0 0 0.20  0 0 0 0 0.23  0 0 0 0 0.15  0 0 0 0.9 -0.25" />
-                </filter>
                 <filter id="map-blur">
                   <feGaussianBlur stdDeviation="3" />
                 </filter>
@@ -147,10 +143,6 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
                   <path d="M10 0H0V10" fill="none" stroke="#c9c8b0" strokeOpacity="0.05" strokeWidth="0.2" />
                 </pattern>
               </defs>
-              <rect width="100" height="100" fill="#161a11" />
-              <rect width="100" height="100" filter="url(#map-noise)" />
-              <path d="M62 0C58 14 70 22 66 36S52 52 58 64 72 78 66 100" fill="none" stroke="#2b3a36" strokeWidth="2.6" strokeOpacity="0.7" />
-              <path d="M0 58C14 54 22 62 34 60" fill="none" stroke="#2b3a36" strokeWidth="1.2" strokeOpacity="0.5" />
               <rect width="100" height="100" fill="url(#map-grid)" />
 
               {filters.zones &&
@@ -275,12 +267,6 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
           ))}
           <span>
             <i className={cx(ui.swatch, ui.swatchZone)} /> {t('map.legend.zone')}
-          </span>
-          <span>
-            <i className={cx(ui.swatch, ui.swatchRisk)} /> {t('map.legend.risk')}
-          </span>
-          <span>
-            <i className={cx(ui.swatch, ui.swatchFog)} /> {t('map.legend.fog')}
           </span>
         </div>
       </div>

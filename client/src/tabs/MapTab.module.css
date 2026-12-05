@@ -264,7 +264,13 @@
   .clashSpark { opacity: 1; }
 }
 .map {
-  background-image: linear-gradient(rgba(12, 14, 9, 0.55), rgba(12, 14, 9, 0.55)), url('/art/maps/zone-map.webp');
+  background-image: linear-gradient(rgba(12, 14, 9, 0.22), rgba(12, 14, 9, 0.22)), url('/art/maps/zone-map.webp');
+  background-size: cover;
+  background-position: center;
+}
+/* Side bands next to the square map: same painting, blurred and dimmed, so there are no black bars. */
+.mapViewport {
+  background-image: linear-gradient(rgba(12, 14, 9, 0.7), rgba(12, 14, 9, 0.7)), url('/art/maps/zone-map.webp');
   background-size: cover;
   background-position: center;
 }

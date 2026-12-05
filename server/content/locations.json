@@ -85,12 +85,9 @@
       ] },
     { "id": "mine", "kind": "point", "type": "anomaly", "danger": 4, "x": 66, "y": 90, "icon": "map_anomaly",
       "spots": [
-        { "id": "headframe", "x": 30, "y": 24, "searchMinutes": 45, "cover": 1 },
-        { "id": "lamproom", "x": 70, "y": 22, "searchMinutes": 40, "cover": 2 },
-        { "id": "shaft", "x": 50, "y": 52, "searchMinutes": 90, "cover": 0 },
-        { "id": "dump", "x": 20, "y": 74, "searchMinutes": 50, "cover": 0 },
-        { "id": "drift", "x": 78, "y": 76, "searchMinutes": 70, "cover": 1 },
-        { "id": "washery", "x": 48, "y": 84, "searchMinutes": 35, "cover": 1 }
+        { "id": "shaft", "x": 50, "y": 28, "searchMinutes": 90, "cover": 0 },
+        { "id": "bones", "x": 72, "y": 52, "searchMinutes": 45, "cover": 0 },
+        { "id": "eggs", "x": 22, "y": 74, "searchMinutes": 60, "cover": 1 }
       ] }
   ],
   "links": [
