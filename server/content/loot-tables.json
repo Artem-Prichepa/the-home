@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "tables": {
+    "household": { "rolls": { "min": 0, "max": 2 }, "weights": { "food": 5, "medkit": 2, "ammo": 1, "junk": 6 }, "rarity": { "min": "common", "max": "uncommon" } },
+    "supplies": { "rolls": { "min": 1, "max": 3 }, "weights": { "ammo": 5, "food": 3, "medkit": 3, "weapon": 1, "armor": 1, "junk": 2 }, "rarity": { "min": "common", "max": "rare" } },
+    "valuables": { "rolls": { "min": 1, "max": 2 }, "weights": { "ammo": 2, "weapon": 2, "armor": 2, "artifact": 3, "medkit": 1 }, "rarity": { "min": "uncommon", "max": "epic" } }
+  }
+}

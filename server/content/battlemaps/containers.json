@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "containers": [
+    { "id": "box-small", "label": "Скринька", "folder": "household", "footprint": { "w": 1, "h": 1 }, "rarity": "common", "capacity": 0.5, "lootTable": "household", "sprite": "/art/battle/objects/box-small.webp", "openSprite": "/art/battle/objects/box-small-open.webp", "blocksLos": false, "passable": false, "cover": "none" },
+    { "id": "nightstand", "label": "Тумбочка з шухлядою", "folder": "household", "footprint": { "w": 1, "h": 1 }, "rarity": "common", "capacity": 1, "lootTable": "household", "sprite": "/art/battle/objects/nightstand.webp", "openSprite": "/art/battle/objects/nightstand-open.webp", "blocksLos": false, "passable": false, "cover": "half" },
+    { "id": "wardrobe", "label": "Шафа", "folder": "household", "footprint": { "w": 2, "h": 1 }, "rarity": "uncommon", "capacity": 1.5, "lootTable": "household", "sprite": "/art/battle/objects/wardrobe.webp", "openSprite": "/art/battle/objects/wardrobe-open.webp", "blocksLos": true, "passable": false, "cover": "full", "lockDefault": { "dc": 15, "methods": ["lockpick", "knife", "force", "hands"] } },
+    { "id": "crate-supplies", "label": "Ящик із припасами", "folder": "storage", "footprint": { "w": 2, "h": 1 }, "rarity": "uncommon", "capacity": 2, "lootTable": "supplies", "sprite": "/art/battle/objects/crate-supplies.webp", "openSprite": "/art/battle/objects/crate-supplies-open.webp", "blocksLos": false, "passable": false, "cover": "half", "lockDefault": { "dc": 18, "methods": ["lockpick", "force"] } },
+    { "id": "corpse", "label": "Труп", "folder": "remains", "footprint": { "w": 1, "h": 2 }, "rarity": "common", "capacity": 1, "lootTable": "supplies", "sprite": "/art/battle/objects/corpse.webp", "openSprite": "/art/battle/objects/corpse-open.webp", "blocksLos": false, "passable": true, "cover": "none" },
+    { "id": "safe", "label": "Сейф", "folder": "storage", "footprint": { "w": 1, "h": 1 }, "rarity": "rare", "capacity": 1, "lootTable": "valuables", "sprite": "/art/battle/objects/safe.webp", "openSprite": "/art/battle/objects/safe-open.webp", "blocksLos": false, "passable": false, "cover": "full", "lockDefault": { "dc": 25, "methods": ["lockpick", "force"] } }
+  ]
+}

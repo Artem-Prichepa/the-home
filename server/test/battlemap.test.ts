@@ -8,7 +8,7 @@ import { collectSprites, deriveGrid, footprint, objectAt, objectCells, reachable
 import { createMap, eraseCell, floodFill, moveObject, paintCell, placeObject, removeObject, rotateObject, toggleOpen, toggleZone } from '../src/battlemap/edit';
 import { record, redo, startHistory, undo } from '../src/battlemap/history';
 import { normalizeBattleMap, serializeBattleMap } from '../src/battlemap/serialize';
-import { BATTLEMAPS_DIR, BattleMapStore, CATALOG_FILE } from '../src/battlemap/store';
+import { BATTLEMAPS_DIR, BattleMapStore, CATALOG_FILE, CONTAINERS_FILE } from '../src/battlemap/store';
 import { validateBattleMap, validateCatalog, type MapIssue } from '../src/battlemap/validate';
 import { battleMapEditorEnabled } from '../src/config';
 import { createMemoryRepositories } from '../src/repo/memory';
@@ -196,16 +196,21 @@ describe('battle map: editing functions (no UI)', () => {
 
 describe('battle map: validation', () => {
   it('the catalog and every map in server/content/battlemaps are valid and stored in the canonical form', () => {
-    const files = fs.readdirSync(BATTLEMAPS_DIR).filter((f) => f.endsWith('.json') && f !== CATALOG_FILE);
+    const files = fs.readdirSync(BATTLEMAPS_DIR).filter((f) => f.endsWith('.json') && f !== CATALOG_FILE && f !== CONTAINERS_FILE);
     expect(files.length).toBeGreaterThan(0);
     expect(catalog.objects.length).toBeGreaterThanOrEqual(5);
     for (const file of files) {
       const text = fs.readFileSync(path.join(BATTLEMAPS_DIR, file), 'utf8').replace(/\r\n/g, '\n');
-      const r = validateBattleMap(JSON.parse(text), catalog);
+      const json = JSON.parse(text) as BattleMap;
+      const r = validateBattleMap(json, catalog);
       expect(r.issues, file).toEqual([]);
       if (r.ok) {
         expect(`${r.map.id}.json`).toBe(file);
-        expect(serializeBattleMap(normalizeBattleMap(r.map, catalog)), file).toBe(text);
+        const canonical = serializeBattleMap(normalizeBattleMap(r.map, catalog));
+        // A version 2 file is exactly its canonical form; a version 1 file (no migration) becomes version 2 with
+        // empty exploration lists at its first save, and nothing else changes.
+        if (json.version === 2) expect(canonical, file).toBe(text);
+        else expect(JSON.parse(canonical), file).toEqual({ ...json, version: 2, entries: [], portals: [], containers: [] });
       }
     }
   });
@@ -359,7 +364,23 @@ describe('battle map: saving', () => {
     const a = serializeBattleMap(normalizeBattleMap(map, catalog));
     const b = serializeBattleMap(normalizeBattleMap(shuffled as unknown as BattleMap, catalog));
     expect(b).toBe(a);
-    expect(Object.keys(JSON.parse(a))).toEqual(['version', 'id', 'name', 'tags', 'width', 'height', 'ground', 'objects', 'cells', 'zones', 'sprites', 'textures']);
+    expect(Object.keys(JSON.parse(a))).toEqual([
+      'version',
+      'id',
+      'name',
+      'tags',
+      'width',
+      'height',
+      'ground',
+      'objects',
+      'entries',
+      'portals',
+      'containers',
+      'cells',
+      'zones',
+      'sprites',
+      'textures',
+    ]);
     expect(a).toContain('\n    { "id": "door-wood", "x": 3, "y": 3, "rot": 0, "open": false }\n');
     expect(collectSprites(map, catalog).sprites).toEqual(['door-wood', 'door-wood-open']);
   });
