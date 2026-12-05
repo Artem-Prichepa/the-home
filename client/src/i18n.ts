@@ -34,14 +34,18 @@ function merge(...parts: Dict[]): Dict {
   return out;
 }
 
+// Texts of the developer tools only in `npm run dev`: in a production build `import.meta.env.DEV` is the constant
+// false, so dev.json is left out of the bundle together with the /dev/tools page (see App.tsx).
+const devTexts = (dict: Dict): Dict[] => (import.meta.env.DEV ? [dict] : []);
+
 const saved = localStorage.getItem('lang');
 const initial: Lang = saved === 'en' || saved === 'uk' ? saved : 'uk';
 document.documentElement.lang = initial;
 
 void i18n.use(initReactI18next).init({
   resources: {
-    uk: { translation: merge(ukUi, ukWorld, ukScenarios, ukEncounters, ukStandoff, ukRoutes, ukDev, ukStats) },
-    en: { translation: merge(enUi, enWorld, enScenarios, enEncounters, enStandoff, enRoutes, enDev, enStats) },
+    uk: { translation: merge(ukUi, ukWorld, ukScenarios, ukEncounters, ukStandoff, ukRoutes, ...devTexts(ukDev), ukStats) },
+    en: { translation: merge(enUi, enWorld, enScenarios, enEncounters, enStandoff, enRoutes, ...devTexts(enDev), enStats) },
   },
   lng: initial,
   fallbackLng: 'en',
