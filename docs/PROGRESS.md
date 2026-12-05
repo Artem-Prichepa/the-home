@@ -277,3 +277,8 @@
 - [x] Сервер: `POST /runs/:id/stat { stat }` з zod, перевірки в рушії (`spendStatPoint`), подія `StatRaised` у журналі; колонка `stat_points` і міграція (розбіжностей зі схемою немає — перевірено `prisma migrate dev --create-only`).
 - [x] `RunView`: `hero.statPoints`, `hero.statMax`, `hero.baseStats`; `/content`: `config.hero` з межами.
 - [x] Тести: нарахування за рівні, витрата (+1 до бонусу), межі (не нижче нуля, не вище 15, невідома характеристика), відхилений вибір нічого не змінює, після смерті не можна; API — `/stat` (409 без очок, 400 на неправильне тіло).
+
+## Головний промпт (`agent-master-prompt.md`)
+
+- [x] Крок 0, підготовка: чужі незакомічені зміни закомічено як `chore: snapshot` (`efffc73`), крім `agent-task-dev-tester.md` (у ньому пароль тестера відкритим текстом, тому він не в Git). `npm run db:seed` на PostgreSQL 17.5 (`npx prisma dev`): у базі шахта має точки `shaft`, `bones`, `eggs`; сервер віддає `realSecondsPerMinute` = 0.25 і `maxAdvanceMinutes` = 60 (час у базі не зберігається, його читають із `balance.json`). Тест seed вимагав 4–6 точок у кожному місці; тепер 3–6, а склад шахти перевіряється явно. Перевірки: lint і typecheck клієнта й сервера чисті, збірка клієнта проходить, `npm test` 152 + 14 пропущено (з `TEST_DATABASE_URL` 166 з 166), `npm run e2e` 15/15. У клієнта скрипта `test` немає.
+- [x] Крок 1 (`agent-task-gameplay-tweaks.md`, очко = +1 до бонусу) уже виконано комітами `ba38cb5`, `344077f`, `d6e27f6`: `modOf = value − 10`, межі 8–13 / 15, очки на рівнях 4 і 8, `POST /runs/:id/stat`, тести «modifier is value - 10», «characteristic points…» зелені. Не переробляв.

@@ -13,13 +13,15 @@ describe('seed', () => {
     expect(validateContent(buildContent(raw, balance))).toEqual([]);
   });
 
-  it('has 12 locations: 2 hubs and 10 points with 4-6 spots', () => {
+  it('has 12 locations: 2 hubs and 10 points with 3-6 spots', () => {
     expect(raw.locations).toHaveLength(12);
     expect(raw.locations.filter((l) => l.kind === 'hub')).toHaveLength(2);
     const points = raw.locations.filter((l) => l.kind === 'point');
     expect(points).toHaveLength(10);
+    // The mine was redrawn with three spots (shaft, bones, eggs); the others keep 4-6.
+    expect(points.find((p) => p.id === 'mine')?.spots.map((s) => s.id)).toEqual(['shaft', 'bones', 'eggs']);
     for (const p of points) {
-      expect(p.spots.length).toBeGreaterThanOrEqual(4);
+      expect(p.spots.length).toBeGreaterThanOrEqual(3);
       expect(p.spots.length).toBeLessThanOrEqual(6);
       expect(p.danger).toBeGreaterThanOrEqual(1);
       expect(p.danger).toBeLessThanOrEqual(4);
