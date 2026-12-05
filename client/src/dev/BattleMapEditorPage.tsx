@@ -1,16 +1,7 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  deriveGrid,
-  MAP_ID_RE,
-  MAP_SIZE,
-  objectAt,
-  RESERVED_MAP_IDS,
-  type BattleCatalog,
-  type BattleMap,
-  type Point,
-  type Rot,
-} from '../../../server/src/battlemap/core';
+import { useNavigate } from 'react-router-dom';
+import { catalogIndex, CELL_PX, deriveGrid, objectAt, type BattleCatalog, type BattleMap, type Point, type Rot } from '../../../server/src/battlemap/core';
 import {
   createMap,
   eraseCell,
@@ -19,90 +10,90 @@ import {
   paintCell,
   placeObject,
   removeObject,
+  resizeMap,
   rotateObject,
+  setMapInfo,
   toggleOpen,
   toggleZone,
 } from '../../../server/src/battlemap/edit';
-import { record, redo, startHistory, undo, type History } from '../../../server/src/battlemap/history';
+import {
+  actionForCombo,
+  bindingOverrides,
+  comboFromEvent,
+  fitZoom,
+  GROUP_MAX,
+  loadBindings,
+  PANEL_SIDES,
+  TABS,
+  TOOLS,
+  zoomStep,
+  type ActionId,
+  type AssetTab,
+  type Bindings,
+  type OverlayMode,
+  type Tool,
+} from '../../../server/src/battlemap/editor/actions';
+import { buildMenus, isActionEnabled, type EditorStatus } from '../../../server/src/battlemap/editor/menu';
+import { editorReducer, initialEditorState, isDirty, isOnDisk } from '../../../server/src/battlemap/editor/state';
+import { objectLabel } from '../../../server/src/battlemap/folders';
 import type { MapIssue } from '../../../server/src/battlemap/validate';
 import { api, ApiError } from '../api';
-import { BattleMapView, type CellOverlay } from '../battle/BattleMapView';
+import type { CellOverlay } from '../battle/BattleMapView';
 import { LangSwitch } from '../components/Shell';
-import { Btn, Panel } from '../components/ui';
-import { cx } from '../cx';
-import ui from '../components/ui.module.css';
+import { AssetPanel } from './editor/AssetPanel';
+import { NewMapDialog, OpenMapDialog, SaveAsDialog, type MapSummary } from './editor/Dialogs';
+import { Icon } from './editor/Icon';
+import { KeysDialog } from './editor/KeysDialog';
+import { actionTip } from './editor/labels';
+import { MapCanvas } from './editor/MapCanvas';
+import { MenuBar } from './editor/MenuBar';
+import { StatusBar, type StatusMessage } from './editor/StatusBar';
+import { loadPref, oneOf, savePref } from './editor/storage';
+import { Toolbar } from './editor/Toolbar';
+import { TooltipLayer } from './editor/TooltipLayer';
+import { useTip } from './editor/tooltip';
+import { usePref } from './editor/usePref';
+import { OVERLAY_FILL, ZONE_STYLE } from './editor/zones';
+import s from './editor/Editor.module.css';
 
-const TOOLS = ['paint', 'fill', 'erase', 'object', 'select', 'rotate', 'delete', 'start', 'enemy', 'exit'] as const;
-type Tool = (typeof TOOLS)[number];
-const OVERLAYS = ['none', 'passable', 'cover', 'los'] as const;
-type OverlayMode = (typeof OVERLAYS)[number];
-const SCALES = [0.5, 0.75, 1] as const;
-
-interface MapSummary {
-  id: string;
-  name: string;
-  tags: string[];
-  broken?: boolean;
-}
-
-interface EditorState {
-  history: History<BattleMap> | null;
-  /** The state last saved or opened (to warn about unsaved changes). */
-  saved: BattleMap | null;
-  /** Inside a brush stroke or a drag that already made a change: further changes join the same undo step. */
-  strokeDirty: boolean;
-}
-
-type EditorAction =
-  /** `unsaved`: a new map that has no file yet. */
-  | { type: 'open'; map: BattleMap; unsaved?: boolean }
-  | { type: 'edit'; fn: (map: BattleMap) => BattleMap; stroke?: boolean }
-  | { type: 'endStroke' }
-  | { type: 'undo' }
-  | { type: 'redo' }
-  | { type: 'saved'; map: BattleMap };
-
-function reducer(state: EditorState, action: EditorAction): EditorState {
-  const h = state.history;
-  switch (action.type) {
-    case 'open':
-      return { history: startHistory(action.map), saved: action.unsaved ? null : action.map, strokeDirty: false };
-    case 'edit': {
-      if (!h) return state;
-      const next = action.fn(h.present);
-      if (next === h.present) return state;
-      return { ...state, history: record(h, next, !!action.stroke && state.strokeDirty), strokeDirty: !!action.stroke };
-    }
-    case 'endStroke':
-      return state.strokeDirty ? { ...state, strokeDirty: false } : state;
-    case 'undo':
-      return h ? { ...state, history: undo(h), strokeDirty: false } : state;
-    case 'redo':
-      return h ? { ...state, history: redo(h), strokeDirty: false } : state;
-    case 'saved':
-      // The server adds `sprites` and `textures`: the saved form replaces the present state without an undo step.
-      return h ? { ...state, history: { ...h, present: action.map }, saved: action.map } : state;
-  }
-}
+type DialogId = 'new' | 'open' | 'saveAs' | 'keys';
 
 const errorCode = (e: unknown) => (e instanceof ApiError ? e.code : 'internal_error');
+const typing = (target: EventTarget | null) => {
+  const el = target as HTMLElement | null;
+  return !!el && (['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName) || el.isContentEditable);
+};
+const parseText = (raw: unknown) => (typeof raw === 'string' ? raw : '');
 
 /**
- * /dev/editor: the local battle map editor. App.tsx adds the route only in `npm run dev` with
- * VITE_ENABLE_DEV_TOOLS=true; the server answers /api/dev/battlemaps only with ENABLE_DEV_TOOLS=true outside
- * production. Maps are JSON files in server/content/battlemaps.
+ * /dev/editor: the local battle map editor, full screen and for a desktop only. App.tsx adds the route only in
+ * `npm run dev` with VITE_ENABLE_DEV_TOOLS=true; the server answers /api/dev/battlemaps only with
+ * ENABLE_DEV_TOOLS=true outside production, from loopback. Maps are JSON files in server/content/battlemaps.
+ *
+ * Layout: menu bar, toolbar, the asset panel (left or bottom) beside the scrollable map, status bar. Every
+ * command goes through `run(action)`: the menus, the toolbar, the panels and the keys all call it.
  */
 export function BattleMapEditorPage() {
+  return (
+    <TooltipLayer>
+      <Editor />
+    </TooltipLayer>
+  );
+}
+
+function Editor() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  const tip = useTip();
   const [catalog, setCatalog] = useState<BattleCatalog | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [maps, setMaps] = useState<MapSummary[]>([]);
-  const [state, dispatch] = useReducer(reducer, { history: null, saved: null, strokeDirty: false });
+  const [state, dispatch] = useReducer(editorReducer, initialEditorState);
   const map = state.history?.present ?? null;
-  const dirty = !!map && map !== state.saved;
+  const dirty = isDirty(state);
 
   const [tool, setTool] = useState<Tool>('paint');
-  const [texture, setTexture] = useState('asphalt');
+  const [texture, setTexture] = useState('');
   const [objectId, setObjectId] = useState('');
   const [placeRot, setPlaceRot] = useState<Rot>(0);
   const [group, setGroup] = useState(1);
@@ -110,13 +101,23 @@ export function BattleMapEditorPage() {
   const [hover, setHover] = useState<Point | null>(null);
   const [overlay, setOverlay] = useState<OverlayMode>('none');
   const [grid, setGrid] = useState(true);
-  const [scale, setScale] = useState<number>(0.75);
+  const [zoom, setZoom] = useState(100);
+  const [panelSide, setPanelSide] = usePref('panelSide', oneOf(PANEL_SIDES, 'left'));
+  const [tab, setTab] = usePref('tab', oneOf(TABS, 'objects'));
+  const [newTexture, setNewTexture] = usePref('newTexture', parseText);
+  const [bindings, setBindingsState] = useState<Bindings>(() => loadPref('keys', loadBindings));
+  const [dialog, setDialog] = useState<DialogId | null>(null);
   const [issues, setIssues] = useState<MapIssue[]>([]);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [openId, setOpenId] = useState('');
-  const [form, setForm] = useState({ id: '', name: '', width: '24', height: '16', texture: 'asphalt' });
+  const [message, setMessage] = useState<StatusMessage | null>(null);
   const drag = useRef<{ index: number; dx: number; dy: number } | null>(null);
   const painting = useRef(false);
+  const viewport = useRef<HTMLDivElement>(null);
+  const zoomAnchor = useRef<{ clientX: number; clientY: number } | null>(null);
+
+  const setBindings = useCallback((next: Bindings) => {
+    setBindingsState(next);
+    savePref('keys', bindingOverrides(next));
+  }, []);
 
   const refreshList = useCallback(() => {
     api<{ maps: MapSummary[] }>('GET', '/dev/battlemaps')
@@ -135,45 +136,19 @@ export function BattleMapEditorPage() {
     refreshList();
   }, [refreshList]);
 
-  const selectedObject = map && selected !== null ? map.objects[selected] : undefined;
   const edit = useCallback((fn: (m: BattleMap) => BattleMap, stroke = false) => dispatch({ type: 'edit', fn, stroke }), []);
 
-  const rotateSelected = useCallback(() => {
-    if (catalog && selected !== null) edit((m) => rotateObject(m, catalog, selected));
-  }, [catalog, selected, edit]);
-  const deleteSelected = useCallback(() => {
-    if (selected === null) return;
-    edit((m) => removeObject(m, selected));
-    setSelected(null);
-  }, [selected, edit]);
-
-  // Keys: R rotate, Delete remove, Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) undo and redo, G grid. Physical keys, so they
-  // work in any keyboard layout; ignored while typing in a field.
+  // Leaving the page (reload, closing the tab) with unsaved changes asks the browser's own question.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
-      const ctrl = e.ctrlKey || e.metaKey;
-      if (ctrl && e.code === 'KeyZ') {
-        e.preventDefault();
-        dispatch({ type: e.shiftKey ? 'redo' : 'undo' });
-      } else if (ctrl && e.code === 'KeyY') {
-        e.preventDefault();
-        dispatch({ type: 'redo' });
-      } else if (ctrl || e.altKey) {
-        return;
-      } else if (e.code === 'KeyR') {
-        if (tool === 'object') setPlaceRot((r) => ((r + 90) % 360) as Rot);
-        else rotateSelected();
-      } else if (e.code === 'Delete' || e.code === 'Backspace') {
-        deleteSelected();
-      } else if (e.code === 'KeyG') {
-        setGrid((g) => !g);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [tool, rotateSelected, deleteSelected]);
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  useEffect(() => {
+    document.title = `${dirty ? '* ' : ''}${map ? `${map.name} · ` : ''}${t('dev.editor.title')}`;
+  }, [dirty, map, t]);
 
   // A brush stroke or a drag ends wherever the button is released.
   useEffect(() => {
@@ -186,88 +161,58 @@ export function BattleMapEditorPage() {
     return () => window.removeEventListener('pointerup', up);
   }, []);
 
-  const derived = useMemo(() => (map && catalog ? deriveGrid(map, catalog) : null), [map, catalog]);
+  const selectedObject = map && selected !== null ? map.objects[selected] : undefined;
+  const selectedDef = selectedObject && catalog ? catalogIndex(catalog).objects.get(selectedObject.id) : undefined;
+  const textureOk = !!catalog?.textures.some((x) => x.id === newTexture);
+  const freshTexture = textureOk ? newTexture : (catalog?.textures[0]?.id ?? '');
 
-  const overlays = useMemo<CellOverlay[]>(() => {
-    if (!map || !derived) return [];
-    const out: CellOverlay[] = [];
-    derived.forEach((row, y) =>
-      row.forEach((c, x) => {
-        let fill: string | undefined;
-        if (overlay === 'passable') {
-          fill = !c.traversable ? '#d0303070' : !c.passable ? '#e0902070' : c.difficult ? '#d8c03070' : '#40b06050';
-        } else if (overlay === 'cover') {
-          fill = c.cover === 'full' ? '#d0303070' : c.cover === 'half' ? '#d8c03070' : undefined;
-        } else if (overlay === 'los') {
-          fill = c.blocksLos ? '#000000a0' : undefined;
-        }
-        if (fill) out.push({ x, y, fill });
-      }),
-    );
-    for (const p of map.zones.playerStart) out.push({ ...p, fill: '#3070d080', label: 'S' });
-    for (const p of map.zones.enemySpawn) out.push({ ...p, fill: '#c0303080', label: `E${p.group}` });
-    for (const p of map.zones.exit) out.push({ ...p, fill: '#30a05080', label: 'X' });
-    if (hover) out.push({ ...hover, stroke: '#ffffff' });
-    return out;
-  }, [map, derived, overlay, hover]);
-
-  if (loadError) {
-    return (
-      <main className={ui.device}>
-        <Panel title={t('dev.editor.title')}>
-          <p className={ui.error} role="alert">
-            {loadError === 'not_found' ? t('dev.editor.unavailable') : t('errors.generic', { code: loadError })}
-          </p>
-        </Panel>
-      </main>
-    );
-  }
-  if (!catalog) {
-    return (
-      <main className={cx(ui.device, ui.deviceCenter, ui.dim)} role="status">
-        {t('common.loading')}
-      </main>
-    );
-  }
+  const status = useMemo<EditorStatus>(
+    () => ({
+      hasMap: !!map,
+      onDisk: isOnDisk(state),
+      canUndo: !!state.history?.past.length,
+      canRedo: !!state.history?.future.length,
+      hasSelection: !!selectedObject,
+      selectionOpenable: !!selectedDef?.openable,
+      tool,
+      overlay,
+      grid,
+      zoom,
+      panelSide,
+      tab,
+      group,
+    }),
+    [map, state, selectedObject, selectedDef, tool, overlay, grid, zoom, panelSide, tab, group],
+  );
+  const menus = useMemo(() => buildMenus(status, bindings), [status, bindings]);
 
   const confirmDiscard = () => !dirty || window.confirm(t('dev.editor.discard'));
 
+  const resetView = () => {
+    setSelected(null);
+    setIssues([]);
+    setMessage(null);
+    setDialog(null);
+  };
+
   const openMap = async (id: string) => {
-    if (!id || !confirmDiscard()) return;
+    if (!confirmDiscard()) return;
     try {
       const r = await api<{ map: BattleMap; issues: MapIssue[] }>('GET', `/dev/battlemaps/${id}`);
       dispatch({ type: 'open', map: r.map });
-      setSelected(null);
+      resetView();
       setIssues(r.issues);
-      setMessage(null);
     } catch (e) {
       setMessage({ ok: false, text: t('errors.generic', { code: errorCode(e) }) });
     }
   };
 
-  const newMap = (e: FormEvent) => {
-    e.preventDefault();
-    const id = form.id.trim();
-    const width = Number(form.width);
-    const height = Number(form.height);
-    const sizeOk = (n: number) => Number.isInteger(n) && n >= MAP_SIZE.min && n <= MAP_SIZE.max;
-    if (!MAP_ID_RE.test(id) || RESERVED_MAP_IDS.includes(id)) return setMessage({ ok: false, text: t('dev.editor.badId') });
-    if (maps.some((m) => m.id === id)) return setMessage({ ok: false, text: t('dev.editor.exists') });
-    if (!sizeOk(width) || !sizeOk(height)) return setMessage({ ok: false, text: t('dev.editor.badSize', { min: MAP_SIZE.min, max: MAP_SIZE.max }) });
-    if (!confirmDiscard()) return;
-    dispatch({ type: 'open', map: createMap({ id, name: form.name.trim() || id, width, height, texture: form.texture }), unsaved: true });
-    setSelected(null);
-    setIssues([]);
-    setMessage(null);
-  };
-
-  const save = async () => {
-    if (!map) return;
+  const saveMap = async (m: BattleMap) => {
     try {
-      const r = await api<{ map: BattleMap }>('PUT', `/dev/battlemaps/${map.id}`, map);
+      const r = await api<{ map: BattleMap }>('PUT', `/dev/battlemaps/${m.id}`, m);
       dispatch({ type: 'saved', map: r.map });
       setIssues([]);
-      setMessage({ ok: true, text: t('dev.editor.savedOk', { file: `server/content/battlemaps/${map.id}.json` }) });
+      setMessage({ ok: true, text: t('dev.editor.savedOk', { file: `server/content/battlemaps/${m.id}.json` }) });
       refreshList();
     } catch (e) {
       const list = e instanceof ApiError && Array.isArray(e.params.issues) ? (e.params.issues as MapIssue[]) : [];
@@ -275,6 +220,176 @@ export function BattleMapEditorPage() {
       setMessage({ ok: false, text: list.length ? t('dev.editor.invalid', { n: list.length }) : t('errors.generic', { code: errorCode(e) }) });
     }
   };
+
+  /** File > Save and its key: the same action. A changed id that names another existing file asks first. */
+  const save = () => {
+    if (!map) return;
+    const other = map.id !== state.saved?.id && maps.some((m) => m.id === map.id);
+    if (other && !window.confirm(t('dev.editor.overwrite', { id: map.id }))) return;
+    void saveMap(map);
+  };
+
+  const saveAs = (id: string) => {
+    if (!map) return;
+    const renamed = setMapInfo(map, { id });
+    edit(() => renamed);
+    setDialog(null);
+    void saveMap(renamed);
+  };
+
+  const rotateSelected = () => {
+    if (!catalog) return;
+    if (selected !== null && selectedObject) edit((m) => rotateObject(m, catalog, selected));
+    else if (tool === 'object') setPlaceRot((r) => ((r + 90) % 360) as Rot);
+  };
+
+  const zoomFitNow = () => {
+    const el = viewport.current;
+    if (!el || !map) return;
+    // The inner padding of the canvas (24 px on each side) stays visible around the map.
+    setZoom(fitZoom(el.clientWidth - 48, el.clientHeight - 48, map.width * CELL_PX, map.height * CELL_PX));
+  };
+
+  const run = (action: ActionId) => {
+    if (!isActionEnabled(action, status)) return;
+    if (action.startsWith('tool.') && (TOOLS as readonly string[]).includes(action.slice(5))) return setTool(action.slice(5) as Tool);
+    if (action.startsWith('view.overlay.')) return setOverlay(action.slice(13) as OverlayMode);
+    if (action.startsWith('view.zoom.')) return setZoom(Number(action.slice(10)));
+    if (action.startsWith('tab.')) return setTab(action.slice(4) as AssetTab);
+    switch (action) {
+      case 'file.new':
+        return setDialog('new');
+      case 'file.open':
+        refreshList();
+        return setDialog('open');
+      case 'file.save':
+        return save();
+      case 'file.saveAs':
+        return setDialog('saveAs');
+      case 'file.reload':
+        if (state.saved) void openMap(state.saved.id);
+        return;
+      case 'file.close':
+        // A route change inside the app fires no beforeunload, so the question is asked here.
+        if (confirmDiscard()) navigate('/');
+        return;
+      case 'edit.undo':
+        return dispatch({ type: 'undo' });
+      case 'edit.redo':
+        return dispatch({ type: 'redo' });
+      case 'edit.rotate':
+        return rotateSelected();
+      case 'edit.toggleOpen':
+        if (catalog && selected !== null) edit((m) => toggleOpen(m, catalog, selected));
+        return;
+      case 'edit.delete':
+        if (selected !== null) edit((m) => removeObject(m, selected));
+        return setSelected(null);
+      case 'edit.deselect':
+        return setSelected(null);
+      case 'view.grid':
+        return setGrid((g) => !g);
+      case 'view.zoomIn':
+        return setZoom((z) => zoomStep(z, 1));
+      case 'view.zoomOut':
+        return setZoom((z) => zoomStep(z, -1));
+      case 'view.zoomFit':
+        return zoomFitNow();
+      case 'view.panelSide':
+        return setPanelSide((p) => (p === 'left' ? 'bottom' : 'left'));
+      case 'tool.groupDown':
+        return setGroup((g) => Math.max(1, g - 1));
+      case 'tool.groupUp':
+        return setGroup((g) => Math.min(GROUP_MAX, g + 1));
+      case 'help.keys':
+        return setDialog('keys');
+    }
+  };
+
+  // Memoised children get one stable function; it always calls the latest `run`.
+  const runRef = useRef(run);
+  useLayoutEffect(() => {
+    runRef.current = run;
+  });
+  const onAction = useCallback((action: ActionId) => runRef.current(action), []);
+
+  // Hot keys: physical keys from the one table (so the Ukrainian layout works); none while typing in a field or
+  // while a window is open (the "Hot keys" window catches keys itself).
+  const keyState = useRef({ bindings, dialog });
+  useLayoutEffect(() => {
+    keyState.current = { bindings, dialog };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (keyState.current.dialog || typing(e.target)) return;
+      const combo = comboFromEvent(e);
+      const action = combo && actionForCombo(keyState.current.bindings, combo);
+      if (!action) return;
+      e.preventDefault();
+      onAction(action);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onAction]);
+
+  const derived = useMemo(() => (map && catalog ? deriveGrid(map, catalog) : null), [map, catalog]);
+
+  // Overlays and zone marks do not depend on the pointer: the cursor is drawn separately (see BattleMapView).
+  const overlays = useMemo<CellOverlay[]>(() => {
+    if (!map || !derived) return [];
+    const out: CellOverlay[] = [];
+    if (overlay !== 'none') {
+      derived.forEach((row, y) =>
+        row.forEach((c, x) => {
+          let fill: string | undefined;
+          if (overlay === 'passable') fill = !c.traversable ? OVERLAY_FILL.blocked : !c.passable ? OVERLAY_FILL.closed : c.difficult ? OVERLAY_FILL.difficult : OVERLAY_FILL.open;
+          else if (overlay === 'cover') fill = c.cover === 'full' ? OVERLAY_FILL.fullCover : c.cover === 'half' ? OVERLAY_FILL.halfCover : undefined;
+          else if (overlay === 'los') fill = c.blocksLos ? OVERLAY_FILL.noSight : undefined;
+          if (fill) out.push({ x, y, fill });
+        }),
+      );
+    }
+    for (const p of map.zones.playerStart) out.push({ ...p, fill: ZONE_STYLE.start.fill, label: ZONE_STYLE.start.label });
+    for (const p of map.zones.enemySpawn) out.push({ ...p, fill: ZONE_STYLE.enemy.fill, label: `${ZONE_STYLE.enemy.label}${p.group}` });
+    for (const p of map.zones.exit) out.push({ ...p, fill: ZONE_STYLE.exit.fill, label: ZONE_STYLE.exit.label });
+    return out;
+  }, [map, derived, overlay]);
+
+  const onPickObject = useCallback((id: string) => {
+    setObjectId(id);
+    setTool('object');
+  }, []);
+  const onPickTexture = useCallback((id: string) => {
+    setTexture(id);
+    setTool((tl) => (tl === 'paint' || tl === 'fill' ? tl : 'paint'));
+  }, []);
+  const onInfo = useCallback((info: { id: string; name: string }) => edit((m) => setMapInfo(m, info)), [edit]);
+  const onResize = useCallback(
+    (width: number, height: number) => {
+      if (!catalog) return;
+      edit((m) => resizeMap(m, catalog, width, height, freshTexture));
+      setSelected(null);
+    },
+    [catalog, edit, freshTexture],
+  );
+  const onZoom = useCallback((z: number) => setZoom(z), []);
+
+  if (loadError) {
+    return (
+      <main className={s.fullMessage}>
+        <p className={s.bad} role="alert">
+          {loadError === 'not_found' ? t('dev.editor.unavailable') : t('errors.generic', { code: loadError })}
+        </p>
+      </main>
+    );
+  }
+  if (!catalog) {
+    return (
+      <main className={s.fullMessage} role="status">
+        {t('common.loading')}
+      </main>
+    );
+  }
 
   const onCellDown = (cell: Point, e: { button: number }) => {
     if (!map || e.button !== 0) return;
@@ -340,211 +455,119 @@ export function BattleMapEditorPage() {
     }
   };
 
-  const hoverInfo = map && hover && derived?.[hover.y]?.[hover.x];
-  const yesNo = (v: boolean) => (v ? t('dev.editor.yes') : t('dev.editor.no'));
+  const index = catalogIndex(catalog);
+  const pickedDef = index.objects.get(objectId);
+  const picked =
+    tool === 'object' && pickedDef
+      ? `${objectLabel(pickedDef)} · ${placeRot}°`
+      : tool === 'paint' || tool === 'fill'
+        ? texture
+        : tool === 'enemy'
+          ? `${t('dev.editor.group')} ${group}`
+          : '';
+  const selection =
+    selectedObject && selectedDef
+      ? `${objectLabel(selectedDef)} (${selectedObject.x}, ${selectedObject.y}, ${selectedObject.rot}°${selectedDef.openable ? `, ${selectedObject.open ? t('dev.editor.isOpen') : t('dev.editor.isClosed')}` : ''})`
+      : null;
+  const hoverInfo = map && hover ? (derived?.[hover.y]?.[hover.x] ?? null) : null;
+
+  const title = (
+    <>
+      <b>{t('dev.editor.title')}</b>
+      {map && (
+        <span className={s.mapTitle}>
+          {map.name} <span className={s.dim}>({map.id})</span>
+          {dirty && (
+            <span className={s.dirty} aria-label={t('dev.editor.unsaved')}>
+              {' '}*
+            </span>
+          )}
+        </span>
+      )}
+    </>
+  );
+  const keysLabel = actionTip(t, bindings, 'help.keys');
+  const extra = (
+    <>
+      <button type="button" className={s.toolButton} aria-label={keysLabel} onClick={() => onAction('help.keys')} {...tip(() => keysLabel)}>
+        <Icon name="keys" />
+      </button>
+      <LangSwitch />
+    </>
+  );
 
   return (
-    <main className={ui.device} style={{ padding: 14 }}>
-      <header className={ui.modalHead}>
-        <h1>
-          {t('dev.editor.title')}
-          {map && ` · ${map.name} (${map.id})${dirty ? ' *' : ''}`}
-        </h1>
-        <LangSwitch />
-        <a className={ui.link} href="/">
-          {t('common.back')}
-        </a>
-      </header>
-      <div className={ui.gridMain}>
-        <div className={ui.col}>
-          <Panel>
-            <div className={ui.row}>
-              <Btn small onClick={() => dispatch({ type: 'undo' })} disabled={!state.history?.past.length} title="Ctrl+Z">
-                {t('dev.editor.undo')}
-              </Btn>
-              <Btn small onClick={() => dispatch({ type: 'redo' })} disabled={!state.history?.future.length} title="Ctrl+Y">
-                {t('dev.editor.redo')}
-              </Btn>
-              <Btn small primary={grid} onClick={() => setGrid(!grid)} title="G">
-                {t('dev.editor.grid')}
-              </Btn>
-              {OVERLAYS.map((o) => (
-                <Btn key={o} small primary={overlay === o} onClick={() => setOverlay(o)}>
-                  {t(`dev.editor.overlay.${o}`)}
-                </Btn>
-              ))}
-              {SCALES.map((s) => (
-                <Btn key={s} small primary={scale === s} onClick={() => setScale(s)}>
-                  {Math.round(s * 100)}%
-                </Btn>
-              ))}
-              <Btn small primary disabled={!map} onClick={() => void save()}>
-                {t('dev.editor.save')}
-              </Btn>
+    <div className={s.editor}>
+      <MenuBar menus={menus} onAction={onAction} title={title} extra={extra} />
+      <Toolbar status={status} bindings={bindings} onAction={onAction} />
+      <div className={panelSide === 'bottom' ? s.workBottom : s.workLeft}>
+        <AssetPanel
+          side={panelSide}
+          tab={tab}
+          catalog={catalog}
+          map={map}
+          bindings={bindings}
+          tool={tool}
+          objectId={objectId}
+          texture={texture}
+          group={group}
+          newTexture={freshTexture}
+          onAction={onAction}
+          onPickObject={onPickObject}
+          onPickTexture={onPickTexture}
+          onGroup={setGroup}
+          onNewTexture={setNewTexture}
+          onInfo={onInfo}
+          onResize={onResize}
+        />
+        {map ? (
+          <MapCanvas
+            map={map}
+            catalog={catalog}
+            overlays={overlays}
+            grid={grid}
+            zoom={zoom}
+            onZoom={onZoom}
+            anchor={zoomAnchor}
+            viewport={viewport}
+            highlightObject={selectedObject ? selected : null}
+            ghost={tool === 'object' && hover && objectId ? { id: objectId, x: hover.x, y: hover.y, rot: placeRot } : null}
+            cursor={hover}
+            onCellDown={onCellDown}
+            onCellHover={onCellHover}
+          />
+        ) : (
+          <div className={s.emptyCanvas}>
+            <p>{t('dev.editor.empty')}</p>
+            <div className={s.dialogButtons}>
+              <button type="button" className={s.plainButton} onClick={() => onAction('file.new')}>
+                {actionTip(t, bindings, 'file.new')}
+              </button>
+              <button type="button" className={s.plainButton} onClick={() => onAction('file.open')}>
+                {actionTip(t, bindings, 'file.open')}
+              </button>
             </div>
-            <p className={cx(ui.small, ui.dim)} aria-live="polite">
-              {hoverInfo && hover
-                ? `${hover.x},${hover.y} · ${map.ground[hover.y][hover.x]} · ${t('dev.editor.overlay.passable')}: ${yesNo(hoverInfo.passable)} · ${t('dev.editor.overlay.cover')}: ${t(`dev.editor.coverValue.${hoverInfo.cover}`)} · ${t('dev.editor.overlay.los')}: ${yesNo(!hoverInfo.blocksLos)}${hoverInfo.difficult ? ` · ${t('dev.editor.difficult')}` : ''}${hoverInfo.hazard ? ` · ${hoverInfo.hazard}` : ''}`
-                : t('dev.editor.keys')}
-            </p>
-            {message && (
-              <p className={message.ok ? ui.good : ui.error} role={message.ok ? 'status' : 'alert'}>
-                {message.text}
-              </p>
-            )}
-            {issues.length > 0 && (
-              <ul className={cx(ui.small, ui.error)}>
-                {issues.map((issue, i) => (
-                  <li key={i}>
-                    <code>{issue.path || '—'}</code>: {t(`dev.editor.issue.${issue.code}`, { ...issue.params, defaultValue: issue.code })}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
-          {map ? (
-            <div style={{ overflow: 'auto', maxHeight: '78vh' }}>
-              <BattleMapView
-                map={map}
-                catalog={catalog}
-                overlays={overlays}
-                showGrid={grid}
-                scale={scale}
-                highlightObject={selectedObject ? selected : null}
-                ghost={tool === 'object' && hover && objectId ? { id: objectId, x: hover.x, y: hover.y, rot: placeRot } : null}
-                onCellDown={onCellDown}
-                onCellHover={onCellHover}
-              />
-            </div>
-          ) : (
-            <Panel>
-              <p className={ui.dim}>{t('dev.editor.empty')}</p>
-            </Panel>
-          )}
-        </div>
-        <div className={ui.col}>
-          <Panel title={t('dev.editor.file')}>
-            <div className={ui.row}>
-              <select value={openId} onChange={(e) => setOpenId(e.target.value)} aria-label={t('dev.editor.open')}>
-                <option value="" />
-                {maps.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.id} · {m.name}
-                    {m.broken ? ' (!)' : ''}
-                  </option>
-                ))}
-              </select>
-              <Btn small disabled={!openId} onClick={() => void openMap(openId)}>
-                {t('dev.editor.open')}
-              </Btn>
-            </div>
-            <form className={ui.col} onSubmit={newMap} style={{ marginTop: 10, gap: 6 }}>
-              <label>
-                <span className={ui.label}>id</span> <input value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} placeholder="depot-2" required />
-              </label>
-              <label>
-                <span className={ui.label}>{t('dev.editor.name')}</span> <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-              </label>
-              <div className={ui.row}>
-                <label>
-                  <span className={ui.label}>{t('dev.editor.width')}</span>{' '}
-                  <input type="number" min={MAP_SIZE.min} max={MAP_SIZE.max} value={form.width} onChange={(e) => setForm({ ...form, width: e.target.value })} style={{ width: 70 }} />
-                </label>
-                <label>
-                  <span className={ui.label}>{t('dev.editor.height')}</span>{' '}
-                  <input type="number" min={MAP_SIZE.min} max={MAP_SIZE.max} value={form.height} onChange={(e) => setForm({ ...form, height: e.target.value })} style={{ width: 70 }} />
-                </label>
-              </div>
-              <select value={form.texture} onChange={(e) => setForm({ ...form, texture: e.target.value })} aria-label={t('dev.editor.textures')}>
-                {catalog.textures.map((tx) => (
-                  <option key={tx.id} value={tx.id}>
-                    {tx.id}
-                  </option>
-                ))}
-              </select>
-              <Btn type="submit" small>
-                {t('dev.editor.new')}
-              </Btn>
-            </form>
-          </Panel>
-          <Panel title={t('dev.editor.tools')}>
-            <div className={ui.row}>
-              {TOOLS.map((tl) => (
-                <Btn key={tl} small primary={tool === tl} onClick={() => setTool(tl)}>
-                  {t(`dev.editor.tool.${tl}`)}
-                </Btn>
-              ))}
-            </div>
-            {tool === 'enemy' && (
-              <label className={ui.row}>
-                <span className={ui.label}>{t('dev.editor.group')}</span>
-                <input type="number" min={1} max={9} value={group} onChange={(e) => setGroup(Math.min(9, Math.max(1, Number(e.target.value) || 1)))} style={{ width: 60 }} />
-              </label>
-            )}
-            {tool === 'object' && (
-              <p className={cx(ui.small, ui.dim)}>
-                {t('dev.editor.rotation')}: {placeRot}° (R)
-              </p>
-            )}
-          </Panel>
-          <Panel title={t('dev.editor.textures')}>
-            <div className={ui.row}>
-              {catalog.textures.map((tx) => (
-                <Btn
-                  key={tx.id}
-                  small
-                  primary={texture === tx.id}
-                  onClick={() => {
-                    setTexture(tx.id);
-                    if (tool !== 'paint' && tool !== 'fill') setTool('paint');
-                  }}
-                >
-                  {tx.id}
-                  {tx.difficult ? ' ~' : ''}
-                </Btn>
-              ))}
-            </div>
-          </Panel>
-          <Panel title={t('dev.editor.objects')}>
-            <div className={ui.row}>
-              {catalog.objects.map((o) => (
-                <Btn
-                  key={o.id}
-                  small
-                  primary={objectId === o.id}
-                  onClick={() => {
-                    setObjectId(o.id);
-                    setTool('object');
-                  }}
-                  title={`${o.footprint.w}×${o.footprint.h}`}
-                >
-                  {o.id}
-                </Btn>
-              ))}
-            </div>
-          </Panel>
-          {selectedObject && selected !== null && (
-            <Panel title={t('dev.editor.selected')}>
-              <p className={ui.small}>
-                {selectedObject.id} · {selectedObject.x},{selectedObject.y} · {selectedObject.rot}°
-              </p>
-              <div className={ui.row}>
-                <Btn small onClick={rotateSelected} title="R">
-                  {t('dev.editor.tool.rotate')}
-                </Btn>
-                {selectedObject.open !== undefined && (
-                  <Btn small onClick={() => edit((m) => toggleOpen(m, catalog, selected))}>
-                    {selectedObject.open ? t('dev.editor.close') : t('dev.editor.openObject')}
-                  </Btn>
-                )}
-                <Btn small danger onClick={deleteSelected} title="Del">
-                  {t('dev.editor.tool.delete')}
-                </Btn>
-              </div>
-            </Panel>
-          )}
-        </div>
+          </div>
+        )}
       </div>
-    </main>
+      <StatusBar hover={hover} ground={map && hover ? (map.ground[hover.y]?.[hover.x] ?? null) : null} info={hoverInfo} tool={tool} picked={picked} selection={selection} message={message} issues={issues} />
+
+      {dialog === 'new' && (
+        <NewMapDialog
+          catalog={catalog}
+          maps={maps}
+          texture={freshTexture}
+          onClose={() => setDialog(null)}
+          onCreate={(opts) => {
+            if (!confirmDiscard()) return;
+            dispatch({ type: 'open', map: createMap(opts), unsaved: true });
+            resetView();
+          }}
+        />
+      )}
+      {dialog === 'open' && <OpenMapDialog maps={maps} current={map?.id ?? null} onClose={() => setDialog(null)} onOpen={(id) => void openMap(id)} />}
+      {dialog === 'saveAs' && map && <SaveAsDialog maps={maps} id={map.id} onClose={() => setDialog(null)} onSave={saveAs} />}
+      {dialog === 'keys' && <KeysDialog bindings={bindings} status={status} onChange={setBindings} onClose={() => setDialog(null)} />}
+    </div>
   );
 }
