@@ -74,11 +74,11 @@ npm run dev                 # сервер на :3000 і клієнт на :5173
 ```
 ENABLE_DEV_TOOLS=true
 DEV_TESTER_LOGIN=tester_1
-DEV_TESTER_PASSWORD=admin123
+DEV_TESTER_PASSWORD=
 VITE_ENABLE_DEV_TOOLS=true
 ```
 
-Тестер створюється при старті сервера (і командою `npm run db:seed`), далі `npm run dev`, вхід `tester_1` / `admin123`, сторінка http://localhost:5173/dev/tools. Сторінка є лише в `npm run dev`: у production-збірку клієнта вона не потрапляє навіть із прапорцем.
+Тестер створюється при старті сервера (і командою `npm run db:seed`), далі `npm run dev`, вхід `tester_1` (пароль задається у локальному .env (DEV_TESTER_PASSWORD)), сторінка http://localhost:5173/dev/tools. Сторінка є лише в `npm run dev`: у production-збірку клієнта вона не потрапляє навіть із прапорцем.
 
 ### Одним сервером
 
