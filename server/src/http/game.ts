@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { TesterKitCommand } from '../engine/dev/devCommands';
+import { activeExploration, explorationView, type ExplorationView } from '../engine/explore/explore';
 import { GameEngine, type OpResult } from '../engine/game';
 import { ENCOUNTER_ACTIONS, GameError, SLOTS, STATS, type Content, type DomainEvent, type RunState } from '../engine/types';
 import { buildContentView, buildRunView, type RunView } from '../engine/view';
@@ -70,6 +71,21 @@ export class GameService {
     });
   }
 
+  /** Like `apply`, for an exploration operation: the answer also carries the exploration (null once it ended). */
+  explore(userId: number, runId: number, op: (engine: GameEngine, run: RunState) => OpResult): Promise<RunResponse & { exploration: ExplorationView | null }> {
+    return this.exclusive(userId, async () => {
+      const result = op(this.engine, await this.load(userId, runId));
+      await this.repos.runs.save(result.run);
+      const exploration = activeExploration(result.run) ? explorationView(result.run, this.content) : null;
+      return { ...this.view(result.run, result.events), exploration };
+    });
+  }
+
+  /** The current map of a `map` location (`not_in_exploration` anywhere else). */
+  async exploration(userId: number, runId: number): Promise<{ exploration: ExplorationView }> {
+    return { exploration: explorationView(await this.load(userId, runId), this.content) };
+  }
+
   async current(userId: number): Promise<RunResponse> {
     const run = await this.repos.runs.findLatestByUser(userId);
     return run ? this.view(run) : { run: null, events: [] };
@@ -118,6 +134,9 @@ const schemas = {
   camp: z.object({ hours: z.number().int().min(1).max(24) }),
   cancel: z.object({ how: z.enum(['stop', 'return', 'cancel']).optional() }),
   board: z.object({ type: z.enum(['days', 'coupons', 'kills', 'clears']) }),
+  portal: z.object({ portalId: id }).strict(),
+  // An object is referred to by its index in the map's `objects` (catalog ids repeat: many doors are `door-wood`).
+  toggle: z.object({ objectRef: z.number().int().min(0).max(4096) }).strict(),
 };
 
 export function gameRouter(service: GameService): Router {
@@ -283,6 +302,30 @@ export function gameRouter(service: GameService): Router {
     asyncHandler(async (req, res) => {
       const { how } = schemas.cancel.parse(req.body ?? {});
       res.json(await service.apply(user(req), runId(req), (e, run) => e.cancelAction(run, how ?? 'cancel')));
+    }),
+  );
+
+  // Exploration of a `map` location: the current map, portals and doors (every other location: not_in_exploration).
+  router.get(
+    '/runs/:id/exploration',
+    asyncHandler(async (req, res) => {
+      res.json(await service.exploration(user(req), runId(req)));
+    }),
+  );
+
+  router.post(
+    '/runs/:id/exploration/portal',
+    asyncHandler(async (req, res) => {
+      const { portalId } = schemas.portal.parse(req.body);
+      res.json(await service.explore(user(req), runId(req), (e, run) => e.usePortal(run, portalId)));
+    }),
+  );
+
+  router.post(
+    '/runs/:id/exploration/toggle',
+    asyncHandler(async (req, res) => {
+      const { objectRef } = schemas.toggle.parse(req.body);
+      res.json(await service.explore(user(req), runId(req), (e, run) => e.toggleObject(run, objectRef)));
     }),
   );
 

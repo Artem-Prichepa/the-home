@@ -1,6 +1,7 @@
 import type { Express } from 'express';
 import { createApp } from './app';
-import { BattleMapStore } from './battlemap/store';
+import { loadExplorationLibrary } from './battlemap/exploration';
+import { BATTLEMAPS_DIR, BattleMapStore } from './battlemap/store';
 import { buildContent, loadBalance } from './content/loader';
 import type { DevToolsConfig } from './config';
 import { GameError } from './engine/types';
@@ -20,6 +21,8 @@ export interface ServerOptions {
   devTools?: DevToolsConfig | null;
   /** Folder of the local battle map editor (null or absent: /api/dev/battlemaps answers 404, as in production). */
   battleMapsDir?: string | null;
+  /** Folder the maps of `map` locations are read from (server/content/battlemaps when absent). */
+  explorationMapsDir?: string;
 }
 
 /** Composition root of the HTTP layer: wires repositories into services and routers. */
@@ -27,6 +30,10 @@ export async function createServer(repos: Repositories, options: ServerOptions):
   const auth = new AuthService(repos.users, options.jwtSecret);
   // The catalog comes through the repository (read once at start-up); numbers come from the single balance file.
   const content = buildContent(await repos.catalog.loadAll(), loadBalance());
+  // Battle maps of the `map` locations live in files, not in the database (none are read while every location is a plan).
+  const exploration = await loadExplorationLibrary(new BattleMapStore(options.explorationMapsDir ?? BATTLEMAPS_DIR), content.locationList);
+  for (const problem of exploration.problems) console.warn(`Exploration off (entered as a plan): ${problem}`);
+  content.exploration = exploration.library;
   const game = new GameService(repos, content, options.devTools?.login ?? null);
   return createApp({
     corsOrigins: options.corsOrigins,
