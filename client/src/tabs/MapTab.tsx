@@ -140,7 +140,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
                   <feGaussianBlur stdDeviation="3" />
                 </filter>
                 <pattern id="map-grid" width="10" height="10" patternUnits="userSpaceOnUse">
-                  <path d="M10 0H0V10" fill="none" stroke="#c9c8b0" strokeOpacity="0.05" strokeWidth="0.2" />
+                  <path d="M10 0H0V10" fill="none" stroke="#c6c6c8" strokeOpacity="0.05" strokeWidth="0.2" />
                 </pattern>
               </defs>
               <rect width="100" height="100" fill="url(#map-grid)" />

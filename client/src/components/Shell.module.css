@@ -6,7 +6,7 @@
   gap: 12px;
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
-  background: #0e110a;
+  background: #0f0f11;
 }
 
 .tabs {
@@ -35,7 +35,7 @@
   color: var(--text);
 }
 .tab.on {
-  color: #f1f0dc;
+  color: #eeeef0;
   font-weight: 700;
 }
 .tab.on::after {
@@ -76,7 +76,7 @@
   min-width: 132px;
 }
 .clockDay b {
-  color: #f1f0dc;
+  color: #eeeef0;
   font-size: 12px;
 }
 .clockState {
@@ -114,7 +114,7 @@
 .tc.on {
   background: var(--accent);
   border-color: var(--accent);
-  color: #12140d;
+  color: #131315;
   font-weight: 700;
 }
 
@@ -147,7 +147,7 @@
   text-decoration: none;
 }
 .lang button.on {
-  color: #f1f0dc;
+  color: #eeeef0;
   font-weight: 700;
 }
 .lang button:hover {
@@ -180,7 +180,7 @@
 .res b {
   justify-self: end;
   font-size: 12px;
-  color: #f1f0dc;
+  color: #eeeef0;
 }
 .res b.low {
   color: var(--bad);
@@ -196,7 +196,7 @@
   gap: 12px;
   padding: 7px 16px;
   border-bottom: 1px solid var(--line);
-  background: #0e110a;
+  background: #0f0f11;
   font-size: 11px;
 }
 .actionBar .bar {
@@ -204,7 +204,7 @@
   height: 4px;
 }
 .actionName {
-  color: #f1f0dc;
+  color: #eeeef0;
 }
 .actionLeft {
   color: var(--dim);
@@ -230,7 +230,7 @@
 }
 .toast {
   padding: 9px 12px;
-  background: #171b11f2;
+  background: #19191bf2;
   border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
   border-radius: 3px;
@@ -257,7 +257,7 @@
     bottom: 0;
     z-index: 15;
     justify-content: space-around;
-    background: #0e110a;
+    background: #0f0f11;
     border-top: 1px solid var(--line);
   }
   .tab {

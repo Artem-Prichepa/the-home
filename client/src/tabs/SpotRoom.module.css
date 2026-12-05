@@ -4,7 +4,7 @@
   border: 1px solid var(--line);
   border-radius: 4px;
   overflow: hidden;
-  background: #0c0e09;
+  background: #0d0d0f;
 }
 .roomSvg {
   display: block;
@@ -12,11 +12,11 @@
   height: auto;
 }
 .roomFloor {
-  fill: #14180f;
+  fill: #161618;
 }
 .roomWall {
   fill: none;
-  stroke: #c9c8b0;
+  stroke: #c6c6c8;
   stroke-opacity: 0.5;
   stroke-width: 1.2;
 }
@@ -36,8 +36,8 @@
   outline: none;
 }
 .roomObj > *:not(.roomHit) {
-  fill: #232819;
-  stroke: #c9c8b0;
+  fill: #252527;
+  stroke: #c6c6c8;
   stroke-opacity: 0.5;
   stroke-width: 0.4;
 }
@@ -87,7 +87,7 @@
   font-size: 12px;
 }
 .roomInfo b {
-  color: #f1f0dc;
+  color: #eeeef0;
 }
 .roomInfo span {
   color: var(--dim);

@@ -303,7 +303,7 @@ export function SpotRoom({ plan, spot, canSearch, searching, onSearch, onExit }:
       <svg className={s.roomSvg} viewBox="0 0 100 64" role="group" aria-label={t('room.title')}>
         <defs>
           <pattern id="room-tiles" width="8" height="8" patternUnits="userSpaceOnUse">
-            <path d="M8 0H0V8" fill="none" stroke="#c9c8b0" strokeOpacity="0.07" strokeWidth="0.25" />
+            <path d="M8 0H0V8" fill="none" stroke="#c6c6c8" strokeOpacity="0.07" strokeWidth="0.25" />
           </pattern>
           <pattern id="room-concrete" width="50" height="50" patternUnits="userSpaceOnUse">
             <image href="/art/textures/concrete.webp" width="50" height="50" preserveAspectRatio="none" />

@@ -1,26 +1,26 @@
 /* Global styles only: design tokens, reset, element defaults, shared motion settings. Components use CSS modules. */
-/* PDA look: muted olive-grey, thin borders, one accent. Change --accent to restyle the whole device. */
+/* PDA look: neutral dark grey / near-black, thin borders, one accent. Change --accent to restyle the whole device. */
 :root {
-  --accent: #dcdbc4;
-  --bg: #0c0e09;
-  --device: #10130c;
-  --panel: #14180f;
-  --panel-2: #191d13;
-  --line: #2a2f21;
-  --line-soft: #1f2418;
-  --text: #c8c7b0;
-  --dim: #8a8e78;
-  --good: #3fc39a;
-  --warn: #e0a03c;
-  --bad: #ea6155;
-  --mutants: #e85a4c;
-  --mercs: #e6b93a;
-  --allies: #48c98d;
-  --common: #9a9c8c;
-  --uncommon: #57c785;
-  --rare: #5aa6ee;
-  --epic: #b27cf0;
-  --legendary: #e8bf4a;
+  --accent: #d0d3d6;
+  --bg: #0b0b0d;
+  --device: #0f0f11;
+  --panel: #141416;
+  --panel-2: #19191c;
+  --line: #2c2d31;
+  --line-soft: #1f2023;
+  --text: #c6c8cb;
+  --dim: #868a90;
+  --good: #6fb596;
+  --warn: #d8a24a;
+  --bad: #e0675c;
+  --mutants: #dc6358;
+  --mercs: #d6ae45;
+  --allies: #6fb596;
+  --common: #9a9da2;
+  --uncommon: #6fb58a;
+  --rare: #6aa2d8;
+  --epic: #a98ad6;
+  --legendary: #d9b44f;
   --font: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 }
 
@@ -47,7 +47,7 @@ h1 {
   margin: 0 0 6px;
   font-size: 17px;
   font-weight: 700;
-  color: #ecebd8;
+  color: #e9e9eb;
 }
 
 p {

@@ -248,7 +248,7 @@ function PlanSketch({ plan }: { plan: Plan }) {
     <svg className={s.planSvg} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <pattern id="plan-grid" width="5" height="5" patternUnits="userSpaceOnUse">
-          <path d="M5 0H0V5" fill="none" stroke="#c9c8b0" strokeOpacity="0.06" strokeWidth="0.15" />
+          <path d="M5 0H0V5" fill="none" stroke="#c6c6c8" strokeOpacity="0.06" strokeWidth="0.15" />
         </pattern>
         <pattern id="plan-metal" width="22" height="22" patternUnits="userSpaceOnUse">
           <image href="/art/textures/metal-roof.webp" width="22" height="22" preserveAspectRatio="none" />
@@ -257,10 +257,10 @@ function PlanSketch({ plan }: { plan: Plan }) {
           <image href="/art/textures/dirt-ground.webp" width="30" height="30" preserveAspectRatio="none" />
         </pattern>
         <pattern id="plan-hatch"width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="2" stroke="#c9c8b0" strokeOpacity="0.14" strokeWidth="0.35" />
+          <line x1="0" y1="0" x2="0" y2="2" stroke="#c6c6c8" strokeOpacity="0.14" strokeWidth="0.35" />
         </pattern>
       </defs>
-      <rect width="100" height="100" fill="#13160e" />
+      <rect width="100" height="100" fill="#141416" />
       {[0, 1, 2, 3, 4].map((i) => (
         <ellipse key={`g${i}`} className={s.planGround} cx={12 + h(`g${i}x`) * 76} cy={14 + h(`g${i}y`) * 72} rx={10 + h(`g${i}w`) * 14} ry={6 + h(`g${i}h`) * 8} />
       ))}
