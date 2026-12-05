@@ -141,3 +141,32 @@ export function toggleZone(map: BattleMap, zone: ZoneName, x: number, y: number,
   const next = list.some(here) ? list.filter((p) => !here(p)) : [...list, { x, y }];
   return { ...map, zones: { ...map.zones, [zone]: next } };
 }
+
+/** New id and/or name of the map (the "Map" tab); the same map when nothing changes. */
+export function setMapInfo(map: BattleMap, info: { id?: string; name?: string }): BattleMap {
+  const id = info.id ?? map.id;
+  const name = info.name ?? map.name;
+  return id === map.id && name === map.name ? map : { ...map, id, name };
+}
+
+/**
+ * New size: the ground is cut or extended with `texture` to the right and at the bottom; objects that no longer
+ * fit, zone marks and cell overrides outside the new size are dropped.
+ */
+export function resizeMap(map: BattleMap, catalog: BattleCatalog, width: number, height: number, texture: string): BattleMap {
+  if (width === map.width && height === map.height) return map;
+  const size = { width, height };
+  const index = catalogIndex(catalog);
+  const inside = (p: Point) => inBounds(size, p.x, p.y);
+  const ground = Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => map.ground[y]?.[x] ?? texture));
+  const objects = map.objects.filter((o) => {
+    const def = index.objects.get(o.id);
+    return def ? fitsInMap(size, o, def) : inside(o);
+  });
+  const zones = {
+    playerStart: map.zones.playerStart.filter(inside),
+    enemySpawn: map.zones.enemySpawn.filter(inside),
+    exit: map.zones.exit.filter(inside),
+  };
+  return { ...map, width, height, ground, objects, cells: map.cells.filter(inside), zones };
+}
