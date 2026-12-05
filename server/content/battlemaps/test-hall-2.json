@@ -1,0 +1,45 @@
+{
+  "version": 2,
+  "id": "test-hall-2",
+  "name": "Тест: другий поверх",
+  "tags": ["test"],
+  "width": 10,
+  "height": 8,
+  "ground": [
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"]
+  ],
+  "objects": [
+    { "id": "window-frame", "x": 6, "y": 7, "rot": 0, "open": false }
+  ],
+  "entries": [
+    { "id": "from-floor-1", "x": 1, "y": 1 }
+  ],
+  "portals": [
+    { "id": "stairs-down", "x": 0, "y": 1, "w": 1, "h": 1, "to": { "map": "test-hall-1", "entry": "from-floor-2" }, "label": "Донизу" },
+    { "id": "roof-hatch", "x": 2, "y": 0, "w": 1, "h": 1, "to": { "map": "$zone", "entry": "zone" }, "label": "Люк на дах", "lock": { "dc": 20, "methods": ["force"] } }
+  ],
+  "containers": [
+    { "id": "hall2-nightstand", "type": "nightstand", "x": 7, "y": 3, "rot": 0 }
+  ],
+  "cells": [],
+  "zones": {
+    "playerStart": [
+      { "x": 1, "y": 2 }
+    ],
+    "enemySpawn": [
+      { "x": 8, "y": 5, "group": 1, "behavior": "sleep", "alertRadius": 3 }
+    ],
+    "exit": [
+      { "x": 0, "y": 1 }
+    ]
+  },
+  "sprites": ["nightstand", "nightstand-open", "window-frame", "window-frame-open"],
+  "textures": ["planks"]
+}

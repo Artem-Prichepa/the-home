@@ -195,18 +195,19 @@ describe('battle map: editing functions (no UI)', () => {
 });
 
 describe('battle map: validation', () => {
-  it('the catalog and every map in server/content/battlemaps are valid and stored in the canonical form', () => {
+  it('the catalog and every map in server/content/battlemaps are valid and stored in the canonical form', async () => {
+    const containers = await new BattleMapStore(BATTLEMAPS_DIR).containers();
     const files = fs.readdirSync(BATTLEMAPS_DIR).filter((f) => f.endsWith('.json') && f !== CATALOG_FILE && f !== CONTAINERS_FILE);
     expect(files.length).toBeGreaterThan(0);
     expect(catalog.objects.length).toBeGreaterThanOrEqual(5);
     for (const file of files) {
       const text = fs.readFileSync(path.join(BATTLEMAPS_DIR, file), 'utf8').replace(/\r\n/g, '\n');
       const json = JSON.parse(text) as BattleMap;
-      const r = validateBattleMap(json, catalog);
+      const r = validateBattleMap(json, catalog, { containers });
       expect(r.issues, file).toEqual([]);
       if (r.ok) {
         expect(`${r.map.id}.json`).toBe(file);
-        const canonical = serializeBattleMap(normalizeBattleMap(r.map, catalog));
+        const canonical = serializeBattleMap(normalizeBattleMap(r.map, catalog, containers));
         // A version 2 file is exactly its canonical form; a version 1 file (no migration) becomes version 2 with
         // empty exploration lists at its first save, and nothing else changes.
         if (json.version === 2) expect(canonical, file).toBe(text);

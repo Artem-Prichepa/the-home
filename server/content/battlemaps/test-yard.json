@@ -1,0 +1,66 @@
+{
+  "version": 2,
+  "id": "test-yard",
+  "name": "Тест: двір",
+  "tags": ["test"],
+  "width": 16,
+  "height": 12,
+  "ground": [
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
+    ["asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"]
+  ],
+  "objects": [
+    { "id": "door-wood", "x": 11, "y": 5, "rot": 0, "open": false },
+    { "id": "crate-wood", "x": 8, "y": 8, "rot": 0 }
+  ],
+  "entries": [
+    { "id": "gate", "x": 1, "y": 6 },
+    { "id": "from-hall", "x": 12, "y": 6 }
+  ],
+  "portals": [
+    { "id": "exit", "x": 0, "y": 5, "w": 1, "h": 2, "to": { "map": "$zone", "entry": "zone" }, "label": "До Зони" },
+    { "id": "to-hall", "x": 12, "y": 5, "w": 1, "h": 1, "to": { "map": "test-hall-1", "entry": "from-yard" }, "label": "У будівлю" }
+  ],
+  "containers": [
+    { "id": "yard-box", "type": "box-small", "x": 5, "y": 3, "rot": 0 }
+  ],
+  "cells": [
+    { "x": 11, "y": 2, "passable": false, "cover": "full" },
+    { "x": 11, "y": 3, "passable": false, "cover": "full" },
+    { "x": 11, "y": 4, "passable": false, "cover": "full" },
+    { "x": 11, "y": 6, "passable": false, "cover": "full" },
+    { "x": 11, "y": 7, "passable": false, "cover": "full" },
+    { "x": 11, "y": 8, "passable": false, "cover": "full" },
+    { "x": 11, "y": 9, "passable": false, "cover": "full" },
+    { "x": 12, "y": 2, "passable": false, "cover": "full" },
+    { "x": 12, "y": 9, "passable": false, "cover": "full" },
+    { "x": 13, "y": 2, "passable": false, "cover": "full" },
+    { "x": 13, "y": 9, "passable": false, "cover": "full" },
+    { "x": 14, "y": 2, "passable": false, "cover": "full" },
+    { "x": 14, "y": 9, "passable": false, "cover": "full" },
+    { "x": 15, "y": 2, "passable": false, "cover": "full" },
+    { "x": 15, "y": 9, "passable": false, "cover": "full" }
+  ],
+  "zones": {
+    "playerStart": [
+      { "x": 2, "y": 6 }
+    ],
+    "enemySpawn": [],
+    "exit": [
+      { "x": 0, "y": 5 },
+      { "x": 0, "y": 6 }
+    ]
+  },
+  "sprites": ["box-small", "box-small-open", "crate-wood", "door-wood", "door-wood-open"],
+  "textures": ["asphalt", "cracked-concrete", "grass"]
+}

@@ -1,0 +1,74 @@
+{
+  "version": 2,
+  "id": "test-hall-1",
+  "name": "Тест: перший поверх",
+  "tags": ["test"],
+  "width": 14,
+  "height": 10,
+  "ground": [
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"]
+  ],
+  "objects": [
+    { "id": "door-wood", "x": 2, "y": 3, "rot": 0, "open": false },
+    { "id": "door-wood", "x": 9, "y": 6, "rot": 0, "open": false, "lock": { "dc": 15, "methods": ["lockpick", "force"] } },
+    { "id": "crate-wood", "x": 6, "y": 1, "rot": 0 }
+  ],
+  "entries": [
+    { "id": "from-yard", "x": 1, "y": 4 },
+    { "id": "from-floor-2", "x": 10, "y": 5 }
+  ],
+  "portals": [
+    { "id": "to-yard", "x": 0, "y": 4, "w": 1, "h": 2, "to": { "map": "test-yard", "entry": "from-hall" }, "label": "У двір" },
+    { "id": "stairs-up", "x": 11, "y": 4, "w": 2, "h": 1, "to": { "map": "test-hall-2", "entry": "from-floor-1" }, "label": "Нагору" }
+  ],
+  "containers": [],
+  "cells": [
+    { "x": 0, "y": 3, "passable": false, "cover": "full" },
+    { "x": 1, "y": 3, "passable": false, "cover": "full" },
+    { "x": 3, "y": 3, "passable": false, "cover": "full" },
+    { "x": 4, "y": 3, "passable": false, "cover": "full" },
+    { "x": 5, "y": 3, "passable": false, "cover": "full" },
+    { "x": 6, "y": 3, "passable": false, "cover": "full" },
+    { "x": 7, "y": 3, "passable": false, "cover": "full" },
+    { "x": 8, "y": 3, "passable": false, "cover": "full" },
+    { "x": 9, "y": 3, "passable": false, "cover": "full" },
+    { "x": 10, "y": 3, "passable": false, "cover": "full" },
+    { "x": 11, "y": 3, "passable": false, "cover": "full" },
+    { "x": 12, "y": 3, "passable": false, "cover": "full" },
+    { "x": 13, "y": 3, "passable": false, "cover": "full" },
+    { "x": 0, "y": 6, "passable": false, "cover": "full" },
+    { "x": 1, "y": 6, "passable": false, "cover": "full" },
+    { "x": 2, "y": 6, "passable": false, "cover": "full" },
+    { "x": 3, "y": 6, "passable": false, "cover": "full" },
+    { "x": 4, "y": 6, "passable": false, "cover": "full" },
+    { "x": 5, "y": 6, "passable": false, "cover": "full" },
+    { "x": 6, "y": 6, "passable": false, "cover": "full" },
+    { "x": 7, "y": 6, "passable": false, "cover": "full" },
+    { "x": 8, "y": 6, "passable": false, "cover": "full" },
+    { "x": 10, "y": 6, "passable": false, "cover": "full" },
+    { "x": 11, "y": 6, "passable": false, "cover": "full" },
+    { "x": 12, "y": 6, "passable": false, "cover": "full" },
+    { "x": 13, "y": 6, "passable": false, "cover": "full" }
+  ],
+  "zones": {
+    "playerStart": [
+      { "x": 1, "y": 5 }
+    ],
+    "enemySpawn": [],
+    "exit": [
+      { "x": 0, "y": 4 },
+      { "x": 0, "y": 5 }
+    ]
+  },
+  "sprites": ["crate-wood", "door-wood", "door-wood-open"],
+  "textures": ["cracked-concrete", "planks"]
+}
