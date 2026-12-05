@@ -33,6 +33,13 @@ export interface SpotDef {
   icon?: string;
 }
 
+/**
+ * What opens after entering a location: `plan` is the plan with spots (every location so far), `map` a set of
+ * battle maps joined by portals (exploration, later steps).
+ */
+export const LOCATION_MODES = ['plan', 'map'] as const;
+export type LocationMode = (typeof LOCATION_MODES)[number];
+
 export interface LocationDef {
   id: string;
   kind: 'hub' | 'point';
@@ -42,6 +49,13 @@ export interface LocationDef {
   y: number;
   icon: string;
   spots: SpotDef[];
+  /** `plan` when absent in locations.json (the loader fills it in). */
+  mode: LocationMode;
+  /** For `map`: ids of the battle maps of the location (server/content/battlemaps); ignored for `plan`. */
+  maps?: string[];
+  /** For `map`: the map and its entry where the hero arrives; ignored for `plan`. */
+  startMap?: string;
+  startEntry?: string;
 }
 
 export interface LinkDef {

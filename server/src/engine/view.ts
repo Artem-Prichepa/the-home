@@ -315,6 +315,8 @@ export function buildContentView(content: Content) {
       x: l.x,
       y: l.y,
       icon: l.icon,
+      // What opens after entering: the plan with spots or battle maps (the client does not use it yet).
+      mode: l.mode,
     })),
     links: content.links,
     items: [...content.items.values()],

@@ -29,7 +29,20 @@ export async function seedCatalog(db: Db, raw: RawContent): Promise<void> {
       await tx.item.deleteMany();
 
       await tx.location.createMany({
-        data: raw.locations.map((l, i) => ({ id: l.id, kind: l.kind, type: l.type, danger: l.danger, x: l.x, y: l.y, iconKey: l.icon, sort: i })),
+        data: raw.locations.map((l, i) => ({
+          id: l.id,
+          kind: l.kind,
+          type: l.type,
+          danger: l.danger,
+          x: l.x,
+          y: l.y,
+          iconKey: l.icon,
+          mode: l.mode,
+          mapsJson: json(l.maps),
+          startMap: l.startMap ?? null,
+          startEntry: l.startEntry ?? null,
+          sort: i,
+        })),
       });
       await tx.locationSpot.createMany({
         data: raw.locations.flatMap((l) =>

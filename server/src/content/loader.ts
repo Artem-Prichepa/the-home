@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { z } from 'zod';
+import { MAP_ID_RE } from '../battlemap/core';
 import { CONTENT_DIR } from '../config';
 import { parseGridContent } from '../engine/battle/content';
 import type { GridContent } from '../engine/battle/types';
@@ -17,6 +19,7 @@ import type {
   LocationDef,
   ScenarioDef,
 } from '../engine/types';
+import { LOCATION_MODES } from '../engine/types';
 
 /** Plain arrays, as stored in JSON files and in catalog tables. */
 export interface RawContent {
@@ -43,6 +46,25 @@ export function computeLink(a: LocationDef, b: LocationDef, balance: Balance): L
   const distance = Math.round(Math.hypot((a.x - b.x) * k, (a.y - b.y) * k));
   const hours = Math.max(balance.map.minEdgeHours, Math.round(distance / balance.map.distancePerHour));
   return { a: a.id, b: b.id, distance, hours };
+}
+
+const mapId = z.string().max(64).regex(MAP_ID_RE);
+/**
+ * The mode fields of a location line (the other fields are read as they are). `mode` defaults to `plan`; the rules
+ * of the `map` mode (maps, start map and entry) are checked by validateContent and the location graph check.
+ */
+const locationModeSchema = z.object({
+  mode: z.enum(LOCATION_MODES).default('plan'),
+  maps: z.array(mapId).max(32).optional(),
+  startMap: mapId.optional(),
+  startEntry: mapId.optional(),
+});
+
+/** A location line of locations.json with its mode filled in; throws on a malformed mode field. */
+function withMode(l: Omit<LocationDef, 'mode'> & { mode?: unknown }): LocationDef {
+  const parsed = locationModeSchema.safeParse(l);
+  if (!parsed.success) throw new Error(`locations.json, ${l.id}: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`);
+  return { ...l, ...parsed.data };
 }
 
 interface RawEventJson {
@@ -83,8 +105,9 @@ function toEvent(e: RawEventJson, context: EventContext, scenarioId: string | nu
 
 export function loadRawContent(dir: string = CONTENT_DIR): RawContent {
   const balance = loadBalance(dir);
-  const loc = readJson<{ locations: LocationDef[]; links: [string, string][] }>(dir, 'locations.json');
-  const byId = new Map(loc.locations.map((l) => [l.id, l]));
+  const loc = readJson<{ locations: Omit<LocationDef, 'mode'>[]; links: [string, string][] }>(dir, 'locations.json');
+  const locations = loc.locations.map(withMode);
+  const byId = new Map(locations.map((l) => [l.id, l]));
   const links = loc.links.map(([a, b]) => {
     const la = byId.get(a);
     const lb = byId.get(b);
@@ -115,7 +138,7 @@ export function loadRawContent(dir: string = CONTENT_DIR): RawContent {
   for (const e of readJson<RawEventJson[]>(dir, 'road-events.json')) events.push(toEvent(e, 'road', null));
 
   return {
-    locations: loc.locations,
+    locations,
     links,
     enemies,
     items,
@@ -158,6 +181,16 @@ export function validateContent(c: Content): string[] {
   const need = (ok: boolean, msg: string) => {
     if (!ok) errors.push(msg);
   };
+  // The `map` mode: its maps, the start map among them, a start entry (that the entry exists on the start map, and
+  // that every map can be reached, is the location graph check: it needs the map files).
+  for (const l of c.locationList) {
+    if (l.mode !== 'map') continue;
+    const maps = l.maps ?? [];
+    need(maps.length > 0, `location ${l.id}: the map mode needs maps`);
+    need(new Set(maps).size === maps.length, `location ${l.id}: a map is listed twice`);
+    need(!!l.startMap && maps.includes(l.startMap), `location ${l.id}: startMap must be one of maps`);
+    need(!!l.startEntry, `location ${l.id}: the map mode needs startEntry`);
+  }
   for (const l of c.links) {
     need(c.locations.has(l.a) && c.locations.has(l.b), `link ${l.a}-${l.b}: unknown location`);
     need(l.hours >= 1, `link ${l.a}-${l.b}: hours < 1`);

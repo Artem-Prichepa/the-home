@@ -50,16 +50,25 @@ export class PrismaCatalogRepository implements CatalogRepository {
       list.push(spot);
       spotsByLoc.set(r.locationId, list);
     }
-    const locations = locationRows.map<LocationDef>((r) => ({
-      id: r.id,
-      kind: r.kind,
-      type: r.type,
-      danger: r.danger,
-      x: r.x,
-      y: r.y,
-      icon: r.iconKey,
-      spots: spotsByLoc.get(r.id) ?? [],
-    }));
+    const locations = locationRows.map<LocationDef>((r) => {
+      const l: LocationDef = {
+        id: r.id,
+        kind: r.kind,
+        type: r.type,
+        danger: r.danger,
+        x: r.x,
+        y: r.y,
+        icon: r.iconKey,
+        spots: spotsByLoc.get(r.id) ?? [],
+        mode: r.mode,
+      };
+      // Only the fields locations.json has (as for the spots), so the catalog reads back exactly as loaded.
+      const maps = parse<string[]>(r.mapsJson);
+      if (maps) l.maps = maps;
+      if (r.startMap !== null) l.startMap = r.startMap;
+      if (r.startEntry !== null) l.startEntry = r.startEntry;
+      return l;
+    });
     const links = linkRows.map<LinkDef>((r) => ({ a: r.aId, b: r.bId, distance: r.distance, hours: r.hours }));
     const scenarios = scenarioRows.map<ScenarioDef>((r) => ({
       id: r.id,

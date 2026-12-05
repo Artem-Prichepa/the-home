@@ -33,6 +33,12 @@ enum LocationKind {
   point
 }
 
+/// What opens after entering a location: the plan with spots, or battle maps joined by portals.
+enum LocationMode {
+  plan
+  map
+}
+
 enum EventContext {
   scenario
   spot
@@ -78,6 +84,11 @@ model Location {
   x          Float
   y          Float
   iconKey    String         @map("icon_key")
+  mode       LocationMode   @default(plan)
+  /// Map mode only: JSON array of battle map ids (server/content/battlemaps); null for the plan.
+  mapsJson   String?        @map("maps_json")
+  startMap   String?        @map("start_map")
+  startEntry String?        @map("start_entry")
   sort       Int
   spots      LocationSpot[]
   linksFrom  LocationLink[] @relation("LinkA")
