@@ -115,3 +115,67 @@
 - `GET /api/dev/battlemaps/containers` — каталог контейнерів.
 - `GET /api/dev/battlemaps/graph/:locationId` — `{ locationId, mode, graph }`; для `plan` `graph: null`, невідома локація — 404.
 - `GET /api/dev/battlemaps/:id` і `PUT` тепер валідують з каталогом контейнерів і списком карт у теці (цілі порталів).
+
+# Підлокації: стан карт у забігу (крок 2)
+
+Лише сервер: рушій, БД, API. Клієнт не змінювався; усі справжні локації лишаються `plan`. Рух по клітинках, час, туман війни, обшук і відмикання — наступний крок.
+
+## Вихід у Зону
+
+Портал з `to.map = "$zone"` (`ZONE_EXIT`, `server/src/battlemap/core.ts`) виводить із локації на карту Зони; `to.entry` тоді не використовується (за домовленістю `"zone"`). `$` не буває в id карти, тож це значення ні з чим не сплутати. Валідатор не шукає для нього файл (`portal_target_missing` не буває), граф локації не вважає його ні ребром, ні зламаною ціллю.
+
+## Стан карти (`MapRunState`)
+
+`server/src/engine/explore/state.ts`. Створюється при першому відвідуванні карти; зберігається лише відхилення від файлу карти.
+
+| Поле | Значення |
+|---|---|
+| `mapId` | id карти |
+| `objects` | `{ "<індекс у map.objects>": { open, unlocked? } }` — лише двері / вікна / ворота, що стоять не так, як на карті |
+| `portals` | `{ "<id>": { unlocked? } }` — відімкнені портали (відмикання — наступний крок) |
+| `containers` | `{ "<id>": { searched?: "quick" \| "normal", taken?: string[], opened?, unlocked? } }` — заготовка |
+| `enemies` | `{ "<номер групи>": { alive, position?, alerted? } }` — заготовка |
+| `explored` | досліджені клітинки: бітова множина в base64 (`encodeExplored`), `''` — нічого |
+| `player` | `{ x, y }` — де герой на цій карті (останнє місце, коли він на іншій) |
+| `cleared`, `visited` | карту зачищено; карту відвідано (при створенні `true`) |
+
+Позиція героя в локації — `RunState.exploration = { locationId, mapId } | null`; стани карт — `RunState.mapStates` (за id карти).
+
+**`explored`:** біт `y * width + x`, молодший біт першим у кожному байті, завершальні нульові байти відкинуто, base64. Карта 48x48 — не більше 384 символів.
+
+## Вхід, портали, двері
+
+Чисті функції `server/src/engine/explore/explore.ts`; рушій (`GameEngine.usePortal`, `GameEngine.toggleObject`) лише обгортає їх в операцію.
+
+- **Вхід у локацію** (`enterLocation`): кінець подорожі (`TravelCommand.complete`) або відкриття локації з карти Зони (`enterPlan`). Локація `map` ставить героя на `startEntry` карти `startMap` і створює її стан (якщо ще немає); якщо герой уже в цій локації (повернувся з бою чи сцени), лишається де був. Локація `plan` нічого не змінює. Подія `MapEntered`.
+- **Кінець візиту:** портал на `$zone` (герой на карті Зони, `mode: "map"`, подія `ExplorationLeft`), закриття плану (`leavePlan`) або вихід у дорогу. Стани карт лишаються: наступний візит починається зі стартового входу, але відчинені двері відчинені.
+- **Портал** (`usePortal`): герой на порталі або на сусідній клітинці (включно з діагоналлю, `REACH = 1`); замкнений портал без `unlocked` — `locked`; ціль — карта цієї локації з таким входом, інакше `target_missing`. Стан поточної карти лишається в забігу, цільова отримує стан при першому відвідуванні, герой стає на вхід.
+- **Двері** (`toggleObject`): лише об'єкт з `openable`, герой на сусідній клітинці (на самому об'єкті — `occupied`), зачинений замкнений об'єкт без `unlocked` — `locked`. Часу не забирає (у бою на сітці те саме — команда `openObject`, вона коштує дію). Подія `ObjectToggled`.
+
+Події дослідження не пишуться в журнал і не показуються клієнтом як сповіщення.
+
+## Збереження
+
+Таблиця `run_map_states (run_id, map_id, state_json)`, первинний ключ `(run_id, map_id)`, зовнішній ключ на `runs` з `ON DELETE CASCADE` (міграція `20261207120000_run_map_states`). `RunState.exploration` лежить у `misc_json` поряд зі `encounter`. Під час читання кожен рядок перевіряє zod (`parseMapRunState`): невідомі поля й зламані записи (`objects`, `containers`, …) відкидаються, рядок без правильного `mapId` / `player` або з іншим `mapId` — цілком (карта почнеться заново). Забіги, збережені до міграції, читаються з `exploration: null` і порожніми `mapStates`.
+
+## Карти локацій на сервері
+
+Сервер на старті читає з `server/content/battlemaps/` карти всіх `map`-локацій каталогу (`loadExplorationLibrary`) і кладе їх у `Content.exploration` разом із каталогом об'єктів. Локація, карти якої відсутні, мають помилки чи не утворюють правильний граф, працює як `plan`, а сервер пише попередження в лог. Поки всі локації `plan`, жоден файл не читається.
+
+## API
+
+Авторизація й помилки як в інших ендпоінтах (`{ error: { code, params } }`).
+
+| Запит | Відповідь |
+|---|---|
+| `GET /api/runs/:id/exploration` | `{ exploration: { locationId, mapId, state, entries, portals, breadcrumbs } }`; `portals[]` мають `locked`, `breadcrumbs` — `[{ kind: "location", id }, { kind: "map", id, name }]` |
+| `POST /api/runs/:id/exploration/portal` `{ portalId }` | `{ run, events, exploration }` (`exploration: null` після виходу в Зону) |
+| `POST /api/runs/:id/exploration/toggle` `{ objectRef }` | `{ run, events, exploration }`; `objectRef` — індекс об'єкта в `map.objects` |
+
+Помилки: `not_in_exploration` (409: `plan`-локація, карта Зони, дорога), `portal_not_found` (404), `object_not_found` (404), `too_far` (409), `locked` (409), `target_missing` (409), `not_openable` (409), `occupied` (409); інший режим (сцена, бій, зустріч) — `action_not_allowed`, триває дія — `action_in_progress`.
+
+`RunView` отримав необов'язкове поле `exploration: { mapId }` — лише коли герой досліджує `map`-локацію.
+
+## Тестові карти
+
+`test-yard` (двір: вхід `gate`, вихід у Зону `exit`, контейнер `yard-box`, двері будівлі й за ними портал `to-hall`), `test-hall-1` (коридор, кімната за звичайними дверима, кімната за замкненими, ящик, сходи `stairs-up`, повернення `to-yard`), `test-hall-2` (кімната, сходи `stairs-down`, замкнений люк на дах у Зону, вікно, тумбочка, сплячий ворог). Тег `test`, валідні без попереджень. Тестова локація — `greenhouse` у режимі `map` лише в пам'яті тестів (`server/test/explore-fixture.ts`); `locations.json` не змінювався.
