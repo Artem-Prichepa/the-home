@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "textures": [
+    { "id": "asphalt", "sprite": "/art/textures/asphalt.webp", "difficult": false },
+    { "id": "cobble", "sprite": "/art/textures/cobble.webp", "difficult": false },
+    { "id": "cracked-concrete", "sprite": "/art/textures/cracked-concrete.webp", "difficult": false },
+    { "id": "grass", "sprite": "/art/textures/grass.webp", "difficult": false },
+    { "id": "mud", "sprite": "/art/textures/mud.webp", "difficult": true },
+    { "id": "planks", "sprite": "/art/textures/planks.webp", "difficult": false },
+    { "id": "rust-roof", "sprite": "/art/textures/rust-roof.webp", "difficult": false },
+    { "id": "swamp", "sprite": "/art/textures/swamp.webp", "difficult": true }
+  ],
+  "objects": [
+    {
+      "id": "rock-large-1",
+      "footprint": { "w": 2, "h": 2 },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/rock-large-1.webp"
+    },
+    {
+      "id": "crate-wood",
+      "footprint": { "w": 1, "h": 1 },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/crate-wood.webp"
+    },
+    {
+      "id": "car-wreck",
+      "footprint": { "w": 3, "h": 2 },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/car-wreck.webp"
+    },
+    {
+      "id": "door-wood",
+      "footprint": { "w": 1, "h": 1 },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/door-wood.webp",
+      "openable": true,
+      "openPassable": true,
+      "openBlocksLos": false,
+      "openCover": "none",
+      "openSprite": "/art/battle/objects/door-wood-open.webp"
+    },
+    {
+      "id": "gate-metal",
+      "footprint": { "w": 2, "h": 1 },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/gate-metal.webp",
+      "openable": true,
+      "openPassable": true,
+      "openBlocksLos": false,
+      "openCover": "none",
+      "openSprite": "/art/battle/objects/gate-metal-open.webp"
+    },
+    {
+      "id": "window-frame",
+      "footprint": { "w": 1, "h": 1 },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/window-frame.webp",
+      "openable": true,
+      "openPassable": false,
+      "openBlocksLos": false,
+      "openCover": "half",
+      "openSprite": "/art/battle/objects/window-frame-open.webp"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "id": "depot-1",
+  "name": "Склад 1",
+  "tags": ["depot"],
+  "width": 24,
+  "height": 16,
+  "ground": [
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "asphalt", "planks", "planks", "planks", "planks", "planks", "planks", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "asphalt", "planks", "planks", "planks", "planks", "planks", "planks", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "asphalt", "planks", "planks", "planks", "planks", "planks", "planks", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "asphalt", "planks", "planks", "planks", "planks", "planks", "planks", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "asphalt", "planks", "planks", "planks", "planks", "planks", "planks", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "mud", "mud", "mud", "mud", "mud", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "mud", "mud", "mud", "mud", "mud", "mud", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "mud", "mud", "mud", "mud", "mud", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "mud", "mud", "mud", "mud", "mud", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"],
+    ["cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble"]
+  ],
+  "objects": [
+    { "id": "rock-large-1", "x": 5, "y": 3, "rot": 0 },
+    { "id": "car-wreck", "x": 15, "y": 9, "rot": 90 },
+    { "id": "crate-wood", "x": 7, "y": 8, "rot": 0 },
+    { "id": "crate-wood", "x": 7, "y": 9, "rot": 0 },
+    { "id": "crate-wood", "x": 18, "y": 4, "rot": 0 },
+    { "id": "gate-metal", "x": 12, "y": 7, "rot": 90, "open": false },
+    { "id": "door-wood", "x": 10, "y": 6, "rot": 0, "open": true },
+    { "id": "window-frame", "x": 13, "y": 2, "rot": 0, "open": false }
+  ],
+  "cells": [
+    { "x": 10, "y": 4, "passable": false, "cover": "half", "difficult": true, "hazard": "anomaly" }
+  ],
+  "zones": {
+    "playerStart": [
+      { "x": 2, "y": 7 },
+      { "x": 2, "y": 8 }
+    ],
+    "enemySpawn": [
+      { "x": 20, "y": 6, "group": 1 },
+      { "x": 21, "y": 6, "group": 1 },
+      { "x": 20, "y": 11, "group": 2 }
+    ],
+    "exit": [
+      { "x": 0, "y": 7 },
+      { "x": 0, "y": 8 }
+    ]
+  },
+  "sprites": ["car-wreck", "crate-wood", "door-wood", "door-wood-open", "gate-metal", "gate-metal-open", "rock-large-1", "window-frame", "window-frame-open"],
+  "textures": ["asphalt", "cobble", "cracked-concrete", "mud", "planks"]
+}

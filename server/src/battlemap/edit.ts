@@ -1,0 +1,143 @@
+/**
+ * Editing operations of the battle map editor (/dev/editor) as pure functions: each returns a new map and never
+ * changes its input, so the editor keeps old states for undo. An operation that cannot apply returns the same map
+ * object (the editor then adds no undo step).
+ */
+import {
+  BATTLEMAP_VERSION,
+  catalogIndex,
+  fitsInMap,
+  footprint,
+  inBounds,
+  objectAt,
+  type BattleCatalog,
+  type BattleMap,
+  type MapObject,
+  type Point,
+  type Rot,
+  type ZoneName,
+} from './core';
+
+export function createMap(opts: { id: string; name: string; width: number; height: number; texture: string; tags?: string[] }): BattleMap {
+  return {
+    version: BATTLEMAP_VERSION,
+    id: opts.id,
+    name: opts.name,
+    tags: opts.tags ?? [],
+    width: opts.width,
+    height: opts.height,
+    ground: Array.from({ length: opts.height }, () => Array.from({ length: opts.width }, () => opts.texture)),
+    objects: [],
+    cells: [],
+    zones: { playerStart: [], enemySpawn: [], exit: [] },
+  };
+}
+
+/** Texture brush: one cell. */
+export function paintCell(map: BattleMap, x: number, y: number, texture: string): BattleMap {
+  if (!inBounds(map, x, y) || map.ground[y][x] === texture) return map;
+  const ground = map.ground.map((row, ry) => (ry === y ? row.map((t, rx) => (rx === x ? texture : t)) : row));
+  return { ...map, ground };
+}
+
+/** Fill: the connected area of the same texture (side neighbours) around the cell gets the new texture. */
+export function floodFill(map: BattleMap, x: number, y: number, texture: string): BattleMap {
+  if (!inBounds(map, x, y)) return map;
+  const from = map.ground[y][x];
+  if (from === texture) return map;
+  const ground = map.ground.map((row) => [...row]);
+  const stack: Point[] = [{ x, y }];
+  while (stack.length) {
+    const p = stack.pop()!;
+    if (!inBounds(map, p.x, p.y) || ground[p.y][p.x] !== from) continue;
+    ground[p.y][p.x] = texture;
+    stack.push({ x: p.x + 1, y: p.y }, { x: p.x - 1, y: p.y }, { x: p.x, y: p.y + 1 }, { x: p.x, y: p.y - 1 });
+  }
+  return { ...map, ground };
+}
+
+/** Puts a catalog object with its top-left corner on the cell; refused when it is unknown or does not fit. */
+export function placeObject(map: BattleMap, catalog: BattleCatalog, id: string, x: number, y: number, rot: Rot = 0): BattleMap {
+  const def = catalogIndex(catalog).objects.get(id);
+  if (!def) return map;
+  const obj: MapObject = def.openable ? { id, x, y, rot, open: false } : { id, x, y, rot };
+  if (!fitsInMap(map, obj, def)) return map;
+  return { ...map, objects: [...map.objects, obj] };
+}
+
+/** Keeps the whole (rotated) footprint inside the map by shifting the corner back from the right and bottom edges. */
+function clampInto(map: BattleMap, catalog: BattleCatalog, obj: MapObject): MapObject {
+  const def = catalogIndex(catalog).objects.get(obj.id);
+  if (!def) return obj;
+  const { w, h } = footprint(def, obj.rot);
+  return { ...obj, x: Math.max(0, Math.min(obj.x, map.width - w)), y: Math.max(0, Math.min(obj.y, map.height - h)) };
+}
+
+function replaceObject(map: BattleMap, index: number, obj: MapObject): BattleMap {
+  return { ...map, objects: map.objects.map((o, i) => (i === index ? obj : o)) };
+}
+
+/** Rotates by 90 degrees clockwise around the top-left corner (any object may turn); stays inside the map. */
+export function rotateObject(map: BattleMap, catalog: BattleCatalog, index: number): BattleMap {
+  const obj = map.objects[index];
+  if (!obj) return map;
+  const rot = ((obj.rot + 90) % 360) as Rot;
+  return replaceObject(map, index, clampInto(map, catalog, { ...obj, rot }));
+}
+
+/** Moves the object so that its top-left corner lands on the cell (clamped to the map). */
+export function moveObject(map: BattleMap, catalog: BattleCatalog, index: number, x: number, y: number): BattleMap {
+  const obj = map.objects[index];
+  if (!obj || (obj.x === x && obj.y === y)) return map;
+  const moved = clampInto(map, catalog, { ...obj, x, y });
+  if (moved.x === obj.x && moved.y === obj.y) return map;
+  return replaceObject(map, index, moved);
+}
+
+export function removeObject(map: BattleMap, index: number): BattleMap {
+  if (!map.objects[index]) return map;
+  return { ...map, objects: map.objects.filter((_, i) => i !== index) };
+}
+
+/** Initial state of an openable object (door, gate, window): open or closed. */
+export function toggleOpen(map: BattleMap, catalog: BattleCatalog, index: number): BattleMap {
+  const obj = map.objects[index];
+  if (!obj || !catalogIndex(catalog).objects.get(obj.id)?.openable) return map;
+  return replaceObject(map, index, { ...obj, open: !obj.open });
+}
+
+/** Eraser: everything on the cell except the ground (the objects covering it, zone marks, the cell override). */
+export function eraseCell(map: BattleMap, catalog: BattleCatalog, x: number, y: number): BattleMap {
+  let next = map;
+  for (let i = objectAt(next, catalog, x, y); i >= 0; i = objectAt(next, catalog, x, y)) next = removeObject(next, i);
+  const here = (p: Point) => p.x === x && p.y === y;
+  const zones = {
+    playerStart: next.zones.playerStart.filter((p) => !here(p)),
+    enemySpawn: next.zones.enemySpawn.filter((p) => !here(p)),
+    exit: next.zones.exit.filter((p) => !here(p)),
+  };
+  const cells = next.cells.filter((c) => !here(c));
+  const changed =
+    next !== map ||
+    cells.length !== map.cells.length ||
+    (Object.keys(zones) as ZoneName[]).some((z) => zones[z].length !== map.zones[z].length);
+  return changed ? { ...next, zones, cells } : map;
+}
+
+/**
+ * Zone tools: a click on an empty cell marks it, a click on a marked cell removes the mark. For enemy spawns a
+ * click with another group number changes the group instead.
+ */
+export function toggleZone(map: BattleMap, zone: ZoneName, x: number, y: number, group = 1): BattleMap {
+  if (!inBounds(map, x, y)) return map;
+  const here = (p: Point) => p.x === x && p.y === y;
+  if (zone === 'enemySpawn') {
+    const existing = map.zones.enemySpawn.find(here);
+    const rest = map.zones.enemySpawn.filter((p) => !here(p));
+    const enemySpawn = existing && existing.group === group ? rest : [...rest, { x, y, group }];
+    return { ...map, zones: { ...map.zones, enemySpawn } };
+  }
+  const list = map.zones[zone];
+  const next = list.some(here) ? list.filter((p) => !here(p)) : [...list, { x, y }];
+  return { ...map, zones: { ...map.zones, [zone]: next } };
+}
