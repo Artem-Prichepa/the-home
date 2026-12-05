@@ -85,6 +85,19 @@ describe.skipIf(!TEST_DATABASE_URL)('seed in PostgreSQL', () => {
     expect(await new PrismaCatalogRepository(db).loadAll()).toEqual(raw);
   });
 
+  it('stores the mode of a location: plan by default, a map-mode location with its maps reads back unchanged', async () => {
+    const { db } = pgDb;
+    expect((await db.location.findMany({ select: { mode: true } })).every((l) => l.mode === 'plan')).toBe(true);
+    const mapped = {
+      ...raw,
+      locations: raw.locations.map((l, i) => (i === 2 ? { ...l, mode: 'map' as const, maps: ['yard', 'hall'], startMap: 'yard', startEntry: 'gate' } : l)),
+    };
+    await seedCatalog(db, mapped);
+    expect(await new PrismaCatalogRepository(db).loadAll()).toEqual(mapped);
+    await seedCatalog(db, raw);
+    expect(await new PrismaCatalogRepository(db).loadAll()).toEqual(raw);
+  });
+
   it('the database itself refuses a road shorter than an hour (CHECK constraint of the migration)', async () => {
     const [a, b] = raw.locations;
     await expect(pgDb.db.locationLink.create({ data: { aId: a.id, bId: b.id, distance: 1, hours: 0, sort: 99 } })).rejects.toThrow();
