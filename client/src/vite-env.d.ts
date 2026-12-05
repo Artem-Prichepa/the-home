@@ -4,7 +4,7 @@
 interface ImportMetaEnv {
   /** Production builds only: address of the API when it is not `/api` on the same origin (ignored by `npm run dev`). */
   readonly VITE_API_URL?: string;
-  /** 'true': `npm run dev` adds the /dev/tools page (developer tools of the local test user). */
+  /** 'true': `npm run dev` adds the /dev/tools page (tools of the local test user) and /dev/editor (battle maps). */
   readonly VITE_ENABLE_DEV_TOOLS?: string;
 }
 

@@ -24,6 +24,12 @@ const DevToolsPage =
   import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_TOOLS === 'true'
     ? lazy(() => import('./dev/DevToolsPage').then((m) => ({ default: m.DevToolsPage })))
     : null;
+// The local battle map editor, under the same switch (and likewise absent from production builds). It needs no
+// login: the server keeps its API for local runs with ENABLE_DEV_TOOLS=true.
+const BattleMapEditorPage =
+  import.meta.env.DEV && import.meta.env.VITE_ENABLE_DEV_TOOLS === 'true'
+    ? lazy(() => import('./dev/BattleMapEditorPage').then((m) => ({ default: m.BattleMapEditorPage })))
+    : null;
 
 function Loading() {
   const { t } = useTranslation();
@@ -119,6 +125,16 @@ export default function App() {
             </Suspense>
           }
         />
+        {BattleMapEditorPage && (
+          <Route
+            path="/dev/editor"
+            element={
+              <Suspense fallback={<Loading />}>
+                <BattleMapEditorPage />
+              </Suspense>
+            }
+          />
+        )}
         <Route element={<RequireAuth />}>
           <Route path="/new-run" element={<NewRunRoute />} />
           <Route path="/dead" element={<DeadRoute />} />
