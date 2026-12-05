@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /** The page title comes from the `app.title` locale key, so the game name lives in one place on the client. */
@@ -11,10 +11,12 @@ function appTitle(): Plugin {
   };
 }
 
-export default defineConfig({
+// One .env for the whole repository (it lives in the root, next to client/ and server/).
+const ENV_DIR = '..';
+
+export default defineConfig(({ mode }) => ({
   plugins: [react(), appTitle()],
-  // One .env for the whole repository (it lives in the root, next to client/ and server/).
-  envDir: '..',
+  envDir: ENV_DIR,
   build: {
     rollupOptions: {
       output: {
@@ -28,8 +30,10 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // `npm run dev`: the client calls /api (see src/api.ts) and this proxy sends it to the local server,
+    // on the same PORT the server reads from .env (3000 when empty).
     proxy: {
-      '/api': 'http://localhost:3000',
+      '/api': `http://localhost:${loadEnv(mode, ENV_DIR, '').PORT?.trim() || 3000}`,
     },
   },
-});
+}));

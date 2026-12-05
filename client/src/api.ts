@@ -34,10 +34,12 @@ export class ApiError extends Error {
 }
 
 /**
- * Where the API lives. VITE_API_URL is set at build time when the client and the server are deployed apart
- * (e.g. Vercel + Render); otherwise `/api` on the same origin (the Vite dev proxy, or the server serving the client).
+ * Where the API lives. `npm run dev` always uses `/api`, which the Vite proxy sends to the local server, so a hosting
+ * address left in .env never leaks into development. A production build takes VITE_API_URL (set on the client's host
+ * when the client and the server are deployed apart, e.g. Vercel + Render), otherwise `/api` on the same origin.
  */
-export const API_URL = (import.meta.env.VITE_API_URL?.trim() || '/api').replace(/\/+$/, '');
+const configuredApi = import.meta.env.DEV ? '' : import.meta.env.VITE_API_URL?.trim();
+export const API_URL = (configuredApi || '/api').replace(/\/+$/, '');
 
 let token = localStorage.getItem('token') ?? '';
 
