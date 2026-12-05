@@ -77,3 +77,10 @@ export function useSpritePreload(urls: string[]): SpriteStatus {
   const done = urls.filter((u) => results.has(u)).length;
   return { ready: done >= urls.length, done, total: urls.length, failed: new Set(urls.filter((u) => results.get(u) === false)) };
 }
+
+/** Stable muted colour for an id: placeholders until the pictures exist (map and editor thumbnails alike). */
+export function placeholderColor(id: string, lightness: number): string {
+  let hash = 0;
+  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return `hsl(${hash % 360} 30% ${lightness}%)`;
+}

@@ -1,4 +1,4 @@
-import { useMemo, useRef, type MouseEvent, type PointerEvent } from 'react';
+import { memo, useMemo, useRef, type MouseEvent, type PointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   catalogIndex,
@@ -11,8 +11,7 @@ import {
   type Point,
 } from '../../../server/src/battlemap/core';
 import ui from '../components/ui.module.css';
-import { mapSpriteUrls, useSpritePreload } from './sprites';
-
+import { mapSpriteUrls, placeholderColor, useSpritePreload } from './sprites';
 /** A tinted cell drawn above the map: passability, cover, zones, reach of a move, targets... */
 export interface CellOverlay {
   x: number;
@@ -35,28 +34,149 @@ export interface BattleMapViewProps {
   highlightObject?: number | null;
   /** A half-transparent object that is not on the map yet (placing in the editor). */
   ghost?: MapObject | null;
+  /** The cell under the pointer, outlined (a separate prop so that moving it redraws nothing else). */
+  cursor?: Point | null;
   /** 1 = 64 px per cell. */
   scale?: number;
 }
 
-/** Stable muted colour for an id: placeholders until the pictures exist. */
-function placeholderColor(id: string, lightness: number): string {
-  let hash = 0;
-  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return `hsl(${hash % 360} 30% ${lightness}%)`;
+/** A picture URL, or `null` when it is missing or failed to load (the placeholder is drawn then). */
+type PictureOf = (url: string | undefined) => string | null;
+
+/** One placed object: its sprite, rotated around the centre of its footprint, or a coloured placeholder. */
+function drawObject(obj: MapObject, key: string, catalog: BattleCatalog, picture: PictureOf, opacity = 1) {
+  const def = catalogIndex(catalog).objects.get(obj.id);
+  if (!def) {
+    return (
+      <g key={key} opacity={opacity}>
+        <rect x={obj.x * CELL_PX} y={obj.y * CELL_PX} width={CELL_PX} height={CELL_PX} fill="#7a2a2a" stroke="#e06060" />
+        <text x={obj.x * CELL_PX + 4} y={obj.y * CELL_PX + 14} fontSize={11} fill="#fff">
+          {obj.id}?
+        </text>
+      </g>
+    );
+  }
+  const { w, h } = footprint(def, obj.rot);
+  const state = objectState(obj, def);
+  const url = picture(state.sprite);
+  const left = obj.x * CELL_PX;
+  const top = obj.y * CELL_PX;
+  const bw = def.footprint.w * CELL_PX;
+  const bh = def.footprint.h * CELL_PX;
+  return (
+    <g key={key} opacity={opacity}>
+      {url ? (
+        <g transform={`translate(${left + (w * CELL_PX) / 2} ${top + (h * CELL_PX) / 2}) rotate(${obj.rot})`}>
+          <image href={url} x={-bw / 2} y={-bh / 2} width={bw} height={bh} preserveAspectRatio="none" />
+        </g>
+      ) : (
+        <>
+          <rect x={left + 2} y={top + 2} width={w * CELL_PX - 4} height={h * CELL_PX - 4} rx={4} fill={placeholderColor(obj.id, 34)} stroke="#d8d8dc" strokeOpacity={0.5} />
+          <text x={left + 6} y={top + 16} fontSize={11} fill="#f2f2f4">
+            {obj.id}
+          </text>
+          <text x={left + 6} y={top + 30} fontSize={10} fill="#c8c8cc">
+            {obj.rot}°{def.openable ? (obj.open ? ' · open' : ' · closed') : ''}
+          </text>
+        </>
+      )}
+    </g>
+  );
 }
+
+// The layers below are memoised on the data they draw, so moving the pointer (cursor, ghost) or painting one cell
+// does not redraw a whole 48x48 map: the brush replaces one ground row and keeps the others (see edit.ts).
+
+const GroundRow = memo(function GroundRow({ row, y, catalog, picture }: { row: string[]; y: number; catalog: BattleCatalog; picture: PictureOf }) {
+  const index = catalogIndex(catalog);
+  return (
+    <>
+      {row.map((texture, x) => {
+        const url = picture(index.textures.get(texture)?.sprite);
+        return url ? (
+          <image key={x} href={url} x={x * CELL_PX} y={y * CELL_PX} width={CELL_PX} height={CELL_PX} preserveAspectRatio="none" />
+        ) : (
+          <rect key={x} x={x * CELL_PX} y={y * CELL_PX} width={CELL_PX} height={CELL_PX} fill={placeholderColor(texture, 18)} />
+        );
+      })}
+    </>
+  );
+});
+
+const ObjectsLayer = memo(function ObjectsLayer({ objects, catalog, picture }: { objects: MapObject[]; catalog: BattleCatalog; picture: PictureOf }) {
+  return <g>{objects.map((obj, i) => drawObject(obj, `o${i}`, catalog, picture))}</g>;
+});
+
+const GridLayer = memo(function GridLayer({ width, height }: { width: number; height: number }) {
+  const W = width * CELL_PX;
+  const H = height * CELL_PX;
+  return (
+    <path
+      d={[...Array.from({ length: width + 1 }, (_, x) => `M${x * CELL_PX} 0V${H}`), ...Array.from({ length: height + 1 }, (_, y) => `M0 ${y * CELL_PX}H${W}`)].join('')}
+      stroke="#ffffff"
+      strokeOpacity={0.14}
+      fill="none"
+      pointerEvents="none"
+    />
+  );
+});
+
+const OverlayLayer = memo(function OverlayLayer({ overlays }: { overlays: CellOverlay[] }) {
+  return (
+    <g pointerEvents="none">
+      {overlays.map((o, i) => (
+        <g key={i}>
+          <rect
+            x={o.x * CELL_PX + 1}
+            y={o.y * CELL_PX + 1}
+            width={CELL_PX - 2}
+            height={CELL_PX - 2}
+            fill={o.fill ?? 'none'}
+            stroke={o.stroke ?? 'none'}
+            strokeWidth={o.stroke ? 3 : 0}
+          />
+          {o.label && (
+            <text x={o.x * CELL_PX + CELL_PX / 2} y={o.y * CELL_PX + CELL_PX / 2 + 6} fontSize={18} fontWeight={700} textAnchor="middle" fill="#ffffff">
+              {o.label}
+            </text>
+          )}
+        </g>
+      ))}
+    </g>
+  );
+});
+
+const NO_OVERLAYS: CellOverlay[] = [];
 
 /**
  * The battle map seen from above, for display only: ground, objects, overlays. The editor (/dev/editor) and later
  * the battle itself use it. Pictures come from the catalog; a picture that does not exist yet is a coloured
  * rectangle with the object id, so maps can be built before the art is ready.
  */
-export function BattleMapView({ map, catalog, overlays = [], onCellClick, onCellHover, onCellDown, showGrid = true, highlightObject = null, ghost = null, scale = 1 }: BattleMapViewProps) {
+export function BattleMapView({
+  map,
+  catalog,
+  overlays = NO_OVERLAYS,
+  onCellClick,
+  onCellHover,
+  onCellDown,
+  showGrid = true,
+  highlightObject = null,
+  ghost = null,
+  cursor = null,
+  scale = 1,
+}: BattleMapViewProps) {
   const { t } = useTranslation();
   const svgRef = useRef<SVGSVGElement>(null);
   const index = catalogIndex(catalog);
   const urls = useMemo(() => mapSpriteUrls(map, catalog), [map, catalog]);
   const sprites = useSpritePreload(ghost ? [...urls, ...ghostUrls(ghost, catalog)] : urls);
+  // A new function only when the set of failed pictures changes, so the memoised layers stay put.
+  const failedKey = [...sprites.failed].sort().join('|');
+  const picture = useMemo<PictureOf>(() => {
+    const failed = new Set(failedKey ? failedKey.split('|') : []);
+    return (url) => (url && !failed.has(url) ? url : null);
+  }, [failedKey]);
   const W = map.width * CELL_PX;
   const H = map.height * CELL_PX;
 
@@ -66,47 +186,6 @@ export function BattleMapView({ map, catalog, overlays = [], onCellClick, onCell
     const x = Math.floor(((e.clientX - rect.left) / rect.width) * map.width);
     const y = Math.floor(((e.clientY - rect.top) / rect.height) * map.height);
     return x >= 0 && y >= 0 && x < map.width && y < map.height ? { x, y } : null;
-  };
-  const picture = (url: string | undefined) => (url && !sprites.failed.has(url) ? url : null);
-
-  const drawObject = (obj: MapObject, key: string, opacity = 1) => {
-    const def = index.objects.get(obj.id);
-    if (!def) {
-      return (
-        <g key={key} opacity={opacity}>
-          <rect x={obj.x * CELL_PX} y={obj.y * CELL_PX} width={CELL_PX} height={CELL_PX} fill="#7a2a2a" stroke="#e06060" />
-          <text x={obj.x * CELL_PX + 4} y={obj.y * CELL_PX + 14} fontSize={11} fill="#fff">
-            {obj.id}?
-          </text>
-        </g>
-      );
-    }
-    const { w, h } = footprint(def, obj.rot);
-    const state = objectState(obj, def);
-    const url = picture(state.sprite);
-    const left = obj.x * CELL_PX;
-    const top = obj.y * CELL_PX;
-    const bw = def.footprint.w * CELL_PX;
-    const bh = def.footprint.h * CELL_PX;
-    return (
-      <g key={key} opacity={opacity}>
-        {url ? (
-          <g transform={`translate(${left + (w * CELL_PX) / 2} ${top + (h * CELL_PX) / 2}) rotate(${obj.rot})`}>
-            <image href={url} x={-bw / 2} y={-bh / 2} width={bw} height={bh} preserveAspectRatio="none" />
-          </g>
-        ) : (
-          <>
-            <rect x={left + 2} y={top + 2} width={w * CELL_PX - 4} height={h * CELL_PX - 4} rx={4} fill={placeholderColor(obj.id, 34)} stroke="#d8d8dc" strokeOpacity={0.5} />
-            <text x={left + 6} y={top + 16} fontSize={11} fill="#f2f2f4">
-              {obj.id}
-            </text>
-            <text x={left + 6} y={top + 30} fontSize={10} fill="#c8c8cc">
-              {obj.rot}°{def.openable ? (obj.open ? ' · open' : ' · closed') : ''}
-            </text>
-          </>
-        )}
-      </g>
-    );
   };
 
   const highlighted = highlightObject !== null ? map.objects[highlightObject] : undefined;
@@ -135,51 +214,17 @@ export function BattleMapView({ map, catalog, overlays = [], onCellClick, onCell
         onPointerLeave={(e) => onCellHover?.(null, e)}
       >
         <g>
-          {map.ground.map((row, y) =>
-            row.map((texture, x) => {
-              const url = picture(index.textures.get(texture)?.sprite);
-              return url ? (
-                <image key={`${x},${y}`} href={url} x={x * CELL_PX} y={y * CELL_PX} width={CELL_PX} height={CELL_PX} preserveAspectRatio="none" />
-              ) : (
-                <rect key={`${x},${y}`} x={x * CELL_PX} y={y * CELL_PX} width={CELL_PX} height={CELL_PX} fill={placeholderColor(texture, 18)} />
-              );
-            }),
-          )}
-        </g>
-        <g>{map.objects.map((obj, i) => drawObject(obj, `o${i}`))}</g>
-        {showGrid && (
-          <path
-            d={[
-              ...Array.from({ length: map.width + 1 }, (_, x) => `M${x * CELL_PX} 0V${H}`),
-              ...Array.from({ length: map.height + 1 }, (_, y) => `M0 ${y * CELL_PX}H${W}`),
-            ].join('')}
-            stroke="#ffffff"
-            strokeOpacity={0.14}
-            fill="none"
-            pointerEvents="none"
-          />
-        )}
-        <g pointerEvents="none">
-          {overlays.map((o, i) => (
-            <g key={i}>
-              <rect
-                x={o.x * CELL_PX + 1}
-                y={o.y * CELL_PX + 1}
-                width={CELL_PX - 2}
-                height={CELL_PX - 2}
-                fill={o.fill ?? 'none'}
-                stroke={o.stroke ?? 'none'}
-                strokeWidth={o.stroke ? 3 : 0}
-              />
-              {o.label && (
-                <text x={o.x * CELL_PX + CELL_PX / 2} y={o.y * CELL_PX + CELL_PX / 2 + 6} fontSize={18} fontWeight={700} textAnchor="middle" fill="#ffffff">
-                  {o.label}
-                </text>
-              )}
-            </g>
+          {map.ground.map((row, y) => (
+            <GroundRow key={y} row={row} y={y} catalog={catalog} picture={picture} />
           ))}
         </g>
-        {ghost && <g pointerEvents="none">{drawObject(ghost, 'ghost', 0.55)}</g>}
+        <ObjectsLayer objects={map.objects} catalog={catalog} picture={picture} />
+        {showGrid && <GridLayer width={map.width} height={map.height} />}
+        <OverlayLayer overlays={overlays} />
+        {ghost && <g pointerEvents="none">{drawObject(ghost, 'ghost', catalog, picture, 0.55)}</g>}
+        {cursor && (
+          <rect x={cursor.x * CELL_PX + 1} y={cursor.y * CELL_PX + 1} width={CELL_PX - 2} height={CELL_PX - 2} fill="none" stroke="#ffffff" strokeWidth={3} pointerEvents="none" />
+        )}
         {highlighted && (
           <rect
             x={highlighted.x * CELL_PX}
