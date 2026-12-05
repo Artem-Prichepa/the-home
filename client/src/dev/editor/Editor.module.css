@@ -1,0 +1,787 @@
+/* dev/editor/Editor.module.css: the battle map editor (/dev/editor), full screen, desktop only (no phone layout:
+   below 1280 px the page simply scrolls sideways). Colours only from the tokens in base.css. */
+
+.editor {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  width: 100vw;
+  min-width: 1280px;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  /* The global stylesheet shrinks text on narrow screens; the editor keeps one size. */
+  font-size: 13px;
+}
+
+.fullMessage {
+  display: grid;
+  place-items: center;
+  width: 100vw;
+  height: 100vh;
+  padding: 24px;
+  color: var(--dim);
+}
+
+.dim {
+  color: var(--dim);
+}
+.good {
+  color: var(--good);
+}
+.bad {
+  color: var(--bad);
+}
+
+/* ---------- menu bar ---------- */
+.menubar {
+  display: flex;
+  align-items: stretch;
+  height: 30px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  user-select: none;
+}
+.appTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 420px;
+  padding: 0 14px;
+  border-right: 1px solid var(--line);
+  white-space: nowrap;
+  overflow: hidden;
+  color: var(--text-bright);
+}
+.mapTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dirty {
+  color: var(--warn);
+  font-weight: 700;
+}
+.menus {
+  display: flex;
+  align-items: stretch;
+}
+.menuSlot {
+  position: relative;
+  display: flex;
+}
+.menuButton {
+  padding: 0 12px;
+  background: none;
+  border: 0;
+  color: var(--text);
+}
+.menuButton:hover,
+.menuButtonOpen {
+  background: var(--panel-3);
+  color: var(--text-bright);
+}
+.menuButton:focus-visible {
+  outline-offset: -2px;
+}
+.menuPopup {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  min-width: 280px;
+  padding: 4px 0;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 28px var(--bg);
+}
+.menuItem {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px 4px 6px;
+  background: none;
+  border: 0;
+  color: var(--text);
+  text-align: left;
+}
+.menuItem:hover:not(:disabled),
+.menuItem:focus-visible {
+  background: var(--panel-3);
+  color: var(--text-bright);
+  outline: none;
+}
+.menuItem:disabled {
+  opacity: 0.4;
+}
+.menuCheck {
+  text-align: center;
+  color: var(--accent);
+}
+.menuKey {
+  font: inherit;
+  font-size: 11px;
+  color: var(--dim);
+}
+.menuSep {
+  width: 100%;
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+}
+.menuExtra {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  padding: 0 10px;
+}
+
+/* ---------- toolbar ---------- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 38px;
+  padding: 0 8px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--line);
+}
+.toolButton {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: var(--text);
+}
+.toolButton:hover:not(:disabled) {
+  background: var(--panel-3);
+  color: var(--text-bright);
+}
+.toolButtonOn {
+  background: var(--panel-3);
+  border-color: var(--accent);
+  color: var(--text-bright);
+}
+.toolSep {
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  background: var(--line);
+}
+.zoomValue {
+  min-width: 48px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--dim);
+}
+.zoneSwatch {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-bright);
+}
+
+/* ---------- work area: asset panel and the map ---------- */
+.workLeft {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  min-height: 0;
+}
+.workBottom {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 240px;
+  min-height: 0;
+}
+/* The asset panel comes first in the markup; at the bottom it is drawn below the map. */
+.workBottom > .assets {
+  grid-row: 2;
+}
+
+.viewport {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg-deep);
+}
+.viewportPan {
+  cursor: grab;
+}
+.viewportPan svg {
+  cursor: inherit;
+}
+.viewportPanning {
+  cursor: grabbing;
+}
+.canvasInner {
+  display: grid;
+  place-items: center;
+  width: max-content;
+  height: max-content;
+  min-width: 100%;
+  min-height: 100%;
+  padding: 24px;
+}
+.canvasInner svg {
+  cursor: crosshair;
+}
+.emptyCanvas {
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  background: var(--bg-deep);
+  color: var(--dim);
+  text-align: center;
+}
+
+/* ---------- asset panel ---------- */
+.assets {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+}
+.assetsLeft {
+  border-right: 1px solid var(--line);
+}
+.assetsBottom {
+  border-top: 1px solid var(--line);
+}
+.tabs {
+  display: flex;
+  flex: none;
+  border-bottom: 1px solid var(--line);
+}
+.tab {
+  flex: 1;
+  padding: 7px 6px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--dim);
+}
+.tab:hover {
+  color: var(--text-bright);
+}
+.tabOn {
+  background: var(--panel-2);
+  border-bottom-color: var(--accent);
+  color: var(--text-bright);
+}
+.assetsBottom .tab {
+  flex: none;
+  padding: 5px 18px;
+}
+.tabBody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 10px;
+}
+.tabBody[hidden] {
+  display: none;
+}
+
+/* objects tab: tree above the thumbnails on the left, beside them at the bottom */
+.objectsTab {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  height: 100%;
+}
+.assetsBottom .objectsTab {
+  grid-template-rows: none;
+  grid-template-columns: 240px minmax(0, 1fr);
+}
+.objectsSide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+.assetsLeft .objectsSide .tree {
+  max-height: 220px;
+}
+.objectsMain {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+.assetsBottom .objectsSide,
+.assetsBottom .objectsMain {
+  overflow: auto;
+}
+.objectsBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.search {
+  width: 100%;
+  padding: 6px 8px;
+}
+.tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.treeRoot {
+  overflow: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 3px;
+  padding: 3px 0;
+}
+.treeRow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 8px;
+}
+.treeRow:hover {
+  background: var(--panel-2);
+}
+.treeRowOn {
+  background: var(--panel-3);
+  color: var(--text-bright);
+}
+.treeToggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 22px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--dim);
+}
+.treeName {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 4px;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.treeCount {
+  font-size: 11px;
+  color: var(--dim);
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.segmented {
+  display: inline-flex;
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+.segmented button {
+  padding: 2px 8px;
+  background: none;
+  border: 0;
+  color: var(--dim);
+}
+.segmented .segOn {
+  background: var(--panel-3);
+  color: var(--text-bright);
+}
+
+/* thumbnails */
+.thumbGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 6px;
+}
+.thumbGridSmall {
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+}
+.thumb {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 4px;
+  background: var(--panel-2);
+  border: 2px solid transparent;
+  border-radius: 3px;
+  color: var(--text);
+}
+.thumb:hover {
+  border-color: var(--line);
+}
+.thumbOn,
+.thumbOn:hover {
+  border-color: var(--accent);
+  color: var(--text-bright);
+}
+.thumbBox {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  /* Checkerboard: transparent parts of a sprite show as squares. */
+  background: repeating-conic-gradient(var(--panel-3) 0 25%, var(--panel) 0 50%) 0 0 / 14px 14px;
+}
+.thumbImg {
+  object-fit: contain;
+}
+.thumbCover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.thumbPlaceholder {
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  overflow: hidden;
+  font-size: 10px;
+  color: var(--text-bright);
+  word-break: break-all;
+  text-align: center;
+}
+.thumbLabel {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.thumbGridSmall .thumbLabel {
+  font-size: 10px;
+}
+
+/* textures tab */
+.texturesTab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.texturePreview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.assetsBottom .texturesTab {
+  flex-direction: row;
+  align-items: flex-start;
+}
+.assetsBottom .texturePreview {
+  flex: none;
+  grid-template-columns: 160px 160px auto;
+}
+.assetsBottom .texturesTab .thumbGrid {
+  flex: 1;
+}
+.textureBig .thumbBox {
+  width: 100%;
+}
+.textureTiled {
+  aspect-ratio: 1;
+  background-size: 33.334% 33.334%;
+  background-repeat: repeat;
+}
+.textureInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  grid-column: 1 / -1;
+}
+.assetsBottom .textureInfo {
+  grid-column: auto;
+}
+
+/* zones and map tabs, forms */
+.zonesTab,
+.mapTab,
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.zoneRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.zoneButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 170px;
+  padding: 6px 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+.zoneButtonOn {
+  border-color: var(--accent);
+  color: var(--text-bright);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--dim);
+}
+.field input,
+.field select {
+  padding: 6px 8px;
+  color: var(--text);
+}
+.field select {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+.fieldRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.fieldRow .field input {
+  width: 84px;
+}
+.plainButton {
+  padding: 5px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--text);
+}
+.plainButton:hover:not(:disabled) {
+  background: var(--panel-3);
+  color: var(--text-bright);
+}
+.primaryButton {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.primaryButton:hover:not(:disabled) {
+  background: var(--text-bright);
+  color: var(--on-accent);
+}
+
+/* ---------- status bar ---------- */
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 26px;
+  padding: 0 10px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.statusCell {
+  min-width: 56px;
+  color: var(--text-bright);
+}
+.statusPart {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.statusPart b {
+  font-weight: 600;
+  color: var(--text-bright);
+}
+.statusFill {
+  flex: 1;
+}
+.issuesSlot {
+  position: relative;
+}
+.issuesBadge {
+  padding: 1px 8px;
+  background: none;
+  border: 1px solid var(--bad);
+  border-radius: 3px;
+  color: var(--bad);
+}
+.issuesList {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 40;
+  max-width: 640px;
+  max-height: 50vh;
+  margin: 0;
+  padding: 8px 12px 8px 26px;
+  overflow: auto;
+  background: var(--panel-2);
+  border: 1px solid var(--bad);
+  white-space: normal;
+  color: var(--text);
+}
+
+/* ---------- tooltip ---------- */
+.tooltip {
+  position: fixed;
+  /* Placed by TooltipLayer; drawn off-screen until then. */
+  left: -9999px;
+  top: 0;
+  z-index: 1000;
+  max-width: 320px;
+  padding: 6px 9px;
+  background: var(--panel-3);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-shadow: 0 6px 18px var(--bg);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text);
+  pointer-events: none;
+}
+.tooltip b {
+  color: var(--text-bright);
+}
+.tipDim {
+  color: var(--dim);
+}
+
+/* ---------- dialogs ---------- */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 460px;
+  max-height: 86vh;
+  padding: 16px 18px;
+  overflow: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 48px var(--bg);
+}
+.dialogWide {
+  width: 860px;
+}
+.dialogHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dialogHead h2 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--text-bright);
+}
+.dialogButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.mapList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mapListItem {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 3px;
+  color: var(--text);
+  text-align: left;
+}
+.mapListItem:hover {
+  border-color: var(--line);
+  background: var(--panel-3);
+}
+.mapListItemOn {
+  border-color: var(--accent);
+}
+
+/* hot keys window */
+.keysNote {
+  min-height: 1.5em;
+  margin: 0;
+}
+.keysTable {
+  columns: 2;
+  column-gap: 24px;
+}
+.keysTable section {
+  break-inside: avoid;
+  margin-bottom: 12px;
+}
+.keysTable h3 {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+.keysTable table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.keysTable td {
+  padding: 1px 4px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.keysTable td:last-child {
+  width: 1%;
+}
+.keysTable .plainButton {
+  padding: 0 7px;
+}
+.keysAction {
+  width: 100%;
+  padding: 3px 0;
+  background: none;
+  border: 0;
+  color: var(--text);
+  text-align: left;
+}
+.keysAction:hover {
+  color: var(--text-bright);
+}
+.keysKeys {
+  white-space: nowrap;
+  text-align: right;
+  color: var(--dim);
+}
+.keysChanged {
+  color: var(--warn);
+}
+.keysRowOn {
+  background: var(--panel-3);
+}

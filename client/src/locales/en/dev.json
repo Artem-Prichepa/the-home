@@ -24,10 +24,6 @@
       "badSize": "Width and height from {{min}} to {{max}} cells.",
       "savedOk": "Saved: {{file}}",
       "invalid": "The map was not saved: {{n}} problem(s).",
-      "undo": "Undo",
-      "redo": "Redo",
-      "grid": "Grid",
-      "save": "Save",
       "overlay": {
         "none": "No overlay",
         "passable": "Passability",
@@ -42,15 +38,11 @@
       "yes": "yes",
       "no": "no",
       "difficult": "difficult terrain",
-      "keys": "R rotate, Del delete, Ctrl+Z / Ctrl+Y undo / redo, G grid.",
-      "empty": "Open a map from the list or create a new one.",
-      "file": "File",
-      "open": "Open",
       "name": "Name",
       "width": "Width",
       "height": "Height",
-      "new": "New map",
-      "tools": "Tools",
+      "group": "Enemy group",
+      "empty": "Open a map (File → Open…) or create a new one (File → New map…).",
       "tool": {
         "paint": "Brush",
         "fill": "Fill",
@@ -63,13 +55,109 @@
         "enemy": "Enemies",
         "exit": "Exit"
       },
-      "group": "Enemy group",
-      "rotation": "Rotation",
-      "textures": "Textures",
-      "objects": "Objects",
-      "selected": "Selected object",
-      "close": "Close",
-      "openObject": "Open",
+      "menu": {
+        "file": "File",
+        "edit": "Edit",
+        "view": "View",
+        "tools": "Tools",
+        "help": "Help"
+      },
+      "action": {
+        "file": {
+          "new": "New map…",
+          "open": "Open…",
+          "save": "Save",
+          "saveAs": "Save as…",
+          "reload": "Reload from disk",
+          "close": "Close editor"
+        },
+        "edit": {
+          "undo": "Undo",
+          "redo": "Redo",
+          "rotate": "Rotate object",
+          "toggleOpen": "Open / close",
+          "delete": "Delete selected",
+          "deselect": "Deselect"
+        },
+        "view": {
+          "grid": "Grid",
+          "zoomIn": "Zoom in",
+          "zoomOut": "Zoom out",
+          "zoomFit": "Fit to window",
+          "panelSide": "Asset panel at the bottom"
+        },
+        "tool": {
+          "groupDown": "Enemy group −1",
+          "groupUp": "Enemy group +1"
+        },
+        "help": {
+          "keys": "Hot keys…"
+        }
+      },
+      "tabs": {
+        "objects": "Objects",
+        "textures": "Textures",
+        "zones": "Zones",
+        "map": "Map"
+      },
+      "toolbar": "Quick actions",
+      "canvas": "Map",
+      "assets": "Asset panel",
+      "status": {
+        "tool": "Tool",
+        "selected": "Selected",
+        "issues": "Problems: {{n}}"
+      },
+      "size": "Size",
+      "blocksLos": "blocks sight",
+      "openable": "Opens",
+      "whenOpen": "open",
+      "isOpen": "open",
+      "isClosed": "closed",
+      "search": "Search by name or id",
+      "folders": "Folders",
+      "allObjects": "All objects",
+      "noFolder": "No folder",
+      "found": "Found: {{n}}",
+      "inFolder": "In folder: {{n}}",
+      "withSubfolders": "with subfolders",
+      "thumbSize": "Thumbnail size",
+      "thumb": {
+        "small": "Small",
+        "large": "Large"
+      },
+      "nothing": "Nothing found.",
+      "expand": "Expand",
+      "collapse": "Collapse",
+      "tiled": "Tiled 3×3",
+      "normalGround": "normal ground",
+      "marks": "marks: {{n}}",
+      "zonesHelp": "A click puts a mark, a click on a mark removes it. Enemies get a group number. A map can be saved when it has a start and an exit and the exit can be reached from every start.",
+      "newTexture": "Texture for a new map",
+      "idHelp": "A new id is saved as a new file; the old file stays. Enter or leaving the field applies the change.",
+      "resize": "Resize",
+      "shrink": "The map gets smaller: objects and marks beyond the new edge will be removed (this can be undone). Continue?",
+      "cancel": "Cancel",
+      "create": "Create",
+      "noMaps": "No maps yet.",
+      "broken": "file with errors",
+      "overwrite": "The file {{id}}.json exists and will be overwritten. Continue?",
+      "newId": "New id",
+      "saveAsHelp": "The map is saved to a new file and stays open.",
+      "done": "Done",
+      "unsaved": "unsaved changes",
+      "keys": {
+        "help": "Click an action, then press the new key (Esc cancels). Keys go by their physical place, so any keyboard layout works. Free (×) or change a busy key first.",
+        "press": "Press a key for “{{action}}”… (Esc cancels)",
+        "assigned": "{{key}} → “{{action}}”.",
+        "conflict": "{{key}} is already taken by “{{action}}”. Change or free it first.",
+        "reserved": "{{key}} cannot be assigned: the browser or the editor itself uses it.",
+        "change": "Change key: {{action}}",
+        "clear": "Free key: {{action}}",
+        "reset": "Reset to defaults",
+        "resetConfirm": "Put every key back to the defaults?",
+        "resetDone": "Keys reset to defaults."
+      },
       "issue": {
         "schema": "wrong format ({{message}})",
         "reserved_id": "the id \"{{id}}\" belongs to the catalog",
