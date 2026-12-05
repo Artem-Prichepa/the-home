@@ -1,6 +1,7 @@
 import {
   CampCommand,
   commandFor,
+  enterMapLocation,
   EquipCommand,
   SearchCommand,
   startCommand,
@@ -9,6 +10,7 @@ import {
 import { combatAction } from '../combat/combat';
 import { EncounterCommand } from '../encounter/encounter';
 import type { Ctx } from '../events';
+import { leaveExploration } from '../explore/explore';
 import { countItem, itemDef, removeItem } from '../hero/inventory';
 import { heroSheet } from '../hero/stats';
 import type { Rng } from '../rng';
@@ -130,6 +132,7 @@ class MapState extends ModeState {
   }
   override enterPlan(): void {
     this.ctx.run.mode = 'plan';
+    enterMapLocation(this.ctx);
   }
   override equip(slot: Slot, itemId: string | null): void {
     this.doEquip(slot, itemId);
@@ -168,6 +171,7 @@ class PlanState extends ModeState {
     if (run.action) throw new GameError('action_in_progress', { action: run.action.type });
     if (run.modal) throw new GameError('modal_open', { modal: run.modal });
     run.mode = 'map';
+    leaveExploration(run);
   }
   override cancelAction(how: 'stop' | 'return' | 'cancel'): void {
     this.doCancel(how);

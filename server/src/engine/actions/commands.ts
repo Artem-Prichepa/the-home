@@ -1,4 +1,5 @@
 import type { Ctx } from '../events';
+import { enterLocation, leaveExploration } from '../explore/explore';
 import { addCoupons, addItem, countItem, itemDef, removeItem } from '../hero/inventory';
 import { artifactSlotsAt, heroSheet } from '../hero/stats';
 import { doctorCost } from '../run/prices';
@@ -79,6 +80,7 @@ export class TravelCommand extends Command {
       const from = String(this.state.payload.from);
       const point = run.points[from];
       if (point) pointBehavior(point).leave(point, ctx);
+      leaveExploration(run);
       run.edge = { from, to: String(this.state.payload.to), elapsed: 0, total: this.state.duration };
       run.misc.zonesEntered = [];
       run.misc.zonesTriggered = [];
@@ -117,6 +119,7 @@ export class TravelCommand extends Command {
       return;
     }
     run.mode = 'plan';
+    enterMapLocation(ctx);
     this.finish(ctx, { locationId: at });
   }
 
@@ -133,6 +136,19 @@ export class TravelCommand extends Command {
       return;
     }
     super.interrupt(ctx, reason);
+  }
+}
+
+/**
+ * Entering the location the hero is at (arrival, or opening it from the Zone map): a `map` location starts or
+ * continues the exploration of its maps, a `plan` location changes nothing.
+ */
+export function enterMapLocation(ctx: Ctx): void {
+  const { run, content } = ctx;
+  const location = content.locations.get(run.locationId);
+  const wasExploring = run.exploration?.locationId === run.locationId;
+  if (location && enterLocation(run, location, content.exploration) && !wasExploring && run.exploration) {
+    ctx.emit('MapEntered', { locationId: location.id, mapId: run.exploration.mapId, entry: location.startEntry });
   }
 }
 

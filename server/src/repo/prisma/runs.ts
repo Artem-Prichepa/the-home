@@ -1,6 +1,7 @@
 import type { Db } from '../../db/prisma';
 import type { Prisma } from '../../generated/prisma/client';
 import type { ActionState, Camp, Control, Cooldown, DomainEvent, EncounterState, PointState, RunState, Slot, Unit } from '../../engine/types';
+import { parseExplorationPos, parseMapRunState, type MapRunState } from '../../engine/explore/state';
 import { SLOTS } from '../../engine/types';
 import type { RunRepository } from '../interfaces';
 
@@ -19,6 +20,7 @@ const CHILDREN = {
   action: true,
   events: { orderBy: { id: 'asc' } },
   cooldowns: { orderBy: { sourceKey: 'asc' } },
+  mapStates: { orderBy: { mapId: 'asc' } },
 } satisfies Prisma.RunInclude;
 
 type RunRow = Prisma.RunGetPayload<{ include: typeof CHILDREN }>;
@@ -59,8 +61,8 @@ function runData(s: RunState): Omit<Prisma.RunUncheckedCreateInput, 'id' | 'crea
     lastOutcomeJson: j(s.lastOutcome),
     modal: s.modal,
     visitedJson: JSON.stringify(s.visited),
-    // The standoff state rides inside misc_json, as in the SQLite version.
-    miscJson: JSON.stringify({ ...s.misc, encounter: s.encounter }),
+    // The standoff state rides inside misc_json, as in the SQLite version; so does the position inside a `map` location.
+    miscJson: JSON.stringify({ ...s.misc, encounter: s.encounter, exploration: s.exploration }),
     deathCause: s.deathCause,
   };
 }
@@ -154,11 +156,33 @@ function childWrites(db: Client, s: RunState): Prisma.PrismaPromise<unknown>[] {
   if (s.cooldowns.length) {
     writes.push(db.runExposureCooldown.createMany({ data: s.cooldowns.map((c) => ({ runId, sourceKey: c.sourceKey, untilMinutes: c.until })) }));
   }
+  const mapStates = Object.values(s.mapStates).map((m) => ({ runId, mapId: m.mapId, stateJson: JSON.stringify(m) }));
+  if (mapStates.length) writes.push(db.runMapState.createMany({ data: mapStates }));
   return writes;
 }
 
+/** Map states as stored; a row whose JSON is broken or does not fit MapRunState is dropped (the map starts afresh). */
+function hydrateMapStates(rows: RunRow['mapStates']): Record<string, MapRunState> {
+  const out: Record<string, MapRunState> = {};
+  for (const row of rows) {
+    let raw: unknown = null;
+    try {
+      raw = JSON.parse(row.stateJson);
+    } catch {
+      continue;
+    }
+    const state = parseMapRunState(raw);
+    if (state && state.mapId === row.mapId) out[row.mapId] = state;
+  }
+  return out;
+}
+
 function hydrate(r: RunRow): RunState {
-  const { encounter: storedEncounter, ...miscRest } = p(r.miscJson, {} as RunState['misc'] & { encounter?: EncounterState | null });
+  const {
+    encounter: storedEncounter,
+    exploration: storedExploration,
+    ...miscRest
+  } = p(r.miscJson, {} as RunState['misc'] & { encounter?: EncounterState | null; exploration?: unknown });
   const inventory: Record<string, number> = {};
   const equipment: Record<Slot, string | null> = { weapon: null, armor: null, artifact1: null, artifact2: null, artifact3: null };
   for (const it of r.items) {
@@ -261,6 +285,9 @@ function hydrate(r: RunRow): RunState {
     journal,
     visited: p(r.visitedJson, []),
     deathCause: r.deathCause,
+    // Runs saved before the exploration existed have neither: not exploring, no map states.
+    exploration: parseExplorationPos(storedExploration),
+    mapStates: hydrateMapStates(r.mapStates),
     misc: miscRest,
   };
 }
@@ -292,6 +319,7 @@ export class PrismaRunRepository implements RunRepository {
       this.db.runAction.deleteMany({ where }),
       this.db.runEvent.deleteMany({ where }),
       this.db.runExposureCooldown.deleteMany({ where }),
+      this.db.runMapState.deleteMany({ where }),
       ...childWrites(this.db, s),
     ]);
   }

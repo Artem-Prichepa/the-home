@@ -3,6 +3,7 @@ import { clockStateOf, dayOf, hourOf, isNight, minuteOf } from './clock';
 import { availableCombatActions } from './combat/combat';
 import { encounterActionsView } from './encounter/encounter';
 import { createCtx } from './events';
+import { activeExploration } from './explore/explore';
 import { linkKey } from './graph';
 import { currentAmmo } from './hero/inventory';
 import { needsStatChoice, xpThreshold } from './hero/leveling';
@@ -28,6 +29,7 @@ export function buildRunView(run: RunState, content: Content) {
   const now = run.elapsedMinutes;
   const onRoad = run.edge !== null;
   const location = content.locations.get(run.locationId);
+  const exploring = activeExploration(run);
 
   // ----- current location plan -----
   let plan = null;
@@ -298,6 +300,8 @@ export function buildRunView(run: RunState, content: Content) {
     world,
     journal: run.journal,
     deathCause: run.deathCause,
+    // Only while exploring a `map` location (GET /runs/:id/exploration has the rest); absent otherwise.
+    ...(exploring ? { exploration: { mapId: exploring.mapId } } : {}),
   };
 }
 

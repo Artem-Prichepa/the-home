@@ -2,6 +2,8 @@
  * Core domain types of the engine. Nothing here depends on Express or the database.
  */
 import type balanceJson from '../../content/balance.json';
+import type { ExplorationLibrary } from './explore/explore';
+import type { ExplorationPos, MapRunState } from './explore/state';
 
 export type Balance = typeof balanceJson;
 
@@ -173,6 +175,8 @@ export interface Content {
   scenarios: Map<string, ScenarioDef>;
   events: Map<string, EventDef>;
   hubs: Map<string, HubDef>;
+  /** Battle maps of the `map` locations (loaded from files at start-up, not from the database); absent: none. */
+  exploration?: ExplorationLibrary;
 }
 
 // ---------- Rolls ----------
@@ -428,6 +432,10 @@ export interface RunState {
   journal: DomainEvent[];
   visited: string[];
   deathCause: string | null;
+  /** Where the hero is inside a `map` location (null: not exploring). Rides in misc_json, like `encounter`. */
+  exploration: ExplorationPos | null;
+  /** State of every visited battle map of the `map` locations, by map id (table run_map_states). */
+  mapStates: Record<string, MapRunState>;
   /** Small bookkeeping that does not deserve its own columns. */
   misc: {
     nextId: number;

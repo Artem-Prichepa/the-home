@@ -310,6 +310,7 @@ model Run {
   action    RunAction?
   events    RunEvent[]
   cooldowns RunExposureCooldown[]
+  mapStates RunMapState[]
 
   @@index([userId, status], map: "idx_runs_user")
   @@index([status, elapsedMinutes(sort: Desc)], map: "idx_runs_board_days")
@@ -427,4 +428,15 @@ model RunExposureCooldown {
 
   @@id([runId, sourceKey])
   @@map("run_exposure_cooldowns")
+}
+
+/// State of one battle map of a `map` location in a run (MapRunState as JSON, checked with zod when read).
+model RunMapState {
+  runId     Int    @map("run_id")
+  mapId     String @map("map_id")
+  stateJson String @map("state_json")
+  run       Run    @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@id([runId, mapId])
+  @@map("run_map_states")
 }

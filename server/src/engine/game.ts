@@ -2,6 +2,7 @@ import { advanceCore } from './advance';
 import { clockStateOf, isNight, setSpeed } from './clock';
 import type { DevCommand } from './dev/devCommands';
 import { createCtx, type Ctx } from './events';
+import { activeExploration, toggleObject, usePortal } from './explore/explore';
 import { graphOf } from './graph';
 import { addItem } from './hero/inventory';
 import { applyLevelUp, spendStatPoint, validateStartStats } from './hero/leveling';
@@ -75,6 +76,8 @@ export class GameEngine {
       journal: [],
       visited: [b.start.hubId],
       deathCause: null,
+      exploration: null,
+      mapStates: {},
       misc: {
         nextId: 1,
         hungerAcc: 0,
@@ -196,6 +199,41 @@ export class GameEngine {
   /** One decision of a standoff with a group on the player's location. */
   encounter(state: RunState, action: string): OpResult {
     return this.play(state, (ops) => ops.encounter(action));
+  }
+
+  /** Walks through a portal of the current map of a `map` location (or out to the Zone map). */
+  usePortal(state: RunState, portalId: string): OpResult {
+    return this.explore(state, (ctx) => {
+      const { run } = ctx;
+      const locationId = run.locationId;
+      const result = usePortal(run, this.content, portalId);
+      if (result.kind === 'zone') {
+        run.mode = 'map';
+        ctx.emit('ExplorationLeft', { locationId });
+      } else ctx.emit('MapEntered', { locationId, mapId: result.mapId, entry: result.entry });
+    });
+  }
+
+  /** Opens or closes a door, a window or a gate next to the hero on the current map (no game time). */
+  toggleObject(state: RunState, objectRef: number): OpResult {
+    return this.explore(state, (ctx) => {
+      const mapId = ctx.run.exploration?.mapId ?? '';
+      const open = toggleObject(ctx.run, this.content, mapId, objectRef);
+      ctx.emit('ObjectToggled', { mapId, objectRef, open });
+    });
+  }
+
+  /** An exploration operation: only on the plan of a `map` location, with nothing else going on. */
+  private explore(state: RunState, fn: (ctx: Ctx) => void): OpResult {
+    return this.op(state, (ctx) => {
+      const { run } = ctx;
+      if (!activeExploration(run)) throw new GameError('not_in_exploration');
+      if (run.mode !== 'plan') throw new GameError('action_not_allowed', { mode: run.mode, action: 'explore' });
+      if (run.action) throw new GameError('action_in_progress', { action: run.action.type });
+      if (run.modal) throw new GameError('modal_open', { modal: run.modal });
+      run.lastOutcome = null;
+      fn(ctx);
+    });
   }
 
   /** Confirms a level-up; on a level with a characteristic point, `stat` spends it at once (or it waits in the pool). */

@@ -54,7 +54,7 @@ const LOCAL_WORLD_EVENTS = new Set([
 ]);
 
 /** Events that are useful for logic and toasts but would only clutter the journal. */
-const JOURNAL_SKIP = new Set(['CouponsEarned', 'UnitArrived', 'UnitSpawned', 'ScenarioRefreshed', 'ClockChanged']);
+const JOURNAL_SKIP = new Set(['CouponsEarned', 'UnitArrived', 'UnitSpawned', 'ScenarioRefreshed', 'ClockChanged', 'MapEntered', 'ExplorationLeft', 'ObjectToggled']);
 
 function isVisible(ctx: Ctx, e: DomainEvent): boolean {
   if (!LOCAL_WORLD_EVENTS.has(e.type)) return true;
