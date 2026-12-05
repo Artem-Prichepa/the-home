@@ -36,7 +36,7 @@ export async function createServer(repos: Repositories, options: ServerOptions):
       // Every developer route answers only requests from this machine (404 otherwise, even with ENABLE_DEV_TOOLS).
       api.use('/dev', loopbackOnly);
       // The editor works without a test user (no accounts at all), so it goes before the /dev guard below.
-      if (options.battleMapsDir) api.use('/dev/battlemaps', battleMapRouter(new BattleMapStore(options.battleMapsDir)));
+      if (options.battleMapsDir) api.use('/dev/battlemaps', battleMapRouter(new BattleMapStore(options.battleMapsDir), content.locations));
       if (options.devTools) api.use('/dev', auth.middleware, devRouter(game, options.devTools));
       else api.use('/dev', (_req, _res, next) => next(new GameError('not_found', {}, 404)));
       api.use(auth.middleware, gameRouter(game));

@@ -1,7 +1,7 @@
 import { Router } from 'express';
+import { checkLocationGraph } from '../battlemap/graph';
 import type { BattleMapStore } from '../battlemap/store';
-import { validateBattleMap } from '../battlemap/validate';
-import { GameError } from '../engine/types';
+import { GameError, type LocationDef } from '../engine/types';
 import { asyncHandler } from './async';
 
 /**
@@ -9,7 +9,7 @@ import { asyncHandler } from './async';
  * (never in production; otherwise every route is 404). No user accounts: it is a tool of the local working copy,
  * and it reads and writes only the JSON files of one folder (see BattleMapStore).
  */
-export function battleMapRouter(store: BattleMapStore): Router {
+export function battleMapRouter(store: BattleMapStore, locations: ReadonlyMap<string, LocationDef>): Router {
   const router = Router();
 
   router.get(
@@ -18,7 +18,7 @@ export function battleMapRouter(store: BattleMapStore): Router {
       res.json({ maps: await store.list() });
     }),
   );
-  // Before '/:id' (and `objects` is a reserved map id anyway).
+  // Before '/:id' (and `objects`, `containers` are reserved map ids anyway).
   router.get(
     '/objects',
     asyncHandler(async (_req, res) => {
@@ -26,11 +26,35 @@ export function battleMapRouter(store: BattleMapStore): Router {
     }),
   );
   router.get(
+    '/containers',
+    asyncHandler(async (_req, res) => {
+      res.json({ catalog: await store.containers() });
+    }),
+  );
+  // The maps of a location in the `map` mode: unreachable maps and portals that lead nowhere (graph.ts).
+  router.get(
+    '/graph/:locationId',
+    asyncHandler(async (req, res) => {
+      const location = locations.get(req.params.locationId);
+      if (!location) throw new GameError('location_not_found', { id: req.params.locationId }, 404);
+      if (location.mode !== 'map') {
+        res.json({ locationId: location.id, mode: location.mode, graph: null });
+        return;
+      }
+      const maps = location.maps ?? [];
+      const graph = checkLocationGraph(
+        { id: location.id, maps, startMap: location.startMap ?? '', startEntry: location.startEntry ?? '' },
+        await store.graphMaps(maps),
+      );
+      res.json({ locationId: location.id, mode: location.mode, graph });
+    }),
+  );
+  router.get(
     '/:id',
     asyncHandler(async (req, res) => {
       const map = await store.read(req.params.id);
       // A stored map that breaks the rules still opens (to be repaired); its errors and warnings come with it.
-      const { issues, warnings } = validateBattleMap(map, await store.catalog());
+      const { issues, warnings } = await store.validate(map);
       res.json({ map, issues, warnings });
     }),
   );
