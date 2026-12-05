@@ -38,9 +38,20 @@ export function loadDevTools(env: NodeJS.ProcessEnv = process.env): { tools: Dev
   const login = env.DEV_TESTER_LOGIN?.trim() ?? '';
   const password = env.DEV_TESTER_PASSWORD ?? '';
   if (!login || !password) {
-    return { tools: null, warning: 'ENABLE_DEV_TOOLS=true, but DEV_TESTER_LOGIN or DEV_TESTER_PASSWORD is empty: the developer tools stay off.' };
+    return {
+      tools: null,
+      warning: 'ENABLE_DEV_TOOLS=true, but DEV_TESTER_LOGIN or DEV_TESTER_PASSWORD is empty: the test user and its tools stay off.',
+    };
   }
   return { tools: { login, password } };
+}
+
+/**
+ * The local battle map editor (/api/dev/battlemaps) needs no test user, only the same switch: NODE_ENV is not
+ * production AND ENABLE_DEV_TOOLS=true.
+ */
+export function battleMapEditorEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.ENABLE_DEV_TOOLS?.trim() === 'true' && env.NODE_ENV !== 'production';
 }
 
 export interface ServerConfig {
@@ -54,6 +65,8 @@ export interface ServerConfig {
   /** Developer tools: null unless switched on for a local run (never in production). */
   devTools: DevToolsConfig | null;
   devToolsWarning?: string;
+  /** Local battle map editor: whether /api/dev/battlemaps is mounted (never in production). */
+  battleMapEditor: boolean;
 }
 
 /** Reads the environment once, at start-up (src/index.ts). Tests pass their own options instead. */
@@ -69,5 +82,14 @@ export function loadServerConfig(): ServerConfig {
     .map((o) => o.trim().replace(/\/+$/, ''))
     .filter(Boolean);
   const dev = loadDevTools();
-  return { port, jwtSecret: requireEnv('JWT_SECRET'), databaseUrl, corsOrigins, production, devTools: dev.tools, devToolsWarning: dev.warning };
+  return {
+    port,
+    jwtSecret: requireEnv('JWT_SECRET'),
+    databaseUrl,
+    corsOrigins,
+    production,
+    devTools: dev.tools,
+    devToolsWarning: dev.warning,
+    battleMapEditor: battleMapEditorEnabled(),
+  };
 }

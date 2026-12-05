@@ -1,3 +1,4 @@
+import { BATTLEMAPS_DIR } from './battlemap/store';
 import { GAME_TITLE, loadServerConfig, type ServerConfig } from './config';
 import { createPrismaClient } from './db/prisma';
 import { ensureDevTester } from './dev/tester';
@@ -45,7 +46,15 @@ if (config.devTools) {
   console.warn(`Developer tools ON (ENABLE_DEV_TOOLS): test user "${config.devTools.login}" ${result}. Never enable this in production.`);
 }
 
-const app = await createServer(repos, { jwtSecret: config.jwtSecret, corsOrigins: config.corsOrigins, production: config.production, devTools: config.devTools });
+if (config.battleMapEditor) console.warn(`Battle map editor ON (ENABLE_DEV_TOOLS): /api/dev/battlemaps writes to ${BATTLEMAPS_DIR}.`);
+
+const app = await createServer(repos, {
+  jwtSecret: config.jwtSecret,
+  corsOrigins: config.corsOrigins,
+  production: config.production,
+  devTools: config.devTools,
+  battleMapsDir: config.battleMapEditor ? BATTLEMAPS_DIR : null,
+});
 const server = app.listen(config.port, () => {
   console.log(`${GAME_TITLE} server: http://localhost:${config.port} (${config.databaseUrl ? 'PostgreSQL' : 'in-memory storage'})`);
 });
