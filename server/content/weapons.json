@@ -1,10 +1,10 @@
 [
-  { "id": "pistol_worn", "cls": "ranged", "damageDice": "1d6", "potency": 0, "ammo": "ammo_light", "price": 20, "rarity": "common", "icon": "weapon_pistol" },
-  { "id": "revolver", "cls": "ranged", "damageDice": "1d8", "potency": 0, "ammo": "ammo_light", "price": 70, "rarity": "uncommon", "icon": "weapon_revolver" },
-  { "id": "zip_gun", "cls": "ranged", "damageDice": "1d8", "potency": -1, "ammo": "ammo_shell", "price": 40, "rarity": "common", "icon": "weapon_zipgun" },
-  { "id": "shotgun", "cls": "ranged", "damageDice": "1d10", "potency": 1, "ammo": "ammo_shell", "price": 150, "rarity": "uncommon", "icon": "weapon_shotgun" },
-  { "id": "rifle_auto", "cls": "ranged", "damageDice": "2d6", "potency": 1, "ammo": "ammo_rifle", "price": 290, "rarity": "rare", "icon": "weapon_rifle" },
-  { "id": "rifle_long", "cls": "ranged", "damageDice": "2d8", "potency": 2, "ammo": "ammo_rifle", "price": 520, "rarity": "epic", "icon": "weapon_sniper" },
-  { "id": "knife", "cls": "melee", "damageDice": "1d6", "potency": 0, "ammo": null, "price": 18, "rarity": "common", "icon": "weapon_knife" },
-  { "id": "hatchet", "cls": "melee", "damageDice": "1d10", "potency": 1, "ammo": null, "price": 120, "rarity": "uncommon", "icon": "weapon_hatchet" }
+  { "id": "pistol_worn", "tags": ["ranged"], "damageDice": "1d6", "potency": 0, "ammo": "ammo_light", "ammoPerShot": 1, "magazine": 8, "range": { "min": 1, "max": 10 }, "rangePenalty": { "step": 4, "value": 2 }, "noise": 6, "price": 20, "rarity": "common", "icon": "weapon_pistol" },
+  { "id": "revolver", "tags": ["ranged"], "damageDice": "1d8", "potency": 0, "ammo": "ammo_light", "ammoPerShot": 1, "magazine": 6, "range": { "min": 1, "max": 12 }, "rangePenalty": { "step": 5, "value": 2 }, "noise": 7, "price": 70, "rarity": "uncommon", "icon": "weapon_revolver" },
+  { "id": "zip_gun", "tags": ["ranged"], "damageDice": "1d8", "potency": -1, "ammo": "ammo_shell", "ammoPerShot": 1, "magazine": 1, "range": { "min": 1, "max": 6 }, "rangePenalty": { "step": 3, "value": 2 }, "noise": 7, "price": 40, "rarity": "common", "icon": "weapon_zipgun" },
+  { "id": "shotgun", "tags": ["ranged"], "damageDice": "1d10", "potency": 1, "ammo": "ammo_shell", "ammoPerShot": 1, "magazine": 2, "range": { "min": 1, "max": 8 }, "rangePenalty": { "step": 3, "value": 2 }, "noise": 9, "price": 150, "rarity": "uncommon", "icon": "weapon_shotgun" },
+  { "id": "rifle_auto", "tags": ["ranged"], "damageDice": "2d6", "potency": 1, "ammo": "ammo_rifle", "ammoPerShot": 1, "magazine": 20, "range": { "min": 1, "max": 18 }, "rangePenalty": { "step": 6, "value": 2 }, "noise": 9, "price": 290, "rarity": "rare", "icon": "weapon_rifle" },
+  { "id": "rifle_long", "tags": ["ranged", "heavy"], "damageDice": "2d8", "potency": 2, "ammo": "ammo_rifle", "ammoPerShot": 1, "magazine": 5, "range": { "min": 2, "max": 24 }, "rangePenalty": { "step": 8, "value": 2 }, "noise": 10, "price": 520, "rarity": "epic", "icon": "weapon_sniper" },
+  { "id": "knife", "tags": ["melee"], "damageDice": "1d6", "potency": 0, "ammo": null, "ammoPerShot": 0, "range": { "min": 1, "max": 1 }, "noise": 1, "price": 18, "rarity": "common", "icon": "weapon_knife" },
+  { "id": "hatchet", "tags": ["melee"], "damageDice": "1d10", "potency": 1, "ammo": null, "ammoPerShot": 0, "range": { "min": 1, "max": 1 }, "noise": 2, "price": 120, "rarity": "uncommon", "icon": "weapon_hatchet" }
 ]

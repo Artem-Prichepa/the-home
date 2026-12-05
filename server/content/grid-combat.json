@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "actionsPerTurn": 3,
+  "difficultCost": 2,
+  "hero": { "speed": 5 },
+  "costs": { "attack": 1, "heavyAttack": 2, "useItem": 1, "reload": 1, "heavyReload": 2, "openObject": 1 },
+  "multipleAttackPenalty": [0, 5, 10],
+  "coverAc": { "none": 0, "half": 2, "full": 4 },
+  "unarmed": { "tags": ["melee"], "range": { "min": 1, "max": 1 }, "noise": 1 },
+  "ai": { "keepDistanceMin": 3 },
+  "logKeep": 300
+}

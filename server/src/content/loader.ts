@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CONTENT_DIR } from '../config';
+import { parseGridContent } from '../engine/battle/content';
+import type { GridContent } from '../engine/battle/types';
 import type {
   Balance,
   ChoiceDef,
@@ -53,9 +55,11 @@ interface RawEventJson {
   choices: ChoiceDef[];
 }
 
+/** A weapon line; the grid fields (range, magazine, noise, ...) are read by loadGridContent. */
 interface RawWeaponJson {
   id: string;
-  cls: 'melee' | 'ranged';
+  /** `melee` or `ranged` (plus `heavy` on the grid): the class of the map combat comes from here. */
+  tags: string[];
   damageDice: string;
   potency: number;
   ammo: string | null;
@@ -94,8 +98,10 @@ export function loadRawContent(dir: string = CONTENT_DIR): RawContent {
     price: w.price,
     rarity: w.rarity,
     icon: w.icon,
-    weapon: { cls: w.cls, damageDice: w.damageDice, potency: w.potency, ammo: w.ammo },
+    weapon: { cls: w.tags.includes('melee') ? 'melee' : 'ranged', damageDice: w.damageDice, potency: w.potency, ammo: w.ammo },
   }));
+  // `tactics` is grid data (loadGridContent); the catalog of the map game, and so the database, keeps its fields.
+  const enemies = readJson<(EnemyDef & { tactics?: unknown })[]>(dir, 'enemies.json').map(({ tactics: _tactics, ...enemy }) => enemy);
   const items = [...weapons, ...readJson<ItemDef[]>(dir, 'items.json')];
 
   const scenariosJson = readJson<(Omit<ScenarioDef, 'start'> & { events: RawEventJson[] })[]>(dir, 'scenarios.json');
@@ -111,7 +117,7 @@ export function loadRawContent(dir: string = CONTENT_DIR): RawContent {
   return {
     locations: loc.locations,
     links,
-    enemies: readJson<EnemyDef[]>(dir, 'enemies.json'),
+    enemies,
     items,
     scenarios,
     events,
@@ -136,6 +142,14 @@ export function buildContent(raw: RawContent, balance: Balance): Content {
 /** Content straight from JSON files: used by tests, the simulator and the seed. */
 export function loadContentFromFiles(dir: string = CONTENT_DIR): Content {
   return buildContent(loadRawContent(dir), loadBalance(dir));
+}
+
+/**
+ * Rules of the grid battle and the grid properties of weapons and enemies, straight from the JSON files (like the
+ * battle maps, they are not stored in the database). Throws when the files are broken.
+ */
+export function loadGridContent(dir: string = CONTENT_DIR): GridContent {
+  return parseGridContent(readJson(dir, 'grid-combat.json'), readJson(dir, 'weapons.json'), readJson(dir, 'enemies.json'));
 }
 
 /** Every structural problem found in the content (empty array means valid). */
