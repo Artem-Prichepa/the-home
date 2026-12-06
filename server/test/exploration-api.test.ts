@@ -2,7 +2,9 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it as vitestIt } from 'vitest';
 import { seedCatalog } from '../src/db/seed';
+import type { SearchResult, TakeResult } from '../src/engine/explore/containers';
 import type { ExplorationView } from '../src/engine/explore/explore';
+import type { UnlockResult } from '../src/engine/explore/locks';
 import type { MoveResult } from '../src/engine/explore/move';
 import type { RunView } from '../src/engine/view';
 import type { Repositories } from '../src/repo/interfaces';
@@ -10,7 +12,7 @@ import { createMemoryRepositories } from '../src/repo/memory';
 import { createPrismaRepositories } from '../src/repo/prisma';
 import { createServer } from '../src/server';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from './db';
-import { exploreEngine, HALL1, mapModeRaw, placePlayer, TEST_LOCATION, YARD } from './explore-fixture';
+import { exploreEngine, HALL1, HALL1_CONTAINERS, inHall1, mapModeRaw, placePlayer, TEST_LOCATION, YARD } from './explore-fixture';
 import { makeRun, placeAt } from './helpers';
 
 const raw = mapModeRaw();
@@ -68,6 +70,24 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     expect(back.exploration).toEqual({ locationId: TEST_LOCATION, mapId: 'test-yard' });
     expect(back.mapStates['test-hall-1'].objects).toEqual({ [HALL1.doorA]: { open: true } });
     expect(back.mapStates['test-yard'].player).toEqual({ x: 12, y: 6 });
+  });
+
+  it('searched containers, opened locks and alerted enemies come back from storage', async () => {
+    let run = inHall1({ x: 11, y: 2 });
+    run.userId = (await repos.users.create('searcher', 'x')).id;
+    run = await repos.runs.create(run);
+    run = exploreEngine.search(run, HALL1_CONTAINERS.crate, 'quick').run;
+    placePlayer(run, 4, 2);
+    run.inventory.key_tag = 1;
+    run = exploreEngine.unlock(run, { type: 'container', id: HALL1_CONTAINERS.safe }, 'key').run;
+    run = exploreEngine.search(run, HALL1_CONTAINERS.safe, 'normal').run;
+    run = exploreEngine.take(run, HALL1_CONTAINERS.safe, 'all').run;
+    await repos.runs.save(run);
+    const back = (await repos.runs.findById(run.id))!;
+    expect(back).toEqual(run);
+    expect(back.mapStates['test-hall-1'].containers[HALL1_CONTAINERS.crate]).toMatchObject({ searched: 'quick', opened: true });
+    expect(back.mapStates['test-hall-1'].containers[HALL1_CONTAINERS.safe]).toMatchObject({ unlocked: true, unlockedBy: 'key', searched: 'normal', items: [] });
+    expect(back.mapStates['test-hall-1'].enemies['2'].enemies[0]).toMatchObject({ alerted: true, heard: { x: 11, y: 2 } });
   });
 });
 
@@ -150,6 +170,9 @@ interface Body {
   run: RunView;
   exploration: ExplorationView | null;
   move: MoveResult;
+  search: SearchResult;
+  take: TakeResult;
+  unlock: UnlockResult;
   error: { code: string; params: Record<string, unknown> };
 }
 
@@ -214,6 +237,9 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     expect((await call('POST', `/runs/${runId}/exploration/portal`, { portalId: 'exit' }, false)).status).toBe(401);
     expect((await call('POST', `/runs/${runId}/exploration/toggle`, { objectRef: 0 }, false)).status).toBe(401);
     expect((await call('POST', `/runs/${runId}/exploration/move`, { x: 1, y: 1 }, false)).status).toBe(401);
+    expect((await call('POST', `/runs/${runId}/exploration/search`, { containerId: 'x', mode: 'quick' }, false)).status).toBe(401);
+    expect((await call('POST', `/runs/${runId}/exploration/take`, { containerId: 'x', all: true }, false)).status).toBe(401);
+    expect((await call('POST', `/runs/${runId}/exploration/unlock`, { target: { type: 'door', id: 0 }, method: 'force' }, false)).status).toBe(401);
   });
 
   it('outside an exploration (the start hub, a plan location) every route answers not_in_exploration', async () => {
@@ -223,6 +249,10 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     expect((await call('POST', `/runs/${runId}/exploration/portal`, { portalId: 'exit' })).body.error.code).toBe('not_in_exploration');
     expect((await call('POST', `/runs/${runId}/exploration/toggle`, { objectRef: 0 })).body.error.code).toBe('not_in_exploration');
     expect((await call('POST', `/runs/${runId}/exploration/move`, { x: 1, y: 1 })).body.error.code).toBe('not_in_exploration');
+    expect((await call('POST', `/runs/${runId}/exploration/search`, { containerId: 'yard-box', mode: 'quick' })).body.error.code).toBe('not_in_exploration');
+    expect((await call('POST', `/runs/${runId}/exploration/take`, { containerId: 'yard-box', index: 0 })).body.error.code).toBe('not_in_exploration');
+    const unlockOutside = await call('POST', `/runs/${runId}/exploration/unlock`, { target: { type: 'portal', id: 'exit' }, method: 'force' });
+    expect(unlockOutside.body.error.code).toBe('not_in_exploration');
     // The run view has no exploration field there.
     expect('exploration' in (await call('GET', '/runs/current')).body.run).toBe(false);
     expect((await call('GET', '/runs/9999/exploration')).status).toBe(404);
@@ -304,5 +334,88 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     expect(out.body.run.mode).toBe('map');
     expect('exploration' in out.body.run).toBe(false);
     expect((await call('GET', `/runs/${runId}/exploration`)).body.error.code).toBe('not_in_exploration');
+  });
+
+  it('containers: search, take, locks with a key and a lockpick; the view never shows unfound things', async () => {
+    await patch((run) => {
+      placeAt(run, TEST_LOCATION);
+      run.mode = 'map';
+      // A fixed seed and a quiet world: the same loot and rolls every time, no encounter interrupts a search.
+      run.rngSeed = 42;
+      run.camps = [];
+      run.units = [];
+    });
+    expect((await call('POST', `/runs/${runId}/plan`, { open: true })).status).toBe(200);
+    await patch((run) => placePlayer(run, 12, 6));
+    expect((await call('POST', `/runs/${runId}/exploration/portal`, { portalId: 'to-hall' })).body.exploration!.mapId).toBe('test-hall-1');
+    const crate = HALL1_CONTAINERS.crate;
+    const safe = HALL1_CONTAINERS.safe;
+
+    await patch((run) => placePlayer(run, 11, 2));
+    const before = (await call('GET', `/runs/${runId}/exploration`)).body.exploration!;
+    expect(before.containers.find((c) => c.id === crate)).toMatchObject({ searched: null, items: [], locked: false });
+    expect('containers' in before.state).toBe(false);
+    const quick = await call('POST', `/runs/${runId}/exploration/search`, { containerId: crate, mode: 'quick' });
+    expect(quick.status).toBe(200);
+    expect(quick.body.search).toMatchObject({ containerId: crate, mode: 'quick', interrupted: false });
+    expect(quick.body.search.noise).toBeGreaterThan(0);
+    const seenCrate = quick.body.exploration!.containers.find((c) => c.id === crate)!;
+    expect(seenCrate.items).toEqual(quick.body.search.found);
+    const stored = (await repos.runs.findById(runId))!.mapStates['test-hall-1'].containers[crate];
+    expect(seenCrate.items).toHaveLength(stored.items!.filter((l) => l.found).length);
+    expect((await call('POST', `/runs/${runId}/exploration/search`, { containerId: crate, mode: 'quick' })).body.error.code).toBe('already_searched');
+    const normal = await call('POST', `/runs/${runId}/exploration/search`, { containerId: crate, mode: 'normal' });
+    expect(normal.body.search.noise).toBe(0);
+    const all = normal.body.exploration!.containers.find((c) => c.id === crate)!;
+    expect(all).toMatchObject({ searched: 'normal', exhausted: true });
+    expect(all.items).toHaveLength(stored.items!.length);
+    const took = await call('POST', `/runs/${runId}/exploration/take`, { containerId: crate, all: true });
+    expect(took.status).toBe(200);
+    expect(took.body.take.taken.map((t) => t.itemId)).toEqual(all.items.map((t) => t.itemId));
+    expect(took.body.exploration!.containers.find((c) => c.id === crate)!.items).toEqual([]);
+    const none = await call('POST', `/runs/${runId}/exploration/take`, { containerId: crate, index: 0 });
+    expect([none.status, none.body.error.code]).toEqual([404, 'item_not_found']);
+
+    await patch((run) => {
+      placePlayer(run, 4, 2);
+      // The crate may have held the key of the safe (key_tag is household junk).
+      delete run.inventory.key_tag;
+    });
+    const locked = await call('POST', `/runs/${runId}/exploration/search`, { containerId: safe, mode: 'normal' });
+    expect([locked.status, locked.body.error.code, locked.body.error.params.methods]).toEqual([409, 'locked', ['lockpick', 'knife', 'force', 'hands', 'key']]);
+    const noKey = await call('POST', `/runs/${runId}/exploration/unlock`, { target: { type: 'container', id: safe }, method: 'key' });
+    expect([noKey.status, noKey.body.error.code]).toEqual([409, 'no_tool']);
+    await patch((run) => {
+      run.inventory.key_tag = 1;
+    });
+    const opened = await call('POST', `/runs/${runId}/exploration/unlock`, { target: { type: 'container', id: safe }, method: 'key' });
+    expect(opened.status).toBe(200);
+    expect(opened.body.unlock).toMatchObject({ unlocked: true, roll: null, method: 'key' });
+    expect(opened.body.exploration!.containers.find((c) => c.id === safe)).toMatchObject({ locked: false, methods: [] });
+    expect((await call('POST', `/runs/${runId}/exploration/search`, { containerId: safe, mode: 'normal' })).status).toBe(200);
+
+    await patch((run) => {
+      placePlayer(run, 9, 5);
+      run.inventory.tools = 1;
+    });
+    const picked = await call('POST', `/runs/${runId}/exploration/unlock`, { target: { type: 'door', id: HALL1.lockedDoor }, method: 'lockpick' });
+    expect(picked.status).toBe(200);
+    expect(picked.body.unlock.roll).toMatchObject({ stat: 'dex', target: 15, note: 'lock:lockpick' });
+    expect(picked.body.exploration!.locks.find((l) => l.objectRef === HALL1.lockedDoor)!.locked).toBe(!picked.body.unlock.unlocked);
+    const wrong = await call('POST', `/runs/${runId}/exploration/unlock`, { target: { type: 'door', id: HALL1.lockedDoor }, method: 'hands' });
+    expect(wrong.body.error.code).toBe(picked.body.unlock.unlocked ? 'not_locked' : 'method_not_allowed');
+
+    for (const bad of [
+      ['search', { containerId: crate, mode: 'deep' }],
+      ['search', { containerId: crate }],
+      ['take', { containerId: crate }],
+      ['take', { containerId: crate, index: 0, all: true }],
+      ['take', { containerId: crate, all: false }],
+      ['unlock', { target: { type: 'container', id: 3 }, method: 'force' }],
+      ['unlock', { target: { type: 'door', id: HALL1.lockedDoor }, method: 'magic' }],
+      ['unlock', { target: { type: 'window', id: 'w' }, method: 'force' }],
+    ] as const) {
+      expect((await call('POST', `/runs/${runId}/exploration/${bad[0]}`, bad[1])).body.error.code, JSON.stringify(bad)).toBe('invalid_input');
+    }
   });
 });

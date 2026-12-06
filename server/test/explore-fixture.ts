@@ -7,6 +7,7 @@ import { BATTLEMAPS_DIR, BattleMapStore } from '../src/battlemap/store';
 import { buildContent, loadBalance, loadRawContent, type RawContent } from '../src/content/loader';
 import { GameEngine } from '../src/engine/game';
 import type { Content, RunState } from '../src/engine/types';
+import { makeRun, placeAt } from './helpers';
 
 export const TEST_LOCATION = 'greenhouse';
 export const TEST_MAPS = ['test-yard', 'test-hall-1', 'test-hall-2'];
@@ -45,3 +46,23 @@ export function placePlayer(run: RunState, x: number, y: number): void {
 export const HALL1 = { doorA: 'door-wood-1', lockedDoor: 'door-wood-2', crate: 'crate-wood-1' } as const;
 export const HALL1_INDEX = { doorA: 0, lockedDoor: 1, crate: 2 } as const;
 export const YARD = { door: 'door-wood-1', crate: 'crate-wood-1' } as const;
+
+/** Containers of the first floor: a locked safe (every method, key `key_tag`) and an unlocked crate of supplies. */
+export const HALL1_CONTAINERS = { safe: 'hall1-safe', crate: 'hall1-crate' } as const;
+
+/** A run that has just entered the test location (the yard, at the gate). */
+export function exploringRun(seed = 42, engine: GameEngine = exploreEngine): RunState {
+  const run = makeRun({ engine, empty: true, seed });
+  placeAt(run, TEST_LOCATION);
+  run.mode = 'map';
+  return engine.enterPlan(run).run;
+}
+
+/** A run on the first floor (enemies of groups 1 and 2 sleep in the closed lower room), the hero at `at`. */
+export function inHall1(at: { x: number; y: number } = { x: 1, y: 4 }, seed = 42, engine: GameEngine = exploreEngine): RunState {
+  let run = exploringRun(seed, engine);
+  placePlayer(run, 12, 6);
+  run = engine.usePortal(run, 'to-hall').run;
+  placePlayer(run, at.x, at.y);
+  return run;
+}

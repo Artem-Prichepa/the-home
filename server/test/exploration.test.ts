@@ -115,7 +115,11 @@ describe('map run state', () => {
       ...good,
       extra: 1,
       objects: { '0': { open: true }, 'Door!': { open: true }, '1': { open: 'yes' } },
-      containers: { 'yard-box': { searched: 'quick', taken: ['food-can'] }, bad: { searched: 'deep' } },
+      containers: {
+        'yard-box': { searched: 'quick', taken: ['food-can'], items: [{ itemId: 'scrap', qty: 2, rarity: 'common', found: true }], closed: ['knife'] },
+        bad: { searched: 'deep' },
+        worse: { items: [{ itemId: 'scrap', qty: 0, rarity: 'common', found: true }] },
+      },
       enemies: {
         '1': { group: 1, enemies: [{ type: 'rat', x: 3, y: 2, alive: false }], behavior: 'sleep', alertRadius: 3, alerted: false },
         '2': { alive: false, position: { x: 3, y: 2 } },
@@ -125,7 +129,7 @@ describe('map run state', () => {
     };
     expect(parseMapRunState(messy)).toEqual({
       ...good,
-      containers: { 'yard-box': { searched: 'quick', taken: ['food-can'] } },
+      containers: { 'yard-box': { searched: 'quick', items: [{ itemId: 'scrap', qty: 2, rarity: 'common', found: true }], closed: ['knife'] } },
       enemies: { '1': { group: 1, enemies: [{ type: 'rat', x: 3, y: 2, alive: false }], behavior: 'sleep', alertRadius: 3, alerted: false } },
       explored: '',
       cleared: false,
