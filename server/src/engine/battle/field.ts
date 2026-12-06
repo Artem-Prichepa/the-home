@@ -45,6 +45,14 @@ const STEPS: readonly Point[] = [
   { x: 0, y: -1 },
 ];
 
+/** With `diagonal` (exploration): the four diagonal neighbours too, after the side ones. */
+const DIAGONALS: readonly Point[] = [
+  { x: 1, y: 1 },
+  { x: -1, y: 1 },
+  { x: 1, y: -1 },
+  { x: -1, y: -1 },
+];
+
 export interface CostOptions {
   /** Cost of entering a difficult cell (a plain one costs 1). */
   difficultCost: number;
@@ -55,6 +63,11 @@ export interface CostOptions {
    * as passable at this extra cost. Real moves never pass a closed object.
    */
   closedExtra?: number;
+  /**
+   * Exploration: diagonal steps too, at the same cost as side steps. A diagonal step never cuts a corner: both side
+   * cells it passes between must be enterable. The grid battle moves on side neighbours only.
+   */
+  diagonal?: boolean;
 }
 
 export interface CostMap {
@@ -72,9 +85,12 @@ export function stepCost(cell: CellInfo | undefined, opts: CostOptions): number 
   return Infinity;
 }
 
+const canEnter = (grid: CellInfo[][], x: number, y: number, opts: CostOptions): boolean =>
+  !opts.blocked?.(x, y) && Number.isFinite(stepCost(grid[y]?.[x], opts));
+
 /**
- * Dijkstra over the four side neighbours from `from`. Costs are small integers, so a list of buckets is the
- * queue; cells of one bucket are taken in the order they were reached, which keeps every result deterministic.
+ * Dijkstra over the four side neighbours (eight with `diagonal`) from `from`. Costs are small integers, so a list
+ * of buckets is the queue; cells of one bucket are taken in the order they were reached, which keeps every result deterministic.
  */
 export function costMap(grid: CellInfo[][], from: Point, opts: CostOptions): CostMap {
   const dist = grid.map((row) => row.map(() => Infinity));
@@ -89,10 +105,11 @@ export function costMap(grid: CellInfo[][], from: Point, opts: CostOptions): Cos
     for (let i = 0; i < bucket.length; i++) {
       const p = bucket[i];
       if (dist[p.y][p.x] !== d) continue;
-      for (const s of STEPS) {
+      for (const s of opts.diagonal ? [...STEPS, ...DIAGONALS] : STEPS) {
         const nx = p.x + s.x;
         const ny = p.y + s.y;
         if (opts.blocked?.(nx, ny)) continue;
+        if (s.x !== 0 && s.y !== 0 && !(canEnter(grid, nx, p.y, opts) && canEnter(grid, p.x, ny, opts))) continue;
         const cost = stepCost(grid[ny]?.[nx], opts);
         if (!Number.isFinite(cost)) continue;
         const nd = d + cost;
