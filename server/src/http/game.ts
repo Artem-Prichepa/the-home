@@ -1,8 +1,11 @@
 import { randomInt } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
+import { LOCK_METHODS } from '../battlemap/core';
 import { TesterKitCommand } from '../engine/dev/devCommands';
 import { activeExploration, explorationView, type ExplorationView } from '../engine/explore/explore';
+import { LOCK_TARGETS } from '../engine/explore/locks';
+import { SEARCH_DEPTHS } from '../engine/explore/state';
 import { GameEngine, type OpResult } from '../engine/game';
 import { ENCOUNTER_ACTIONS, GameError, SLOTS, STATS, type Content, type DomainEvent, type RunState } from '../engine/types';
 import { buildContentView, buildRunView, type RunView } from '../engine/view';
@@ -142,6 +145,20 @@ const schemas = {
   // An object is referred to by its `uid` (or, on a map saved before uids, by its index in the map's `objects`).
   toggle: z.object({ objectRef: z.union([id, z.number().int().min(0).max(4096)]) }).strict(),
   move: z.object({ x: z.number().int().min(0).max(63), y: z.number().int().min(0).max(63) }).strict(),
+  search: z.object({ containerId: id, mode: z.enum(SEARCH_DEPTHS) }).strict(),
+  // One line of the contents by its index (as the exploration view gives it), or every found line.
+  take: z.union([
+    z.object({ containerId: id, index: z.number().int().min(0).max(999) }).strict(),
+    z.object({ containerId: id, all: z.literal(true) }).strict(),
+  ]),
+  // A door is named like in `toggle`; a container or a portal by its id.
+  unlock: z
+    .object({
+      target: z.object({ type: z.enum(LOCK_TARGETS), id: z.union([id, z.number().int().min(0).max(4096)]) }).strict(),
+      method: z.enum(LOCK_METHODS),
+    })
+    .strict()
+    .refine((b) => b.target.type === 'door' || typeof b.target.id === 'string', { message: 'id', path: ['target', 'id'] }),
 };
 
 export function gameRouter(service: GameService): Router {
@@ -310,7 +327,8 @@ export function gameRouter(service: GameService): Router {
     }),
   );
 
-  // Exploration of a `map` location: the current map, portals and doors (every other location: not_in_exploration).
+  // Exploration of a `map` location: the current map, walking, portals, doors, containers and locks (every other
+  // location: not_in_exploration).
   router.get(
     '/runs/:id/exploration',
     asyncHandler(async (req, res) => {
@@ -339,6 +357,31 @@ export function gameRouter(service: GameService): Router {
     asyncHandler(async (req, res) => {
       const { objectRef } = schemas.toggle.parse(req.body);
       res.json(await service.explore(user(req), runId(req), (e, run) => e.toggleObject(run, objectRef)));
+    }),
+  );
+
+  router.post(
+    '/runs/:id/exploration/search',
+    asyncHandler(async (req, res) => {
+      const { containerId, mode } = schemas.search.parse(req.body);
+      res.json(await service.explore(user(req), runId(req), (e, run) => e.search(run, containerId, mode)));
+    }),
+  );
+
+  router.post(
+    '/runs/:id/exploration/take',
+    asyncHandler(async (req, res) => {
+      const body = schemas.take.parse(req.body);
+      const which = 'all' in body ? 'all' : body.index;
+      res.json(await service.explore(user(req), runId(req), (e, run) => e.take(run, body.containerId, which)));
+    }),
+  );
+
+  router.post(
+    '/runs/:id/exploration/unlock',
+    asyncHandler(async (req, res) => {
+      const { target, method } = schemas.unlock.parse(req.body);
+      res.json(await service.explore(user(req), runId(req), (e, run) => e.unlock(run, target, method)));
     }),
   );
 
