@@ -13,7 +13,33 @@
     "difficultMultiplier": 2,
     "visionRadius": 8,
     "defaultBehavior": "guard",
-    "defaultAlertRadius": 5
+    "defaultAlertRadius": 5,
+    "search": {
+      "quick": { "minutes": 2, "noiseRadius": 6, "findFraction": 0.6 },
+      "normal": { "minutes": 6, "noiseRadius": 0, "findFraction": 1 },
+      "sizeMultiplier": { "1": 1, "2": 1.5 },
+      "rarityMultiplier": { "common": 1, "uncommon": 1.25, "rare": 1.5, "epic": 2, "legendary": 2.5 }
+    },
+    "loot": {
+      "rarityFalloff": 0.3,
+      "qty": { "ammo": [3, 8], "other": [1, 1] },
+      "exclude": ["gland", "hide"]
+    },
+    "lock": {
+      "dcByRarity": { "common": 0, "uncommon": 1, "rare": 2, "epic": 3, "legendary": 4 },
+      "methodModifiers": { "lockpick": 0, "knife": 0, "force": 2, "hands": 0, "key": 0 },
+      "knifeDcBonus": 4,
+      "handsDcBonus": 8,
+      "stats": { "lockpick": "dex", "knife": "dex", "force": "str", "hands": "str" },
+      "tools": { "lockpick": "tools", "knife": "knife" },
+      "breakChance": { "lockpick": { "failure": 0, "crit_failure": 1 }, "knife": { "failure": 0.25, "crit_failure": 1 } },
+      "contentsDamageChance": { "failure": 0.25, "crit_failure": 1 },
+      "handsDamage": { "failure": "1d3", "crit_failure": "1d6" },
+      "times": { "lockpick": 4, "knife": 5, "force": 2, "hands": 3, "key": 1 },
+      "critSuccess": { "timeFactor": 0.5, "noiseFactor": 0 },
+      "noiseByMethod": { "lockpick": 0, "knife": 0, "force": 8, "hands": 4, "key": 0 },
+      "noiseByDegree": { "failure": 2, "crit_failure": 5 }
+    }
   },
   "autoPause": {
     "scene": true,

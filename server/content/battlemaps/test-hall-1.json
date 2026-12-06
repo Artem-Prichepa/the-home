@@ -30,7 +30,10 @@
     { "id": "to-yard", "x": 0, "y": 4, "w": 1, "h": 2, "to": { "map": "test-yard", "entry": "from-hall" }, "label": "У двір" },
     { "id": "stairs-up", "x": 11, "y": 4, "w": 2, "h": 1, "to": { "map": "test-hall-2", "entry": "from-floor-1" }, "label": "Нагору" }
   ],
-  "containers": [],
+  "containers": [
+    { "id": "hall1-safe", "type": "safe", "x": 4, "y": 1, "rot": 0, "lock": { "dc": 16, "methods": ["lockpick", "knife", "force", "hands", "key"], "keyId": "key_tag" } },
+    { "id": "hall1-crate", "type": "crate-supplies", "x": 10, "y": 1, "rot": 0 }
+  ],
   "cells": [
     { "x": 0, "y": 3, "passable": false, "blocksLos": true, "cover": "full" },
     { "x": 1, "y": 3, "passable": false, "blocksLos": true, "cover": "full" },
@@ -63,12 +66,15 @@
     "playerStart": [
       { "x": 1, "y": 5 }
     ],
-    "enemySpawn": [],
+    "enemySpawn": [
+      { "x": 4, "y": 8, "group": 1, "behavior": "guard", "alertRadius": 4 },
+      { "x": 12, "y": 8, "group": 2, "behavior": "sleep", "alertRadius": 3 }
+    ],
     "exit": [
       { "x": 0, "y": 4 },
       { "x": 0, "y": 5 }
     ]
   },
-  "sprites": ["crate-wood", "door-wood", "door-wood-open"],
+  "sprites": ["crate-supplies", "crate-supplies-open", "crate-wood", "door-wood", "door-wood-open", "safe", "safe-open"],
   "textures": ["cracked-concrete", "planks"]
 }
