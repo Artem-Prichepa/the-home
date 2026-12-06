@@ -8,27 +8,17 @@
 import type { BattleMap, Point } from '../../battlemap/core';
 import { isNight } from '../clock';
 import { EnemyFactory, localKind } from '../combat/enemyFactory';
-import { deriveRng } from '../rng';
 import type { Content, LocationDef, RunState } from '../types';
 import { effectiveDanger } from '../world/common';
+import { keyedRng } from './seed';
 import type { EnemyGroupRunState, MapRunState } from './state';
-
-/** FNV-1a of a string: turns a map id into a counter for deriveRng. */
-function hashId(id: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < id.length; i++) {
-    h ^= id.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h;
-}
 
 /** Enemy groups of a map at the first visit, by group number (spawns without a group form group 0). */
 export function placeEnemies(run: RunState, content: Content, location: LocationDef, map: BattleMap): Record<string, EnemyGroupRunState> {
   const spawns = map.zones.enemySpawn;
   if (!spawns.length) return {};
   const cfg = content.balance.exploration;
-  const rng = deriveRng(run.rngSeed, hashId(map.id));
+  const rng = keyedRng(run, map.id);
   const factory = new EnemyFactory(content);
   const danger = effectiveDanger(run, content, location.id);
   const night = isNight(run.elapsedMinutes, content.balance);
@@ -64,7 +54,9 @@ export function enemiesOn(state: MapRunState, cells: ReadonlySet<number>, width:
   const out: SeenEnemy[] = [];
   for (const g of Object.values(state.enemies)) {
     g.enemies.forEach((e, index) => {
-      if (e.alive && cells.has(e.y * width + e.x)) out.push({ group: g.group, index, type: e.type, x: e.x, y: e.y, behavior: g.behavior, alerted: g.alerted });
+      if (e.alive && cells.has(e.y * width + e.x)) {
+        out.push({ group: g.group, index, type: e.type, x: e.x, y: e.y, behavior: g.behavior, alerted: g.alerted || !!e.alerted });
+      }
     });
   }
   return out.sort((a, b) => a.group - b.group || a.index - b.index);

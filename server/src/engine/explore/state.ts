@@ -1,31 +1,58 @@
 /**
  * The state of one battle map of a `map` location in a run (MapRunState): plain JSON, one per visited map.
  * Only what differs from the map file is stored (a door that stands as drawn is not written); the rest is read from
- * the map. Enemies are placed at the first visit (they do not move yet); containers are a placeholder for searching.
+ * the map. Enemies are placed at the first visit (they do not move yet); the contents of a container are rolled at its
+ * first search and kept here (never rolled again).
  */
 import { z } from 'zod';
-import { MAP_ID_RE, SPAWN_BEHAVIORS, type BattleMap, type MapEntry, type Point, type SpawnBehavior } from '../../battlemap/core';
+import {
+  LOCK_METHODS,
+  MAP_ID_RE,
+  RARITIES,
+  SPAWN_BEHAVIORS,
+  type BattleMap,
+  type ContainerRarity,
+  type LockMethod,
+  type MapEntry,
+  type Point,
+  type SpawnBehavior,
+} from '../../battlemap/core';
 
-/** A door, a window or a gate that is not as the map draws it. */
-export interface ObjectRunState {
+/** What the run knows about a lock: doors, windows, portals and containers share it (see ./locks). */
+export interface LockRunState {
+  unlocked?: boolean;
+  /** The method that opened it. */
+  unlockedBy?: LockMethod;
+  /** Methods a critical failure closed for this lock (the others stay). */
+  closed?: LockMethod[];
+}
+
+/** A door, a window or a gate that is not as the map draws it (or whose lock was touched). */
+export interface ObjectRunState extends LockRunState {
   open: boolean;
-  /** The lock was opened (the unlocking itself is the next step). */
-  unlocked?: boolean;
 }
 
-export interface PortalRunState {
-  unlocked?: boolean;
-}
+export type PortalRunState = LockRunState;
 
 export const SEARCH_DEPTHS = ['quick', 'normal'] as const;
 export type SearchDepth = (typeof SEARCH_DEPTHS)[number];
 
-export interface ContainerRunState {
+/** One line of a container's contents. */
+export interface ContainerItem {
+  itemId: string;
+  qty: number;
+  rarity: ContainerRarity;
+  /** The hero noticed it (a quick search leaves some lines unnoticed); only noticed lines are shown and taken. */
+  found: boolean;
+}
+
+export interface ContainerRunState extends LockRunState {
+  /** The deepest search made: `normal` has found everything. */
   searched?: SearchDepth;
-  /** Item ids already taken out. */
-  taken?: string[];
+  /** The contents, rolled at the first search (absent until then); taken lines are removed. */
+  items?: ContainerItem[];
+  /** Searched at least once (the client shows the open sprite). */
   opened?: boolean;
-  unlocked?: boolean;
 }
 
 export interface MapEnemyRunState {
@@ -34,6 +61,10 @@ export interface MapEnemyRunState {
   x: number;
   y: number;
   alive: boolean;
+  /** Heard a noise while out of the hero's sight (see ./noise); nothing moves yet. */
+  alerted?: boolean;
+  /** Where the last noise it heard came from. */
+  heard?: Point;
 }
 
 /** A group of enemies of the map (key: its group number in `zones.enemySpawn`, 0 for spawns without one). */
@@ -110,12 +141,20 @@ export function isObjectOpen(map: Pick<BattleMap, 'objects'>, state: MapRunState
   return state.objects[objectKey(map, index)]?.open ?? map.objects[index]?.open === true;
 }
 
-/** Sets the open state of an object; a state that equals the map's own (and no unlocked lock) is not stored. */
+/** Whether a lock state holds anything (an untouched lock is not stored). */
+export const lockTouched = (lock: LockRunState): boolean => !!lock.unlocked || !!lock.unlockedBy || !!lock.closed?.length;
+
+/** Methods that may still open a lock (its own methods without the ones a critical failure closed). */
+export function openMethods(lock: { methods: LockMethod[] }, state: LockRunState | undefined): LockMethod[] {
+  return lock.methods.filter((m) => !state?.closed?.includes(m));
+}
+
+/** Sets the open state of an object; a state that equals the map's own (and an untouched lock) is not stored. */
 export function setObjectOpen(map: Pick<BattleMap, 'objects'>, state: MapRunState, index: number, open: boolean): void {
   const key = objectKey(map, index);
-  const unlocked = state.objects[key]?.unlocked;
-  if (open === (map.objects[index]?.open === true) && !unlocked) delete state.objects[key];
-  else state.objects[key] = unlocked ? { open, unlocked } : { open };
+  const { open: _was, ...lock } = state.objects[key] ?? { open };
+  if (open === (map.objects[index]?.open === true) && !lockTouched(lock)) delete state.objects[key];
+  else state.objects[key] = { open, ...lock };
 }
 
 // ---------- explored cells ----------
@@ -179,23 +218,43 @@ function lenientRecord<T>(value: z.ZodType<T>, key: RegExp = /^[a-z0-9-]+$/) {
   });
 }
 
+const lockFields = {
+  unlocked: z.boolean().optional(),
+  unlockedBy: z.enum(LOCK_METHODS).optional(),
+  closed: z.array(z.enum(LOCK_METHODS)).max(LOCK_METHODS.length).optional(),
+};
+const containerItem = z.object({
+  itemId: z.string().min(1).max(64),
+  qty: z.number().int().min(1).max(9999),
+  rarity: z.enum(RARITIES),
+  found: z.boolean(),
+});
+const mapEnemy = z.object({
+  type: z.string().min(1).max(64),
+  x: z.number().int().min(0),
+  y: z.number().int().min(0),
+  alive: z.boolean(),
+  alerted: z.boolean().optional(),
+  heard: cell.optional(),
+});
+
 const mapRunStateSchema = z.object({
   mapId: z.string().max(64).regex(MAP_ID_RE),
   player: cell,
-  objects: lenientRecord(z.object({ open: z.boolean(), unlocked: z.boolean().optional() })),
-  portals: lenientRecord(z.object({ unlocked: z.boolean().optional() })),
+  objects: lenientRecord(z.object({ open: z.boolean(), ...lockFields })),
+  portals: lenientRecord(z.object(lockFields)),
   containers: lenientRecord(
     z.object({
       searched: z.enum(SEARCH_DEPTHS).optional(),
-      taken: z.array(z.string().min(1).max(64)).max(200).optional(),
+      items: z.array(containerItem).max(200).optional(),
       opened: z.boolean().optional(),
-      unlocked: z.boolean().optional(),
+      ...lockFields,
     }),
   ),
   enemies: lenientRecord(
     z.object({
       group: z.number().int().min(0),
-      enemies: z.array(z.object({ type: z.string().min(1).max(64), x: z.number().int().min(0), y: z.number().int().min(0), alive: z.boolean() })).max(64),
+      enemies: z.array(mapEnemy).max(64),
       behavior: z.enum(SPAWN_BEHAVIORS),
       alertRadius: z.number().int().min(1).max(48),
       alerted: z.boolean(),
