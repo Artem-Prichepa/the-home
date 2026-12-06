@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it as vitestIt } from 'vitest';
 import { seedCatalog } from '../src/db/seed';
 import type { ExplorationView } from '../src/engine/explore/explore';
+import type { MoveResult } from '../src/engine/explore/move';
 import type { RunView } from '../src/engine/view';
 import type { Repositories } from '../src/repo/interfaces';
 import { createMemoryRepositories } from '../src/repo/memory';
@@ -47,6 +48,12 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     run = exploreEngine.enterPlan(run).run;
     run.userId = (await repos.users.create('walker', 'x')).id;
     run = await repos.runs.create(run);
+    run = exploreEngine.move(run, 8, 6).run;
+    await repos.runs.save(run);
+    const walked = (await repos.runs.findById(run.id))!;
+    expect(walked.mapStates['test-yard'].player).toEqual({ x: 8, y: 6 });
+    expect(walked.mapStates['test-yard'].explored).toBe(run.mapStates['test-yard'].explored);
+    expect(walked.elapsedMinutes).toBe(run.elapsedMinutes);
     placePlayer(run, 12, 6);
     run = exploreEngine.usePortal(run, 'to-hall').run;
     await repos.runs.save(run);
@@ -142,6 +149,7 @@ interface Body {
   token: string;
   run: RunView;
   exploration: ExplorationView | null;
+  move: MoveResult;
   error: { code: string; params: Record<string, unknown> };
 }
 
@@ -205,6 +213,7 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     expect((await call('GET', `/runs/${runId}/exploration`, undefined, false)).status).toBe(401);
     expect((await call('POST', `/runs/${runId}/exploration/portal`, { portalId: 'exit' }, false)).status).toBe(401);
     expect((await call('POST', `/runs/${runId}/exploration/toggle`, { objectRef: 0 }, false)).status).toBe(401);
+    expect((await call('POST', `/runs/${runId}/exploration/move`, { x: 1, y: 1 }, false)).status).toBe(401);
   });
 
   it('outside an exploration (the start hub, a plan location) every route answers not_in_exploration', async () => {
@@ -213,6 +222,7 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     expect(get.body.error.code).toBe('not_in_exploration');
     expect((await call('POST', `/runs/${runId}/exploration/portal`, { portalId: 'exit' })).body.error.code).toBe('not_in_exploration');
     expect((await call('POST', `/runs/${runId}/exploration/toggle`, { objectRef: 0 })).body.error.code).toBe('not_in_exploration');
+    expect((await call('POST', `/runs/${runId}/exploration/move`, { x: 1, y: 1 })).body.error.code).toBe('not_in_exploration');
     // The run view has no exploration field there.
     expect('exploration' in (await call('GET', '/runs/current')).body.run).toBe(false);
     expect((await call('GET', '/runs/9999/exploration')).status).toBe(404);
@@ -241,6 +251,25 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
       ],
     });
     expect(view.body.exploration!.portals.map((p) => p.id)).toEqual(['exit', 'to-hall']);
+    expect(view.body.exploration).toMatchObject({ player: { x: 1, y: 6 }, enemies: [] });
+    expect(view.body.exploration!.visible.length).toBeGreaterThan(0);
+    expect(view.body.exploration!.explored).toBe(view.body.exploration!.state.explored);
+    expect('enemies' in view.body.exploration!.state).toBe(false);
+
+    // The plan of a map location is left only through its way out.
+    const close = await call('POST', `/runs/${runId}/plan`, { open: false });
+    expect([close.status, close.body.error.code]).toEqual([409, 'exit_via_portal']);
+
+    const minute = opened.body.run.clock.elapsedMinutes;
+    const walked = await call('POST', `/runs/${runId}/exploration/move`, { x: 5, y: 6 });
+    expect(walked.status).toBe(200);
+    expect(walked.body.move).toMatchObject({ from: { x: 1, y: 6 }, to: { x: 5, y: 6 }, minutes: 4, stop: 'arrived', spotted: false });
+    expect(walked.body.exploration!.player).toEqual({ x: 5, y: 6 });
+    expect(walked.body.run.clock.elapsedMinutes).toBe(minute + 4);
+    const fog = await call('POST', `/runs/${runId}/exploration/move`, { x: 14, y: 4 });
+    expect([fog.status, fog.body.error.code]).toEqual([409, 'target_unknown_or_blocked']);
+    expect((await call('POST', `/runs/${runId}/exploration/move`, { x: -1, y: 4 })).body.error.code).toBe('invalid_input');
+    expect((await call('POST', `/runs/${runId}/exploration/move`, { x: 1 })).body.error.code).toBe('invalid_input');
 
     const far = await call('POST', `/runs/${runId}/exploration/portal`, { portalId: 'to-hall' });
     expect([far.status, far.body.error.code]).toEqual([409, 'too_far']);

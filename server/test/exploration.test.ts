@@ -23,7 +23,7 @@ import {
 } from '../src/engine/explore/state';
 import type { GameEngine } from '../src/engine/game';
 import type { Content, RunState } from '../src/engine/types';
-import { exploreContent, exploreEngine, HALL1, placePlayer, TEST_LOCATION, YARD } from './explore-fixture';
+import { exploreContent, exploreEngine, HALL1, HALL1_INDEX, placePlayer, TEST_LOCATION, YARD } from './explore-fixture';
 import { codeOf, content as planContent, engine as planEngine, makeRun, placeAt } from './helpers';
 
 const maps = exploreContent.exploration!.maps;
@@ -73,19 +73,19 @@ describe('map run state', () => {
 
   it('stores only what differs from the map', () => {
     const s = createMapRunState(hall1, { x: 1, y: 4 });
-    expect(isObjectOpen(hall1, s, HALL1.doorA)).toBe(false);
-    setObjectOpen(hall1, s, HALL1.doorA, true);
+    expect(isObjectOpen(hall1, s, HALL1_INDEX.doorA)).toBe(false);
+    setObjectOpen(hall1, s, HALL1_INDEX.doorA, true);
     expect(s.objects).toEqual({ [HALL1.doorA]: { open: true } });
-    expect(isObjectOpen(hall1, s, HALL1.doorA)).toBe(true);
+    expect(isObjectOpen(hall1, s, HALL1_INDEX.doorA)).toBe(true);
     // Back as drawn: nothing is stored any more.
-    setObjectOpen(hall1, s, HALL1.doorA, false);
+    setObjectOpen(hall1, s, HALL1_INDEX.doorA, false);
     expect(s.objects).toEqual({});
     // A door drawn open and closed in the run is a deviation too; an unlocked lock is kept even as drawn.
-    const drawnOpen: BattleMap = { ...hall1, objects: hall1.objects.map((o, i) => (i === HALL1.doorA ? { ...o, open: true } : o)) };
-    setObjectOpen(drawnOpen, s, HALL1.doorA, false);
+    const drawnOpen: BattleMap = { ...hall1, objects: hall1.objects.map((o, i) => (i === HALL1_INDEX.doorA ? { ...o, open: true } : o)) };
+    setObjectOpen(drawnOpen, s, HALL1_INDEX.doorA, false);
     expect(s.objects).toEqual({ [HALL1.doorA]: { open: false } });
     s.objects[HALL1.lockedDoor] = { open: true, unlocked: true };
-    setObjectOpen(hall1, s, HALL1.lockedDoor, false);
+    setObjectOpen(hall1, s, HALL1_INDEX.lockedDoor, false);
     expect(s.objects[HALL1.lockedDoor]).toEqual({ open: false, unlocked: true });
   });
 
@@ -114,16 +114,19 @@ describe('map run state', () => {
     const messy = {
       ...good,
       extra: 1,
-      objects: { '0': { open: true }, door: { open: true }, '1': { open: 'yes' } },
+      objects: { '0': { open: true }, 'Door!': { open: true }, '1': { open: 'yes' } },
       containers: { 'yard-box': { searched: 'quick', taken: ['food-can'] }, bad: { searched: 'deep' } },
-      enemies: { '1': { alive: false, position: { x: 3, y: 2 } }, '2': { alive: 1 } },
+      enemies: {
+        '1': { group: 1, enemies: [{ type: 'rat', x: 3, y: 2, alive: false }], behavior: 'sleep', alertRadius: 3, alerted: false },
+        '2': { alive: false, position: { x: 3, y: 2 } },
+      },
       explored: '***',
       cleared: 'no',
     };
     expect(parseMapRunState(messy)).toEqual({
       ...good,
       containers: { 'yard-box': { searched: 'quick', taken: ['food-can'] } },
-      enemies: { '1': { alive: false, position: { x: 3, y: 2 } } },
+      enemies: { '1': { group: 1, enemies: [{ type: 'rat', x: 3, y: 2, alive: false }], behavior: 'sleep', alertRadius: 3, alerted: false } },
       explored: '',
       cleared: false,
     });
@@ -169,7 +172,7 @@ describe('entering a location', () => {
     expect(withMaps.run.exploration).toBeNull();
     expect(withMaps.run.mapStates).toEqual({});
     const run = makeRun();
-    expect(enterLocation(run, planContent.locations.get('tower')!, exploreContent.exploration)).toBe(false);
+    expect(enterLocation(run, planContent.locations.get('tower')!, exploreContent)).toBe(false);
     expect(run.exploration).toBeNull();
   });
 
@@ -177,22 +180,25 @@ describe('entering a location', () => {
     const run = exploringRun();
     placePlayer(run, 12, 6);
     usePortal(run, exploreContent, 'to-hall');
-    expect(enterLocation(run, location, exploreContent.exploration)).toBe(true);
+    expect(enterLocation(run, location, exploreContent)).toBe(true);
     expect(run.exploration?.mapId).toBe('test-hall-1');
     const fresh = makeRun();
     placeAt(fresh, TEST_LOCATION);
-    const empty: ExplorationLibrary = { maps: new Map(), catalog: exploreContent.exploration!.catalog };
-    expect(enterLocation(fresh, location, empty)).toBe(false);
-    expect(enterLocation(fresh, location, undefined)).toBe(false);
+    const empty: ExplorationLibrary = { ...exploreContent.exploration!, maps: new Map() };
+    expect(enterLocation(fresh, location, { ...exploreContent, exploration: empty })).toBe(false);
+    expect(enterLocation(fresh, location, { ...exploreContent, exploration: undefined })).toBe(false);
     expect(fresh.exploration).toBeNull();
   });
 
-  it('leaving the plan ends the visit; the next visit starts at the start entry, the maps keep their state', () => {
+  it('closing the plan is refused (exit_via_portal); the way out ends the visit; the next visit starts at the start entry, the maps keep their state', () => {
     let run = exploringRun();
     placePlayer(run, 12, 6);
     run = exploreEngine.usePortal(run, 'to-hall').run;
     run = exploreEngine.toggleObject(run, HALL1.doorA).run;
-    run = exploreEngine.leavePlan(run).run;
+    expect(codeOf(() => exploreEngine.leavePlan(run))).toBe('exit_via_portal');
+    run = exploreEngine.usePortal(run, 'to-yard').run;
+    placePlayer(run, 1, 6);
+    run = exploreEngine.usePortal(run, 'exit').run;
     expect(run.mode).toBe('map');
     expect(run.exploration).toBeNull();
     expect(codeOf(() => exploreEngine.usePortal(run, 'to-yard'))).toBe('not_in_exploration');
@@ -202,9 +208,10 @@ describe('entering a location', () => {
     expect(run.mapStates['test-hall-1'].objects).toEqual({ [HALL1.doorA]: { open: true } });
   });
 
-  it('setting out on a road ends the visit', () => {
+  it('setting out on a road ends the visit (only after the way out: the plan of a map location cannot be closed)', () => {
     let run = exploringRun();
-    run = exploreEngine.leavePlan(run).run;
+    expect(codeOf(() => exploreEngine.travel(run, 'north'))).toBe('action_not_allowed');
+    run = exploreEngine.usePortal(run, 'exit').run;
     run = exploreEngine.enterPlan(run).run;
     run.mode = 'map';
     run = exploreEngine.travel(run, 'north').run;

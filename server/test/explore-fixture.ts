@@ -41,6 +41,7 @@ export function placePlayer(run: RunState, x: number, y: number): void {
   run.mapStates[pos.mapId].player = { x, y };
 }
 
-/** Indices of the objects of the test maps the tests use. */
-export const HALL1 = { doorA: 0, lockedDoor: 1, crate: 2 } as const;
-export const YARD = { door: 0, crate: 1 } as const;
+/** Uids of the objects of the test maps the tests use (and their indices in `map.objects`). */
+export const HALL1 = { doorA: 'door-wood-1', lockedDoor: 'door-wood-2', crate: 'crate-wood-1' } as const;
+export const HALL1_INDEX = { doorA: 0, lockedDoor: 1, crate: 2 } as const;
+export const YARD = { door: 'door-wood-1', crate: 'crate-wood-1' } as const;
