@@ -240,3 +240,92 @@
 | `POST …/exploration/toggle` `{ objectRef }` | `objectRef` — `uid` або індекс; у відповіді вже новий огляд |
 
 Нові помилки: `target_unknown_or_blocked`, `no_path`, `exit_via_portal`.
+
+# Підлокації: обшук контейнерів, здобич, замки, шум (крок 4)
+
+Лише сервер (`server/src/engine/explore/`: `loot.ts`, `containers.ts`, `locks.ts`, `noise.ts`, `seed.ts`), дані й API; клієнт, `MapTab`, `PlaceTab`, `locations.json` не змінювались, справжні локації лишаються `plan`. Нових міграцій немає: усе лежить у JSON стану карти (`run_map_states.state_json`).
+
+## Стан карти (доповнення)
+
+- Замок (спільний для дверей, порталів і контейнерів): `{ unlocked?, unlockedBy?: метод, closed?: метод[] }`. `objects[key]` = `{ open, ...замок }`, `portals[id]` = замок, `containers[id]` = `{ searched?: 'quick' | 'normal', items?: [{ itemId, qty, rarity, found }], opened?, ...замок }`. Поле `taken` із кроку 2 прибрано (взяте просто зникає з `items`).
+- `enemies[група].enemies[i]` отримали `alerted?` і `heard?: { x, y }` (звідки прийшов останній почутий шум). Прапор групи `alerted` (помітила героя) лишається для наступного кроку.
+
+## Здобич
+
+`generateLoot(container, table, rng, pool, settings)` (`loot.ts`), чиста функція. Таблиці — `server/content/loot-tables.json` (без змін: усі три вже беруть лише наявні категорії, артефакти — лише в `valuables`). Пул — наявні предмети контенту за категоріями: `ammo` ← тип `ammo`, `food` ← `food`, `medkit` ← `consumable`, `weapon`, `armor`, `artifact`, `junk` ← `loot` і `kit`; трофеї з мутантів (`gland`, `hide`) виключені (`loot.exclude`).
+
+- Кидків: ціле в `rolls`, × `capacity` контейнера, округлення випадкове (0.5 × 3 = 1 або 2).
+- Кожен кидок: категорія за вагами таблиці; рідкість у межах таблиці — найнижча має вагу 1, кожна наступна в `rarityFalloff × capacity` разів менше (більший контейнер частіше дає кращі речі); якщо в категорії немає предмета цієї рідкості, береться найближча в межах (за рівності — нижча); категорія без жодного предмета в межах нічого не дає.
+- Кількість: `loot.qty[категорія]` або `loot.qty.other`; однакові предмети зливаються в один рядок.
+- Генератор контейнера — окремий: сід забігу + `loot:<mapId>/<containerId>` (FNV-1a, `seed.ts`). Вміст генерується при першому обшуку (або коли `force` його пошкоджує) і далі лише читається.
+
+## Обшук
+
+`searchContainer` / `GameEngine.search` (`containers.ts`). Герой поряд (≤ 1 клітинка до будь-якої клітинки контейнера), контейнер незамкнений (`locked` з `methods`), не вичерпаний.
+
+| Режим | Час | Шум | Що знаходить |
+|---|---|---|---|
+| `quick` | `search.quick.minutes` × розмір × рідкість | радіус `quick.noiseRadius` | кожен рядок із шансом `findFraction` (окремий генератор `search:<mapId>/<id>`); повторний `quick` — `already_searched` |
+| `normal` | `search.normal.minutes` × розмір × рідкість | 0 | усе, зокрема пропущене швидким; після нього — `already_searched` |
+
+Розмір — `sizeMultiplier` за кількістю клітинок (1 або 2), рідкість — `rarityMultiplier` контейнера; хвилини округлюються, мінімум 1. Час іде через `advanceCore` (як рух); довший за `maxAdvanceMinutes` обшук — `time_cap`; якщо світ перервав (сцена, бій, смерть), стан контейнера не змінюється (`interrupted: true`).
+
+`takeItems` / `GameEngine.take`: рядок за `index` (місце в `items`, як його дає вигляд) або всі знайдені; через `addItem` (їжа — у лічильник їжі); часу не займає. Незнайдений чи відсутній рядок — `item_not_found` (404). Обмежень рюкзака в грі немає, тож `inventory_full` поки не виникає.
+
+## Замки
+
+`unlock` / `GameEngine.unlock` (`locks.ts`), однаково для контейнера, дверей (за `uid` або індексом) і порталу.
+
+| Спосіб | Кидок | Потрібно | Складність | Провал | Критичний провал |
+|---|---|---|---|---|---|
+| `key` | немає | предмет `keyId` (лишається) | — | — | — |
+| `lockpick` | Спр | `lock.tools.lockpick` (`tools`) у рюкзаку | dc | час, шум | відмичка ламається, спосіб закрито |
+| `knife` | Спр | `knife` у рюкзаку чи в руці | dc + `knifeDcBonus` | ніж ламається з шансом | ніж ламається, спосіб закрито |
+| `force` | Сил | — | dc + `methodModifiers.force` | вміст пошкоджено з шансом | вміст пошкоджено, спосіб закрито |
+| `hands` | Сил | — | dc + `handsDcBonus` | шкода `handsDamage.failure` | шкода `handsDamage.crit_failure`, спосіб закрито |
+
+- Кидок той самий, що в сценах і бою (`rollCheck`): d20 + модифікатор характеристики + рівень (+ штраф Спритності від броні) проти dc замка + `dcByRarity` (лише контейнери). Ступені PF2e з `dice.ts`: ≥ dc+10 — крит. успіх, ≥ dc — успіх, ≤ dc−10 — крит. провал, натуральні 20/1 зсувають на крок. У `roll.note` — `lock:<спосіб>`.
+- Крит. успіх: час × `critSuccess.timeFactor`, шум × `critSuccess.noiseFactor`; успіх: час `times[спосіб]`, шум `noiseByMethod`; провал і крит. провал: шум не менший за `noiseByDegree`. Пошкодження вмісту знищує один випадковий рядок (знайдений чи ні) і нічого не розкриває.
+- Помилки: `container_not_found` / `object_not_found` / `portal_not_found`, `not_locked` (замка немає або він відімкнений), `method_not_allowed`, `method_closed`, `too_far`, `no_tool`. `toggle` і `portal` на замкненому відповідають `locked` зі списком `methods`, якими ще можна спробувати.
+- Смерть від `hands` — `deathCause: "lock:hands"`.
+
+## Шум і тривога
+
+`emitNoise(state, source, radius, visible, width)` (`noise.ts`): живий ворог карти поза оглядом героя на відстані Чебишова ≤ `radius` від джерела стає `alerted` і запам'ятовує `heard`. Стіни й двері шум не глушать. Видимих ворогів шум не позначає (помічати героя — наступний крок). Джерело — клітинка героя. Вороги не рухаються й не атакують. У вигляді `alerted` є лише для видимих ворогів; прихованих тривога не розкриває.
+
+## Параметри (`balance.json`, `exploration`)
+
+| Поле | Значення |
+|---|---|
+| `search.quick` | `minutes` 2, `noiseRadius` 6, `findFraction` 0.6 |
+| `search.normal` | `minutes` 6, `noiseRadius` 0, `findFraction` 1 |
+| `search.sizeMultiplier` | 1 клітинка ×1, 2 клітинки ×1.5 |
+| `search.rarityMultiplier` | common 1, uncommon 1.25, rare 1.5, epic 2, legendary 2.5 |
+| `loot` | `rarityFalloff` 0.3, `qty.ammo` 3–8, `qty.other` 1–1, `exclude` `gland`, `hide` |
+| `lock.dcByRarity` | common 0, uncommon 1, rare 2, epic 3, legendary 4 |
+| `lock.methodModifiers` | force +2, решта 0 |
+| `lock.knifeDcBonus` / `handsDcBonus` | 4 / 8 |
+| `lock.stats` | lockpick, knife — `dex`; force, hands — `str` |
+| `lock.tools` | lockpick → `tools`, knife → `knife` |
+| `lock.breakChance` | lockpick: провал 0, крит. 1; knife: провал 0.25, крит. 1 |
+| `lock.contentsDamageChance` | провал 0.25, крит. 1 |
+| `lock.handsDamage` | провал `1d3`, крит. `1d6` |
+| `lock.times` (хв) | lockpick 4, knife 5, force 2, hands 3, key 1 |
+| `lock.critSuccess` | `timeFactor` 0.5, `noiseFactor` 0 |
+| `lock.noiseByMethod` | force 8, hands 4, решта 0 |
+| `lock.noiseByDegree` | провал 2, крит. провал 5 |
+
+## API (доповнення)
+
+| Запит | Відповідь |
+|---|---|
+| `POST /api/runs/:id/exploration/search` `{ containerId, mode: "quick" \| "normal" }` | `{ run, events, exploration, search: { containerId, mode, minutes, found, noise, interrupted } }` |
+| `POST …/exploration/take` `{ containerId, index }` або `{ containerId, all: true }` | `{ …, take: { containerId, taken: [{ itemId, qty, rarity }] } }` |
+| `POST …/exploration/unlock` `{ target: { type: "container" \| "door" \| "portal", id }, method }` | `{ …, unlock: { target, method, roll, degree, unlocked, minutes, noise, broke, damage, contentsDamaged, closed, interrupted } }` |
+| `GET …/exploration` | додатково `containers` (видимі: `{ id, type, x, y, w, h, rot, locked, methods, closed, searched, exhausted, items }`, у `items` лише знайдені рядки з `index`), `locks` (двері із замком: `{ objectRef, locked, methods }`), `portals[].methods`; `state` віддається без `containers` |
+
+Події `ContainerSearched`, `ItemsTaken`, `LockAttempted` не пишуться в журнал.
+
+## Тестові карти (доповнення)
+
+`test-hall-1`: верхня кімната — сейф `hall1-safe` (4,1), замок dc 16 з усіма способами й ключем `key_tag`, і ящик припасів `hall1-crate` (10,1) без замка; нижня кімната за стіною й замкненими дверима — вороги групи 1 (4,8, `guard`) і групи 2 (12,8, `sleep`), з верхньої кімнати й коридору їх не видно.
