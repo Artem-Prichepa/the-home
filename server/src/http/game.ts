@@ -72,12 +72,16 @@ export class GameService {
   }
 
   /** Like `apply`, for an exploration operation: the answer also carries the exploration (null once it ended). */
-  explore(userId: number, runId: number, op: (engine: GameEngine, run: RunState) => OpResult): Promise<RunResponse & { exploration: ExplorationView | null }> {
+  explore<T extends OpResult>(
+    userId: number,
+    runId: number,
+    op: (engine: GameEngine, run: RunState) => T,
+  ): Promise<RunResponse & { exploration: ExplorationView | null } & Omit<T, keyof OpResult>> {
     return this.exclusive(userId, async () => {
-      const result = op(this.engine, await this.load(userId, runId));
-      await this.repos.runs.save(result.run);
-      const exploration = activeExploration(result.run) ? explorationView(result.run, this.content) : null;
-      return { ...this.view(result.run, result.events), exploration };
+      const { run, events, ...extra } = op(this.engine, await this.load(userId, runId));
+      await this.repos.runs.save(run);
+      const exploration = activeExploration(run) ? explorationView(run, this.content) : null;
+      return { ...this.view(run, events), exploration, ...extra };
     });
   }
 
@@ -135,8 +139,9 @@ const schemas = {
   cancel: z.object({ how: z.enum(['stop', 'return', 'cancel']).optional() }),
   board: z.object({ type: z.enum(['days', 'coupons', 'kills', 'clears']) }),
   portal: z.object({ portalId: id }).strict(),
-  // An object is referred to by its index in the map's `objects` (catalog ids repeat: many doors are `door-wood`).
-  toggle: z.object({ objectRef: z.number().int().min(0).max(4096) }).strict(),
+  // An object is referred to by its `uid` (or, on a map saved before uids, by its index in the map's `objects`).
+  toggle: z.object({ objectRef: z.union([id, z.number().int().min(0).max(4096)]) }).strict(),
+  move: z.object({ x: z.number().int().min(0).max(63), y: z.number().int().min(0).max(63) }).strict(),
 };
 
 export function gameRouter(service: GameService): Router {
@@ -318,6 +323,14 @@ export function gameRouter(service: GameService): Router {
     asyncHandler(async (req, res) => {
       const { portalId } = schemas.portal.parse(req.body);
       res.json(await service.explore(user(req), runId(req), (e, run) => e.usePortal(run, portalId)));
+    }),
+  );
+
+  router.post(
+    '/runs/:id/exploration/move',
+    asyncHandler(async (req, res) => {
+      const { x, y } = schemas.move.parse(req.body);
+      res.json(await service.explore(user(req), runId(req), (e, run) => e.move(run, x, y)));
     }),
   );
 
