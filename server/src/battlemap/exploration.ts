@@ -48,5 +48,5 @@ export async function loadExplorationLibrary(store: BattleMapStore, locations: r
     }
     for (const [id, map] of loaded) maps.set(id, map);
   }
-  return { library: maps.size ? { maps, catalog } : undefined, problems };
+  return { library: maps.size ? { maps, catalog, containers } : undefined, problems };
 }

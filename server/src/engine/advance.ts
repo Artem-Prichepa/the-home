@@ -60,15 +60,17 @@ function dayNight(ctx: Ctx): void {
  * the world runs in substeps on a fixed grid (every `stepMinutes` of absolute game time), each with
  * its own Rng derived from (rng_seed, tick_counter). Because the grid is absolute, splitting the same
  * time into different batches gives the same state: advance(60) equals advance(30) twice.
- * Stops early when something auto-pauses the clock. Returns the minutes actually applied.
+ * Stops early when something auto-pauses the clock. Returns the minutes actually applied. `ignorePause`: time spent
+ * by a player's action (walking in a `map` location) passes even while the player's clock is paused; an auto-pause
+ * (a scene, a fight, a standoff, death) still stops it.
  */
-export function advanceCore(ctx: Ctx, minutes: number): number {
+export function advanceCore(ctx: Ctx, minutes: number, opts: { ignorePause?: boolean } = {}): number {
   const { run, content } = ctx;
   const step = content.balance.time.stepMinutes;
   let applied = 0;
   for (let i = 0; i < minutes; i++) {
     syncAutoPause(run, content);
-    if (run.status !== 'active' || run.autoPause || run.paused) break;
+    if (run.status !== 'active' || run.autoPause || (run.paused && !opts.ignorePause)) break;
     run.elapsedMinutes += 1;
     applied += 1;
     hunger(ctx);

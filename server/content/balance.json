@@ -8,6 +8,13 @@
     "nightEndHour": 5,
     "startHour": 8
   },
+  "exploration": {
+    "minutesPerCell": 1,
+    "difficultMultiplier": 2,
+    "visionRadius": 8,
+    "defaultBehavior": "guard",
+    "defaultAlertRadius": 5
+  },
   "autoPause": {
     "scene": true,
     "modal": true,

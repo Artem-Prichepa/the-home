@@ -10,7 +10,7 @@ import {
 import { combatAction } from '../combat/combat';
 import { EncounterCommand } from '../encounter/encounter';
 import type { Ctx } from '../events';
-import { leaveExploration } from '../explore/explore';
+import { activeExploration, leaveExploration } from '../explore/explore';
 import { countItem, itemDef, removeItem } from '../hero/inventory';
 import { heroSheet } from '../hero/stats';
 import type { Rng } from '../rng';
@@ -170,6 +170,8 @@ class PlanState extends ModeState {
     const { run } = this.ctx;
     if (run.action) throw new GameError('action_in_progress', { action: run.action.type });
     if (run.modal) throw new GameError('modal_open', { modal: run.modal });
+    // A `map` location is left only through its way out to the Zone (a portal to $zone).
+    if (activeExploration(run)) throw new GameError('exit_via_portal');
     run.mode = 'map';
     leaveExploration(run);
   }

@@ -1,21 +1,30 @@
 /**
  * Exploration of a `map` location: entering it, walking through portals between its maps, opening and closing
- * doors. Pure functions over the run (no I/O): the battle maps come in an ExplorationLibrary loaded at start-up.
- * Moving cell by cell, game time, fog of war, searching and unlocking are the next step; here a door costs no time
- * (in a grid battle the same thing is the `openObject` command, which does cost an action).
+ * doors, and what the hero sees (fog of war). Pure functions over the run (no I/O): the battle maps come in an
+ * ExplorationLibrary loaded at start-up. Walking cell by cell is in ./move. A door costs no time here (in a grid battle
+ * the same thing is the `openObject` command, which does cost an action).
  */
-import { catalogIndex, footprint, ZONE_EXIT, type BattleCatalog, type BattleMap, type MapPortal, type Point } from '../../battlemap/core';
+import {
+  catalogIndex,
+  footprint,
+  ZONE_EXIT,
+  type BattleCatalog,
+  type BattleMap,
+  type ContainerCatalog,
+  type MapPortal,
+  type Point,
+} from '../../battlemap/core';
 import { GameError, type Content, type LocationDef, type RunState } from '../types';
-import { createMapRunState, findEntry, isObjectOpen, setObjectOpen, type MapRunState } from './state';
+import { enemiesOn, placeEnemies, type SeenEnemy } from './enemies';
+import { createMapRunState, encodeExplored, findEntry, isObjectOpen, objectIndex, objectKey, setObjectOpen, type MapRunState } from './state';
+import { cellSet, computeVisibility, updateExplored } from './vision';
 
-/** The battle maps of every `map` location (by map id) and the object catalog: static content, like the locations. */
+/** The battle maps of every `map` location (by map id) and the catalogs: static content, like the locations. */
 export interface ExplorationLibrary {
   maps: ReadonlyMap<string, BattleMap>;
   catalog: BattleCatalog;
+  containers: ContainerCatalog;
 }
-
-/** What the operations read of the content: the locations and the loaded maps. */
-export type ExploreContent = Pick<Content, 'locations' | 'exploration'>;
 
 /** How far the hero may stand from a portal or a door to use it: on it or on a neighbouring cell (diagonals too). */
 export const REACH = 1;
@@ -33,12 +42,32 @@ export function activeExploration(run: RunState): RunState['exploration'] {
   return pos && !run.edge && pos.locationId === run.locationId ? pos : null;
 }
 
-/** Puts the hero on an entry of a map, creating the map's state at the first visit (later visits keep it). */
-function arrive(run: RunState, map: BattleMap, entry: Point): MapRunState {
-  const state = run.mapStates[map.id] ?? createMapRunState(map, entry);
+/** Cells the hero sees now on the map of `state`. */
+export function visibleNow(content: Pick<Content, 'balance' | 'exploration'>, map: BattleMap, state: MapRunState): Point[] {
+  return computeVisibility(map, state, state.player, content.balance.exploration.visionRadius, content.exploration!);
+}
+
+/** Adds what the hero sees now to the explored cells of the map. */
+export function lookAround(content: Pick<Content, 'balance' | 'exploration'>, map: BattleMap, state: MapRunState): Point[] {
+  const visible = visibleNow(content, map, state);
+  updateExplored(state, map, visible);
+  return visible;
+}
+
+/**
+ * Puts the hero on an entry of a map. The first visit creates the map's state with its enemies; later visits keep it.
+ * The hero looks around at once (the fog lifts around the entry).
+ */
+function arrive(run: RunState, content: Content, location: LocationDef, map: BattleMap, entry: Point): MapRunState {
+  let state = run.mapStates[map.id];
+  if (!state) {
+    state = createMapRunState(map, entry);
+    state.enemies = placeEnemies(run, content, location, map);
+  }
   state.player = { x: entry.x, y: entry.y };
   state.visited = true;
   run.mapStates[map.id] = state;
+  lookAround(content, map, state);
   return state;
 }
 
@@ -46,18 +75,18 @@ function arrive(run: RunState, map: BattleMap, entry: Point): MapRunState {
  * Arriving at a location (the end of a journey, or opening the location from the Zone map). A `map` location puts the
  * hero on its start entry; a `plan` location changes nothing. Already inside the same location (back from a fight or
  * a scene), the hero stays where they were. Returns whether the hero is exploring now. A `map` location whose maps
- * did not load is entered like a plan (the server refuses to start with such a location, see loadExplorationLibrary).
+ * did not load is entered like a plan (the server warns at start-up, see loadExplorationLibrary).
  */
-export function enterLocation(run: RunState, location: LocationDef, library: ExplorationLibrary | undefined): boolean {
+export function enterLocation(run: RunState, location: LocationDef, content: Content): boolean {
   if (location.mode !== 'map') return false;
   if (run.exploration?.locationId === location.id && !run.edge) return true;
-  const map = location.startMap ? library?.maps.get(location.startMap) : undefined;
+  const map = location.startMap ? content.exploration?.maps.get(location.startMap) : undefined;
   const entry = map && location.startEntry ? findEntry(map, location.startEntry) : undefined;
   if (!map || !entry) {
     run.exploration = null;
     return false;
   }
-  arrive(run, map, entry);
+  arrive(run, content, location, map, entry);
   run.exploration = { locationId: location.id, mapId: map.id };
   return true;
 }
@@ -74,11 +103,10 @@ export interface Exploring {
 }
 
 /** The current map of the exploration, or `not_in_exploration`. */
-export function currentExploration(run: RunState, content: ExploreContent): Exploring {
-  const library = content.exploration;
+export function currentExploration(run: RunState, content: Pick<Content, 'locations' | 'exploration'>): Exploring {
   const pos = activeExploration(run);
   const location = pos ? content.locations.get(pos.locationId) : undefined;
-  const map = pos ? library?.maps.get(pos.mapId) : undefined;
+  const map = pos ? content.exploration?.maps.get(pos.mapId) : undefined;
   const state = pos ? run.mapStates[pos.mapId] : undefined;
   if (!pos || !location || location.mode !== 'map' || !map || !state) throw new GameError('not_in_exploration');
   return { location, map, state };
@@ -92,7 +120,7 @@ export type PortalResult = { kind: 'map'; mapId: string; entry: string } | { kin
  * is (it is part of the run), the target map gets its state at the first visit, and the hero appears on the entry.
  * A portal to ZONE_EXIT ends the visit: the hero is on the Zone map at this location.
  */
-export function usePortal(run: RunState, content: ExploreContent, portalId: string): PortalResult {
+export function usePortal(run: RunState, content: Content, portalId: string): PortalResult {
   const { location, map, state } = currentExploration(run, content);
   const portal = (map.portals ?? []).find((p) => p.id === portalId);
   if (!portal) throw new GameError('portal_not_found', { portalId }, 404);
@@ -104,7 +132,7 @@ export function usePortal(run: RunState, content: ExploreContent, portalId: stri
   }
   const target = portalTarget(location, content.exploration, portal);
   if (!target) throw new GameError('target_missing', { portalId, map: portal.to.map, entry: portal.to.entry });
-  arrive(run, target.map, target.entry);
+  arrive(run, content, location, target.map, target.entry);
   run.exploration = { locationId: location.id, mapId: target.map.id };
   return { kind: 'map', mapId: target.map.id, entry: target.entry.id };
 }
@@ -118,14 +146,16 @@ function portalTarget(location: LocationDef, library: ExplorationLibrary | undef
 }
 
 /**
- * Opens or closes an openable object (a door, a window, a gate) of the current map: the hero must stand next to it
- * (not on it: nobody closes a door they stand in), a locked one that is closed does not open. Takes no game time in
- * exploration. Returns the new state (true: open).
+ * Opens or closes an openable object (a door, a window, a gate) of the current map, named by its `uid` (or its index
+ * on a map without uids): the hero must stand next to it (not on it: nobody closes a door they stand in), a locked
+ * one that is closed does not open. Takes no game time in exploration; the hero looks around again (an opened door
+ * shows the room). Returns the new state (true: open).
  */
-export function toggleObject(run: RunState, content: ExploreContent, mapId: string, objectRef: number): boolean {
+export function toggleObject(run: RunState, content: Content, mapId: string, objectRef: string | number): boolean {
   const { map, state } = currentExploration(run, content);
   if (map.id !== mapId) throw new GameError('not_in_exploration', { mapId });
-  const obj = Number.isInteger(objectRef) ? map.objects[objectRef] : undefined;
+  const index = objectIndex(map, objectRef);
+  const obj = map.objects[index];
   const def = obj ? catalogIndex(content.exploration!.catalog).objects.get(obj.id) : undefined;
   if (!obj || !def) throw new GameError('object_not_found', { objectRef }, 404);
   if (!def.openable) throw new GameError('not_openable', { objectRef });
@@ -133,9 +163,10 @@ export function toggleObject(run: RunState, content: ExploreContent, mapId: stri
   const distance = distanceToRect(state.player, { x: obj.x, y: obj.y, w, h });
   if (distance > REACH) throw new GameError('too_far', { objectRef });
   if (distance === 0) throw new GameError('occupied', { objectRef });
-  const open = isObjectOpen(map, state, objectRef);
-  if (!open && obj.lock && !state.objects[String(objectRef)]?.unlocked) throw new GameError('locked', { objectRef });
-  setObjectOpen(map, state, objectRef, !open);
+  const open = isObjectOpen(map, state, index);
+  if (!open && obj.lock && !state.objects[objectKey(map, index)]?.unlocked) throw new GameError('locked', { objectRef });
+  setObjectOpen(map, state, index, !open);
+  lookAround(content, map, state);
   return !open;
 }
 
@@ -144,19 +175,33 @@ export function toggleObject(run: RunState, content: ExploreContent, mapId: stri
 export interface ExplorationView {
   locationId: string;
   mapId: string;
-  state: MapRunState;
+  player: Point;
+  /** The run state of the map without its enemies (they are only shown when visible, see `enemies`). */
+  state: Omit<MapRunState, 'enemies'>;
+  /** Cells seen now, as a bit set in the format of `explored` (see encodeExplored). */
+  visible: string;
+  /** Cells seen at least once (the same as `state.explored`). */
+  explored: string;
+  /** Living enemies on visible cells only. */
+  enemies: SeenEnemy[];
   entries: { id: string; x: number; y: number }[];
   portals: { id: string; x: number; y: number; w: number; h: number; to: { map: string; entry: string }; label: string | null; locked: boolean }[];
   /** From the location down to the current map. */
   breadcrumbs: ({ kind: 'location'; id: string } | { kind: 'map'; id: string; name: string })[];
 }
 
-export function explorationView(run: RunState, content: ExploreContent): ExplorationView {
+export function explorationView(run: RunState, content: Content): ExplorationView {
   const { location, map, state } = currentExploration(run, content);
+  const visible = visibleNow(content, map, state);
+  const { enemies: _hidden, ...open } = state;
   return {
     locationId: location.id,
     mapId: map.id,
-    state,
+    player: { ...state.player },
+    state: open,
+    visible: encodeExplored(visible, map.width, map.height),
+    explored: state.explored,
+    enemies: enemiesOn(state, cellSet(visible, map.width), map.width),
     entries: (map.entries ?? []).map((e) => ({ id: e.id, x: e.x, y: e.y })),
     portals: (map.portals ?? []).map((p) => ({
       id: p.id,

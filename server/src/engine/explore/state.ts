@@ -1,11 +1,10 @@
 /**
  * The state of one battle map of a `map` location in a run (MapRunState): plain JSON, one per visited map.
  * Only what differs from the map file is stored (a door that stands as drawn is not written); the rest is read from
- * the map. Containers, enemies and the explored cells are placeholders for the next step (search, enemies, fog of
- * war): their schema exists, nothing fills them yet.
+ * the map. Enemies are placed at the first visit (they do not move yet); containers are a placeholder for searching.
  */
 import { z } from 'zod';
-import { MAP_ID_RE, type BattleMap, type MapEntry, type Point } from '../../battlemap/core';
+import { MAP_ID_RE, SPAWN_BEHAVIORS, type BattleMap, type MapEntry, type Point, type SpawnBehavior } from '../../battlemap/core';
 
 /** A door, a window or a gate that is not as the map draws it. */
 export interface ObjectRunState {
@@ -29,16 +28,27 @@ export interface ContainerRunState {
   unlocked?: boolean;
 }
 
-/** A group of enemies of the map (key: its group number in `zones.enemySpawn`). */
-export interface EnemyGroupRunState {
+export interface MapEnemyRunState {
+  /** Template id from enemies.json. */
+  type: string;
+  x: number;
+  y: number;
   alive: boolean;
-  position?: Point;
-  alerted?: boolean;
+}
+
+/** A group of enemies of the map (key: its group number in `zones.enemySpawn`, 0 for spawns without one). */
+export interface EnemyGroupRunState {
+  group: number;
+  enemies: MapEnemyRunState[];
+  behavior: SpawnBehavior;
+  /** Distance in cells at which the group notices the hero (noticing is a later step). */
+  alertRadius: number;
+  alerted: boolean;
 }
 
 export interface MapRunState {
   mapId: string;
-  /** Deviations of openable objects, by the index of the object in `map.objects`. */
+  /** Deviations of openable objects, by `uid` (by the index in `map.objects` for an object without one). */
   objects: Record<string, ObjectRunState>;
   /** Unlocked portals, by portal id. */
   portals: Record<string, PortalRunState>;
@@ -81,14 +91,28 @@ export function findEntry(map: Pick<BattleMap, 'entries'>, id: string): MapEntry
 
 // ---------- openable objects ----------
 
+/**
+ * Key of an object in `MapRunState.objects`: its `uid` (stable when other objects are added or removed), or its index
+ * for a map saved before uids existed (such a key moves with the index; saving the map in the editor assigns uids).
+ */
+export function objectKey(map: Pick<BattleMap, 'objects'>, index: number): string {
+  return map.objects[index]?.uid ?? String(index);
+}
+
+/** Index of the object an API reference names: a uid, or an index (maps without uids). -1 when there is none. */
+export function objectIndex(map: Pick<BattleMap, 'objects'>, ref: string | number): number {
+  if (typeof ref === 'number') return Number.isInteger(ref) && ref >= 0 && ref < map.objects.length ? ref : -1;
+  return map.objects.findIndex((o) => o.uid === ref);
+}
+
 /** Whether the object at `index` is open now (the map's own state unless the run changed it). */
 export function isObjectOpen(map: Pick<BattleMap, 'objects'>, state: MapRunState, index: number): boolean {
-  return state.objects[String(index)]?.open ?? map.objects[index]?.open === true;
+  return state.objects[objectKey(map, index)]?.open ?? map.objects[index]?.open === true;
 }
 
 /** Sets the open state of an object; a state that equals the map's own (and no unlocked lock) is not stored. */
 export function setObjectOpen(map: Pick<BattleMap, 'objects'>, state: MapRunState, index: number, open: boolean): void {
-  const key = String(index);
+  const key = objectKey(map, index);
   const unlocked = state.objects[key]?.unlocked;
   if (open === (map.objects[index]?.open === true) && !unlocked) delete state.objects[key];
   else state.objects[key] = unlocked ? { open, unlocked } : { open };
@@ -158,7 +182,7 @@ function lenientRecord<T>(value: z.ZodType<T>, key: RegExp = /^[a-z0-9-]+$/) {
 const mapRunStateSchema = z.object({
   mapId: z.string().max(64).regex(MAP_ID_RE),
   player: cell,
-  objects: lenientRecord(z.object({ open: z.boolean(), unlocked: z.boolean().optional() }), /^\d+$/),
+  objects: lenientRecord(z.object({ open: z.boolean(), unlocked: z.boolean().optional() })),
   portals: lenientRecord(z.object({ unlocked: z.boolean().optional() })),
   containers: lenientRecord(
     z.object({
@@ -168,7 +192,16 @@ const mapRunStateSchema = z.object({
       unlocked: z.boolean().optional(),
     }),
   ),
-  enemies: lenientRecord(z.object({ alive: z.boolean(), position: cell.optional(), alerted: z.boolean().optional() }), /^\d+$/),
+  enemies: lenientRecord(
+    z.object({
+      group: z.number().int().min(0),
+      enemies: z.array(z.object({ type: z.string().min(1).max(64), x: z.number().int().min(0), y: z.number().int().min(0), alive: z.boolean() })).max(64),
+      behavior: z.enum(SPAWN_BEHAVIORS),
+      alertRadius: z.number().int().min(1).max(48),
+      alerted: z.boolean(),
+    }),
+    /^\d+$/,
+  ),
   explored: z.string().max(4096).regex(BASE64_RE).catch(''),
   cleared: z.boolean().catch(false),
   visited: z.boolean().catch(true),

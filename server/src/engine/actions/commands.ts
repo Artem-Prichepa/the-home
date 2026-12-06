@@ -147,7 +147,7 @@ export function enterMapLocation(ctx: Ctx): void {
   const { run, content } = ctx;
   const location = content.locations.get(run.locationId);
   const wasExploring = run.exploration?.locationId === run.locationId;
-  if (location && enterLocation(run, location, content.exploration) && !wasExploring && run.exploration) {
+  if (location && enterLocation(run, location, content) && !wasExploring && run.exploration) {
     ctx.emit('MapEntered', { locationId: location.id, mapId: run.exploration.mapId, entry: location.startEntry });
   }
 }

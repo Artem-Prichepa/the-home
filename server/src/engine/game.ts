@@ -3,6 +3,7 @@ import { clockStateOf, isNight, setSpeed } from './clock';
 import type { DevCommand } from './dev/devCommands';
 import { createCtx, type Ctx } from './events';
 import { activeExploration, toggleObject, usePortal } from './explore/explore';
+import { moveTo, type MoveResult } from './explore/move';
 import { graphOf } from './graph';
 import { addItem } from './hero/inventory';
 import { applyLevelUp, spendStatPoint, validateStartStats } from './hero/leveling';
@@ -215,12 +216,24 @@ export class GameEngine {
   }
 
   /** Opens or closes a door, a window or a gate next to the hero on the current map (no game time). */
-  toggleObject(state: RunState, objectRef: number): OpResult {
+  toggleObject(state: RunState, objectRef: string | number): OpResult {
     return this.explore(state, (ctx) => {
       const mapId = ctx.run.exploration?.mapId ?? '';
       const open = toggleObject(ctx.run, this.content, mapId, objectRef);
       ctx.emit('ObjectToggled', { mapId, objectRef, open });
     });
+  }
+
+  /**
+   * Walks to a cell of the current map. Each cell costs game time through the usual clock (advanceCore: hunger, the
+   * living world, encounters), even while the player's clock is paused: walking is the player's own action.
+   */
+  move(state: RunState, x: number, y: number): OpResult & { move: MoveResult } {
+    let move: MoveResult | null = null;
+    const result = this.explore(state, (ctx) => {
+      move = moveTo(ctx.run, this.content, { x, y }, (minutes) => advanceCore(ctx, minutes, { ignorePause: true }));
+    });
+    return { ...result, move: move! };
   }
 
   /** An exploration operation: only on the plan of a `map` location, with nothing else going on. */
