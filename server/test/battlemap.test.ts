@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { collectSprites, deriveGrid, footprint, objectAt, objectCells, reachableCells, type BattleCatalog, type BattleMap } from '../src/battlemap/core';
 import { createMap, eraseCell, floodFill, moveObject, paintCell, placeObject, removeObject, rotateObject, toggleOpen, toggleZone } from '../src/battlemap/edit';
 import { record, redo, startHistory, undo } from '../src/battlemap/history';
-import { normalizeBattleMap, serializeBattleMap } from '../src/battlemap/serialize';
+import { assignObjectUids, normalizeBattleMap, serializeBattleMap } from '../src/battlemap/serialize';
 import { BATTLEMAPS_DIR, BattleMapStore, CATALOG_FILE, CONTAINERS_FILE } from '../src/battlemap/store';
 import { validateBattleMap, validateCatalog, type MapIssue } from '../src/battlemap/validate';
 import { battleMapEditorEnabled } from '../src/config';
@@ -209,9 +209,9 @@ describe('battle map: validation', () => {
         expect(`${r.map.id}.json`).toBe(file);
         const canonical = serializeBattleMap(normalizeBattleMap(r.map, catalog, containers));
         // A version 2 file is exactly its canonical form; a version 1 file (no migration) becomes version 2 with
-        // empty exploration lists at its first save, and nothing else changes.
+        // empty exploration lists and object uids at its first save, and nothing else changes.
         if (json.version === 2) expect(canonical, file).toBe(text);
-        else expect(JSON.parse(canonical), file).toEqual({ ...json, version: 2, entries: [], portals: [], containers: [] });
+        else expect(JSON.parse(canonical), file).toEqual({ ...json, version: 2, objects: assignObjectUids(json.objects), entries: [], portals: [], containers: [] });
       }
     }
   });
@@ -382,7 +382,7 @@ describe('battle map: saving', () => {
       'sprites',
       'textures',
     ]);
-    expect(a).toContain('\n    { "id": "door-wood", "x": 3, "y": 3, "rot": 0, "open": false }\n');
+    expect(a).toContain('\n    { "id": "door-wood", "uid": "door-wood-1", "x": 3, "y": 3, "rot": 0, "open": false }\n');
     expect(collectSprites(map, catalog).sprites).toEqual(['door-wood', 'door-wood-open']);
   });
 

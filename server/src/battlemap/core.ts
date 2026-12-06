@@ -65,6 +65,11 @@ export interface Point {
 /** A placed object: catalog id, top-left corner of its (rotated) footprint, rotation, initial state if openable. */
 export interface MapObject {
   id: string;
+  /**
+   * Stable name of this object on its map (unique within the map, `^[a-z0-9-]+$`): the run state of a door is keyed by
+   * it, so adding or removing other objects does not move it. Assigned on save (`<id>-<n>`) when absent.
+   */
+  uid?: string;
   x: number;
   y: number;
   rot: Rot;

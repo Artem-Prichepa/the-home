@@ -18,9 +18,9 @@
     ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"]
   ],
   "objects": [
-    { "id": "door-wood", "x": 2, "y": 3, "rot": 0, "open": false },
-    { "id": "door-wood", "x": 9, "y": 6, "rot": 0, "open": false, "lock": { "dc": 15, "methods": ["lockpick", "force"] } },
-    { "id": "crate-wood", "x": 6, "y": 1, "rot": 0 }
+    { "id": "door-wood", "uid": "door-wood-1", "x": 2, "y": 3, "rot": 0, "open": false },
+    { "id": "door-wood", "uid": "door-wood-2", "x": 9, "y": 6, "rot": 0, "open": false, "lock": { "dc": 15, "methods": ["lockpick", "force"] } },
+    { "id": "crate-wood", "uid": "crate-wood-1", "x": 6, "y": 1, "rot": 0 }
   ],
   "entries": [
     { "id": "from-yard", "x": 1, "y": 4 },

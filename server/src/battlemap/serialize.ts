@@ -28,7 +28,7 @@ const pick = <T extends object>(obj: T, keys: readonly (keyof T)[]): T => {
 };
 
 const LOCK_KEYS: readonly (keyof Lock)[] = ['dc', 'methods', 'keyId'];
-const OBJECT_KEYS: readonly (keyof MapObject)[] = ['id', 'x', 'y', 'rot', 'open', 'lock'];
+const OBJECT_KEYS: readonly (keyof MapObject)[] = ['id', 'uid', 'x', 'y', 'rot', 'open', 'lock'];
 const ENTRY_KEYS: readonly (keyof MapEntry)[] = ['id', 'x', 'y'];
 const PORTAL_KEYS: readonly (keyof MapPortal)[] = ['id', 'x', 'y', 'w', 'h', 'to', 'label', 'lock'];
 const CONTAINER_KEYS: readonly (keyof MapContainer)[] = ['id', 'type', 'x', 'y', 'rot', 'lock'];
@@ -38,6 +38,22 @@ const SPAWN_KEYS: readonly (keyof SpawnPoint)[] = ['x', 'y', 'group', 'behavior'
 
 /** A copy with the lock (when there is one) in the file order too. */
 const withLock = <T extends { lock?: Lock }>(item: T): T => (item.lock ? { ...item, lock: pick(item.lock, LOCK_KEYS) } : item);
+
+/**
+ * Every object gets a `uid`: the ones it has stay, an object without one gets `<catalog id>-<n>` with the smallest n
+ * not taken on this map (in the order of the objects, so the result never depends on anything else).
+ */
+export function assignObjectUids(objects: readonly MapObject[]): MapObject[] {
+  const taken = new Set(objects.flatMap((o) => (o.uid ? [o.uid] : [])));
+  return objects.map((o) => {
+    if (o.uid) return o;
+    let n = 1;
+    while (taken.has(`${o.id}-${n}`)) n++;
+    const uid = `${o.id}-${n}`;
+    taken.add(uid);
+    return { ...o, uid };
+  });
+}
 
 /** The map with keys in the file order, in the current version, and freshly computed `sprites` and `textures`. */
 export function normalizeBattleMap(map: BattleMap, catalog: BattleCatalog, containers: ContainerCatalog = NO_CONTAINERS): BattleMap {
@@ -50,7 +66,7 @@ export function normalizeBattleMap(map: BattleMap, catalog: BattleCatalog, conta
     width: map.width,
     height: map.height,
     ground: map.ground.map((row) => [...row]),
-    objects: map.objects.map((o) => pick(withLock(o), OBJECT_KEYS)),
+    objects: assignObjectUids(map.objects).map((o) => pick(withLock(o), OBJECT_KEYS)),
     entries: (map.entries ?? []).map((e) => pick(e, ENTRY_KEYS)),
     portals: (map.portals ?? []).map((p) => pick(withLock({ ...p, w: p.w ?? 1, h: p.h ?? 1, to: { map: p.to.map, entry: p.to.entry } }), PORTAL_KEYS)),
     containers: (map.containers ?? []).map((c) => pick(withLock(c), CONTAINER_KEYS)),

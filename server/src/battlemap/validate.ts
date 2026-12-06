@@ -106,7 +106,7 @@ const mapSchema = z
     height: z.number().int().min(MAP_SIZE.min).max(MAP_SIZE.max),
     ground: z.array(z.array(z.string().max(64)).max(MAP_SIZE.max)).max(MAP_SIZE.max),
     objects: z
-      .array(z.object({ id: slug, x: coord, y: coord, rot, open: z.boolean().optional(), lock: lockSchema.optional() }).strict())
+      .array(z.object({ id: slug, uid: slug.optional(), x: coord, y: coord, rot, open: z.boolean().optional(), lock: lockSchema.optional() }).strict())
       .max(MAP_SIZE.max * MAP_SIZE.max)
       .default([]),
     // Version 2 lists; absent in version 1 files (read as empty).
@@ -369,6 +369,12 @@ export function validateBattleMap(input: unknown, catalog: BattleCatalog, option
 
   // Containers: a known type, inside the map, unique ids, never on a solid object or on another container.
   checkUniqueIds(map.containers, 'containers', add);
+  const uids = new Set<string>();
+  map.objects.forEach((o, i) => {
+    if (o.uid === undefined) return;
+    if (uids.has(o.uid)) add({ code: 'duplicate_id', path: `objects.${i}.uid`, params: { id: o.uid } });
+    uids.add(o.uid);
+  });
   const containerAt = new Map<string, string>();
   map.containers.forEach((box, i) => {
     const def = types.get(box.type);

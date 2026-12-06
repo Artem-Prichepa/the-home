@@ -254,7 +254,7 @@ describe('battle map v2: saving', () => {
     });
     const a = serializeBattleMap(normalizeBattleMap(map, catalog, containers));
     expect(serializeBattleMap(normalizeBattleMap(shuffled, catalog, containers))).toBe(a);
-    expect(a).toContain('\n    { "id": "door-wood", "x": 5, "y": 3, "rot": 0, "open": false, "lock": { "dc": 15, "methods": ["lockpick", "knife", "force", "hands"] } }');
+    expect(a).toContain('\n    { "id": "door-wood", "uid": "door-wood-1", "x": 5, "y": 3, "rot": 0, "open": false, "lock": { "dc": 15, "methods": ["lockpick", "knife", "force", "hands"] } }');
     expect(a).toContain('\n    { "id": "south", "x": 1, "y": 2 }\n');
     expect(a).toContain('\n    { "id": "up", "x": 6, "y": 4, "w": 1, "h": 1, "to": { "map": "floor-2", "entry": "stairs" }, "label": "Нагору" }\n');
     expect(a).toContain('\n    { "id": "c2", "type": "safe", "x": 0, "y": 5, "rot": 0, "lock": { "dc": 25, "methods": ["lockpick", "key"], "keyId": "key_safe" } }\n');

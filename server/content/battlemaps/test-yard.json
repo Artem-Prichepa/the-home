@@ -20,8 +20,8 @@
     ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"]
   ],
   "objects": [
-    { "id": "door-wood", "x": 11, "y": 5, "rot": 0, "open": false },
-    { "id": "crate-wood", "x": 8, "y": 8, "rot": 0 }
+    { "id": "door-wood", "uid": "door-wood-1", "x": 11, "y": 5, "rot": 0, "open": false },
+    { "id": "crate-wood", "uid": "crate-wood-1", "x": 8, "y": 8, "rot": 0 }
   ],
   "entries": [
     { "id": "gate", "x": 1, "y": 6 },

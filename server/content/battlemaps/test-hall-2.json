@@ -16,7 +16,7 @@
     ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"]
   ],
   "objects": [
-    { "id": "window-frame", "x": 6, "y": 7, "rot": 0, "open": false }
+    { "id": "window-frame", "uid": "window-frame-1", "x": 6, "y": 7, "rot": 0, "open": false }
   ],
   "entries": [
     { "id": "from-floor-1", "x": 1, "y": 1 }
