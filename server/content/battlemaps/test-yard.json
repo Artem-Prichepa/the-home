@@ -16,7 +16,7 @@
     ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
     ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
     ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
-    ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
+    ["grass", "mud", "mud", "mud", "mud", "mud", "mud", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"],
     ["grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass", "grass"]
   ],
   "objects": [
@@ -35,21 +35,21 @@
     { "id": "yard-box", "type": "box-small", "x": 5, "y": 3, "rot": 0 }
   ],
   "cells": [
-    { "x": 11, "y": 2, "passable": false, "cover": "full" },
-    { "x": 11, "y": 3, "passable": false, "cover": "full" },
-    { "x": 11, "y": 4, "passable": false, "cover": "full" },
-    { "x": 11, "y": 6, "passable": false, "cover": "full" },
-    { "x": 11, "y": 7, "passable": false, "cover": "full" },
-    { "x": 11, "y": 8, "passable": false, "cover": "full" },
-    { "x": 11, "y": 9, "passable": false, "cover": "full" },
-    { "x": 12, "y": 2, "passable": false, "cover": "full" },
-    { "x": 12, "y": 9, "passable": false, "cover": "full" },
-    { "x": 13, "y": 2, "passable": false, "cover": "full" },
-    { "x": 13, "y": 9, "passable": false, "cover": "full" },
-    { "x": 14, "y": 2, "passable": false, "cover": "full" },
-    { "x": 14, "y": 9, "passable": false, "cover": "full" },
-    { "x": 15, "y": 2, "passable": false, "cover": "full" },
-    { "x": 15, "y": 9, "passable": false, "cover": "full" }
+    { "x": 11, "y": 2, "passable": false, "blocksLos": true, "cover": "full" },
+    { "x": 11, "y": 3, "passable": false, "blocksLos": true, "cover": "full" },
+    { "x": 11, "y": 4, "passable": false, "blocksLos": true, "cover": "full" },
+    { "x": 11, "y": 6, "passable": false, "blocksLos": true, "cover": "full" },
+    { "x": 11, "y": 7, "passable": false, "blocksLos": true, "cover": "full" },
+    { "x": 11, "y": 8, "passable": false, "blocksLos": true, "cover": "full" },
+    { "x": 11, "y": 9, "passable": false, "blocksLos": true, "cover": "full" },
+    { "x": 12, "y": 2, "passable": false, "blocksLos": true, "cover": "full" },
+    { "x": 12, "y": 9, "passable": false, "blocksLos": true, "cover": "full" },
+    { "x": 13, "y": 2, "passable": false, "blocksLos": true, "cover": "full" },
+    { "x": 13, "y": 9, "passable": false, "blocksLos": true, "cover": "full" },
+    { "x": 14, "y": 2, "passable": false, "blocksLos": true, "cover": "full" },
+    { "x": 14, "y": 9, "passable": false, "blocksLos": true, "cover": "full" },
+    { "x": 15, "y": 2, "passable": false, "blocksLos": true, "cover": "full" },
+    { "x": 15, "y": 9, "passable": false, "blocksLos": true, "cover": "full" }
   ],
   "zones": {
     "playerStart": [
@@ -62,5 +62,5 @@
     ]
   },
   "sprites": ["box-small", "box-small-open", "crate-wood", "door-wood", "door-wood-open"],
-  "textures": ["asphalt", "cracked-concrete", "grass"]
+  "textures": ["asphalt", "cracked-concrete", "grass", "mud"]
 }

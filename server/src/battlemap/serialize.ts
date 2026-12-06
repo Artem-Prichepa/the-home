@@ -32,7 +32,7 @@ const OBJECT_KEYS: readonly (keyof MapObject)[] = ['id', 'uid', 'x', 'y', 'rot',
 const ENTRY_KEYS: readonly (keyof MapEntry)[] = ['id', 'x', 'y'];
 const PORTAL_KEYS: readonly (keyof MapPortal)[] = ['id', 'x', 'y', 'w', 'h', 'to', 'label', 'lock'];
 const CONTAINER_KEYS: readonly (keyof MapContainer)[] = ['id', 'type', 'x', 'y', 'rot', 'lock'];
-const CELL_KEYS: readonly (keyof CellOverride)[] = ['x', 'y', 'passable', 'cover', 'difficult', 'hazard'];
+const CELL_KEYS: readonly (keyof CellOverride)[] = ['x', 'y', 'passable', 'blocksLos', 'cover', 'difficult', 'hazard'];
 const POINT_KEYS: readonly (keyof Point)[] = ['x', 'y'];
 const SPAWN_KEYS: readonly (keyof SpawnPoint)[] = ['x', 'y', 'group', 'behavior', 'alertRadius'];
 

@@ -109,6 +109,8 @@ export interface CellOverride {
   x: number;
   y: number;
   passable?: boolean;
+  /** Blocks the line of sight (a wall); absent: as the objects on the cell make it. */
+  blocksLos?: boolean;
   cover?: Cover;
   difficult?: boolean;
   hazard?: string;
@@ -366,6 +368,7 @@ export function deriveGrid(map: BattleMap, catalog: BattleCatalog, containers: C
     const cell = grid[o.y]?.[o.x];
     if (!cell) continue;
     if (o.passable !== undefined) cell.passable = cell.traversable = o.passable;
+    if (o.blocksLos !== undefined) cell.blocksLos = o.blocksLos;
     if (o.cover !== undefined) cell.cover = o.cover;
     if (o.difficult !== undefined) cell.difficult = o.difficult;
     if (o.hazard !== undefined) cell.hazard = o.hazard;

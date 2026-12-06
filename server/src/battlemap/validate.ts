@@ -139,6 +139,7 @@ const mapSchema = z
             x: coord,
             y: coord,
             passable: z.boolean().optional(),
+            blocksLos: z.boolean().optional(),
             cover: cover.optional(),
             difficult: z.boolean().optional(),
             hazard: slug.optional(),
