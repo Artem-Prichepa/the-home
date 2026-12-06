@@ -23,6 +23,7 @@ export async function loadExplorationLibrary(store: BattleMapStore, locations: r
   if (!mapLocations.length) return { library: undefined, problems: [] };
   const catalog = await store.catalog();
   const containers = await store.containers();
+  const lootTables = await store.lootTables();
   const maps = new Map<string, BattleMap>();
   const problems: string[] = [];
   for (const location of mapLocations) {
@@ -48,5 +49,5 @@ export async function loadExplorationLibrary(store: BattleMapStore, locations: r
     }
     for (const [id, map] of loaded) maps.set(id, map);
   }
-  return { library: maps.size ? { maps, catalog, containers } : undefined, problems };
+  return { library: maps.size ? { maps, catalog, containers, lootTables } : undefined, problems };
 }

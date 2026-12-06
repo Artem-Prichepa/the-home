@@ -2,14 +2,18 @@ import { advanceCore } from './advance';
 import { clockStateOf, isNight, setSpeed } from './clock';
 import type { DevCommand } from './dev/devCommands';
 import { createCtx, type Ctx } from './events';
+import type { LockMethod } from '../battlemap/core';
+import { searchContainer, takeItems, type SearchResult, type TakeResult } from './explore/containers';
 import { activeExploration, toggleObject, usePortal } from './explore/explore';
-import { moveTo, type MoveResult } from './explore/move';
+import { unlock, type LockTarget, type UnlockResult } from './explore/locks';
+import { moveTo, type MoveResult, type SpendTime } from './explore/move';
+import type { SearchDepth } from './explore/state';
 import { graphOf } from './graph';
 import { addItem } from './hero/inventory';
 import { applyLevelUp, spendStatPoint, validateStartStats } from './hero/leveling';
 import { heroSheet } from './hero/stats';
 import { deriveRng, nextRng, type Rng } from './rng';
-import { syncAutoPause } from './run/lifecycle';
+import { die, syncAutoPause } from './run/lifecycle';
 import type { NpcParams } from './run/npc';
 import { modeStateFor, type PlayerOps } from './run/states';
 import { ScenarioFactory } from './scenes/points';
@@ -231,9 +235,51 @@ export class GameEngine {
   move(state: RunState, x: number, y: number): OpResult & { move: MoveResult } {
     let move: MoveResult | null = null;
     const result = this.explore(state, (ctx) => {
-      move = moveTo(ctx.run, this.content, { x, y }, (minutes) => advanceCore(ctx, minutes, { ignorePause: true }));
+      move = moveTo(ctx.run, this.content, { x, y }, this.spend(ctx));
     });
     return { ...result, move: move! };
+  }
+
+  /**
+   * Searches a container next to the hero: `quick` (fast, loud, finds a part) or `normal` (slower, quiet, finds
+   * everything). Game time goes through the usual clock like walking.
+   */
+  search(state: RunState, containerId: string, mode: SearchDepth): OpResult & { search: SearchResult } {
+    let search: SearchResult | null = null;
+    const result = this.explore(state, (ctx) => {
+      const mapId = ctx.run.exploration!.mapId;
+      search = searchContainer(ctx.run, this.content, mapId, containerId, mode, this.spend(ctx));
+      ctx.emit('ContainerSearched', { mapId, containerId, mode, found: search.found.length, interrupted: search.interrupted });
+    });
+    return { ...result, search: search! };
+  }
+
+  /** Takes found things out of a container next to the hero into the bag (one line by index, or all); no game time. */
+  take(state: RunState, containerId: string, which: number | 'all'): OpResult & { take: TakeResult } {
+    let take: TakeResult | null = null;
+    const result = this.explore(state, (ctx) => {
+      const mapId = ctx.run.exploration!.mapId;
+      take = takeItems(ctx.run, this.content, mapId, containerId, which);
+      ctx.emit('ItemsTaken', { mapId, containerId, items: take.taken.map((t) => ({ id: t.itemId, qty: t.qty })) });
+    });
+    return { ...result, take: take! };
+  }
+
+  /** Tries to open the lock of a container, a door or a portal next to the hero by one of its methods. */
+  unlock(state: RunState, target: LockTarget, method: LockMethod): OpResult & { unlock: UnlockResult } {
+    let attempt: UnlockResult | null = null;
+    const result = this.explore(state, (ctx) => {
+      const mapId = ctx.run.exploration!.mapId;
+      attempt = unlock(ctx.run, this.content, target, method, this.spend(ctx));
+      ctx.emit('LockAttempted', { mapId, target, method, degree: attempt.degree, unlocked: attempt.unlocked, interrupted: attempt.interrupted });
+      if (ctx.run.hero.hp <= 0) die(ctx, `lock:${method}`);
+    });
+    return { ...result, unlock: attempt! };
+  }
+
+  /** Game time of an exploration action: the usual clock, even while the player's clock is paused (it is their action). */
+  private spend(ctx: Ctx): SpendTime {
+    return (minutes) => advanceCore(ctx, minutes, { ignorePause: true });
   }
 
   /** An exploration operation: only on the plan of a `map` location, with nothing else going on. */

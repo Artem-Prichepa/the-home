@@ -10,7 +10,7 @@ import { inBounds, type BattleMap, type CellInfo, type Point } from '../../battl
 import { costMap, pathTo, stepCost, touching } from '../battle/field';
 import { GameError, type Content, type RunState } from '../types';
 import { enemiesOn, enemyAt } from './enemies';
-import { activeExploration, currentExploration, lookAround, visibleNow } from './explore';
+import { currentExploration, lookAround, stillExploring, visibleNow } from './explore';
 import type { MapRunState } from './state';
 import { cellSet, exploreGrid, isExplored } from './vision';
 
@@ -78,7 +78,7 @@ export function walk(run: RunState, content: Content, path: readonly Point[], sp
     const applied = spend(cost);
     minutes += applied;
     // The time passed, but a scene, a standoff, a fight or death stopped the clock: the hero stays where they were.
-    if (applied < cost || run.status !== 'active' || run.mode !== 'plan' || activeExploration(run)?.mapId !== map.id) return result('interrupted');
+    if (applied < cost || !stillExploring(run, map.id)) return result('interrupted');
     state.player = { x: next.x, y: next.y };
     entered.push(state.player);
     const visible = lookAround(content, map, state);

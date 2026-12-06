@@ -1,8 +1,9 @@
 /**
  * Exploration of a `map` location: entering it, walking through portals between its maps, opening and closing
  * doors, and what the hero sees (fog of war). Pure functions over the run (no I/O): the battle maps come in an
- * ExplorationLibrary loaded at start-up. Walking cell by cell is in ./move. A door costs no time here (in a grid battle
- * the same thing is the `openObject` command, which does cost an action).
+ * ExplorationLibrary loaded at start-up. Walking cell by cell is in ./move, searching containers in ./containers,
+ * locks in ./locks, noise in ./noise. A door costs no time here (in a grid battle the same thing is the `openObject`
+ * command, which does cost an action).
  */
 import {
   catalogIndex,
@@ -11,12 +12,15 @@ import {
   type BattleCatalog,
   type BattleMap,
   type ContainerCatalog,
+  type LockMethod,
   type MapPortal,
   type Point,
 } from '../../battlemap/core';
+import type { LootTables } from '../../battlemap/loot';
 import { GameError, type Content, type LocationDef, type RunState } from '../types';
+import { containerView, type ContainerView } from './containers';
 import { enemiesOn, placeEnemies, type SeenEnemy } from './enemies';
-import { createMapRunState, encodeExplored, findEntry, isObjectOpen, objectIndex, objectKey, setObjectOpen, type MapRunState } from './state';
+import { createMapRunState, encodeExplored, findEntry, isObjectOpen, objectIndex, objectKey, openMethods, setObjectOpen, type MapRunState } from './state';
 import { cellSet, computeVisibility, updateExplored } from './vision';
 
 /** The battle maps of every `map` location (by map id) and the catalogs: static content, like the locations. */
@@ -24,6 +28,8 @@ export interface ExplorationLibrary {
   maps: ReadonlyMap<string, BattleMap>;
   catalog: BattleCatalog;
   containers: ContainerCatalog;
+  /** server/content/loot-tables.json: what the containers hold. */
+  lootTables: LootTables;
 }
 
 /** How far the hero may stand from a portal or a door to use it: on it or on a neighbouring cell (diagonals too). */
@@ -40,6 +46,11 @@ export function distanceToRect(p: Point, r: { x: number; y: number; w: number; h
 export function activeExploration(run: RunState): RunState['exploration'] {
   const pos = run.exploration;
   return pos && !run.edge && pos.locationId === run.locationId ? pos : null;
+}
+
+/** Whether the hero may still act on this map after game time passed (no scene, fight or death took over). */
+export function stillExploring(run: RunState, mapId: string): boolean {
+  return run.status === 'active' && run.mode === 'plan' && activeExploration(run)?.mapId === mapId;
 }
 
 /** Cells the hero sees now on the map of `state`. */
@@ -125,7 +136,7 @@ export function usePortal(run: RunState, content: Content, portalId: string): Po
   const portal = (map.portals ?? []).find((p) => p.id === portalId);
   if (!portal) throw new GameError('portal_not_found', { portalId }, 404);
   if (distanceToRect(state.player, portal) > REACH) throw new GameError('too_far', { portalId });
-  if (portal.lock && !state.portals[portal.id]?.unlocked) throw new GameError('locked', { portalId });
+  if (portal.lock && !state.portals[portal.id]?.unlocked) throw new GameError('locked', { portalId, methods: openMethods(portal.lock, state.portals[portal.id]) });
   if (portal.to.map === ZONE_EXIT) {
     leaveExploration(run);
     return { kind: 'zone' };
@@ -149,7 +160,8 @@ function portalTarget(location: LocationDef, library: ExplorationLibrary | undef
  * Opens or closes an openable object (a door, a window, a gate) of the current map, named by its `uid` (or its index
  * on a map without uids): the hero must stand next to it (not on it: nobody closes a door they stand in), a locked
  * one that is closed does not open. Takes no game time in exploration; the hero looks around again (an opened door
- * shows the room). Returns the new state (true: open).
+ * shows the room). Returns the new state (true: open). A locked one answers `locked` with the methods that may still
+ * open it (POST …/exploration/unlock, see ./locks).
  */
 export function toggleObject(run: RunState, content: Content, mapId: string, objectRef: string | number): boolean {
   const { map, state } = currentExploration(run, content);
@@ -164,7 +176,8 @@ export function toggleObject(run: RunState, content: Content, mapId: string, obj
   if (distance > REACH) throw new GameError('too_far', { objectRef });
   if (distance === 0) throw new GameError('occupied', { objectRef });
   const open = isObjectOpen(map, state, index);
-  if (!open && obj.lock && !state.objects[objectKey(map, index)]?.unlocked) throw new GameError('locked', { objectRef });
+  const lock = state.objects[objectKey(map, index)];
+  if (!open && obj.lock && !lock?.unlocked) throw new GameError('locked', { objectRef, methods: openMethods(obj.lock, lock) });
   setObjectOpen(map, state, index, !open);
   lookAround(content, map, state);
   return !open;
@@ -176,16 +189,34 @@ export interface ExplorationView {
   locationId: string;
   mapId: string;
   player: Point;
-  /** The run state of the map without its enemies (they are only shown when visible, see `enemies`). */
-  state: Omit<MapRunState, 'enemies'>;
+  /**
+   * The run state of the map without its enemies (only shown when visible, see `enemies`) and its containers (their
+   * contents include what no search has found, see `containers`).
+   */
+  state: Omit<MapRunState, 'enemies' | 'containers'>;
   /** Cells seen now, as a bit set in the format of `explored` (see encodeExplored). */
   visible: string;
   /** Cells seen at least once (the same as `state.explored`). */
   explored: string;
-  /** Living enemies on visible cells only. */
+  /** Living enemies on visible cells only (`alerted`: it heard a noise; hidden enemies reveal nothing). */
   enemies: SeenEnemy[];
+  /** Containers with a visible cell: their lock and the lines a search has found (never the unfound ones). */
+  containers: ContainerView[];
+  /** Doors, windows and gates with a lock: whether it is locked and the methods that may still open it. */
+  locks: { objectRef: string | number; locked: boolean; methods: LockMethod[] }[];
   entries: { id: string; x: number; y: number }[];
-  portals: { id: string; x: number; y: number; w: number; h: number; to: { map: string; entry: string }; label: string | null; locked: boolean }[];
+  portals: {
+    id: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    to: { map: string; entry: string };
+    label: string | null;
+    locked: boolean;
+    /** The methods that may still open a locked portal (empty when it is open). */
+    methods: LockMethod[];
+  }[];
   /** From the location down to the current map. */
   breadcrumbs: ({ kind: 'location'; id: string } | { kind: 'map'; id: string; name: string })[];
 }
@@ -193,7 +224,10 @@ export interface ExplorationView {
 export function explorationView(run: RunState, content: Content): ExplorationView {
   const { location, map, state } = currentExploration(run, content);
   const visible = visibleNow(content, map, state);
-  const { enemies: _hidden, ...open } = state;
+  const { enemies: _hidden, containers: _contents, ...open } = state;
+  const seen = cellSet(visible, map.width);
+  const isSeen = (r: { x: number; y: number; w: number; h: number }) =>
+    Array.from({ length: r.w * r.h }, (_, i) => (r.y + Math.floor(i / r.w)) * map.width + r.x + (i % r.w)).some((c) => seen.has(c));
   return {
     locationId: location.id,
     mapId: map.id,
@@ -201,7 +235,14 @@ export function explorationView(run: RunState, content: Content): ExplorationVie
     state: open,
     visible: encodeExplored(visible, map.width, map.height),
     explored: state.explored,
-    enemies: enemiesOn(state, cellSet(visible, map.width), map.width),
+    enemies: enemiesOn(state, seen, map.width),
+    containers: (map.containers ?? []).map((c) => containerView(content, map, state, c)).filter((c) => isSeen(c)),
+    locks: map.objects.flatMap((o, index) => {
+      if (!o.lock) return [];
+      const lock = state.objects[objectKey(map, index)];
+      const locked = !lock?.unlocked;
+      return [{ objectRef: o.uid ?? index, locked, methods: locked ? openMethods(o.lock, lock) : [] }];
+    }),
     entries: (map.entries ?? []).map((e) => ({ id: e.id, x: e.x, y: e.y })),
     portals: (map.portals ?? []).map((p) => ({
       id: p.id,
@@ -212,6 +253,7 @@ export function explorationView(run: RunState, content: Content): ExplorationVie
       to: { ...p.to },
       label: p.label ?? null,
       locked: !!p.lock && !state.portals[p.id]?.unlocked,
+      methods: p.lock && !state.portals[p.id]?.unlocked ? openMethods(p.lock, state.portals[p.id]) : [],
     })),
     breadcrumbs: [
       { kind: 'location', id: location.id },
