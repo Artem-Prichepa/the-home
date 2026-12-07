@@ -531,6 +531,13 @@ describe('dev API: containers and the location graph', () => {
         unreachableMaps: [],
         missingTargets: [{ map: 'hall', portal: 'cellar', to: { map: 'hall', entry: 'cellar' }, reason: 'entry' }],
       },
+      // What the editor's graph window draws from.
+      maps: {
+        yard: { id: 'yard', entries: ['gate'], portals: [{ id: 'in', to: { map: 'hall', entry: 'door' } }] },
+        hall: { id: 'hall', entries: ['door'], portals: [{ id: 'cellar', to: { map: 'hall', entry: 'cellar' } }] },
+      },
+      startMap: 'yard',
+      startEntry: 'gate',
     });
     expect((await get(on, '/graph/north')).body).toEqual({ locationId: 'north', mode: 'plan', graph: null });
     expect((await get(on, '/graph/atlantis')).status).toBe(404);
@@ -539,7 +546,46 @@ describe('dev API: containers and the location graph', () => {
     expect(((await get(on, '/graph/depot')).body.graph as { missingMaps: string[] }).missingMaps).toEqual(['hall']);
   });
 
-  it('without the switch (and so in production) both routes are 404', async () => {
-    for (const p of ['/containers', '/graph/depot']) expect((await get(off, p)).status, p).toBe(404);
+  const post = async (s: Server, p: string, body: unknown) => {
+    const res = await fetch(`http://localhost:${(s.address() as AddressInfo).port}/api/dev/battlemaps${p}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return { status: res.status, body: (await res.json()) as Record<string, unknown> };
+  };
+
+  it('GET /locations lists every location with its mode (for the graph window)', async () => {
+    const r = await get(on, '/locations');
+    expect(r.status).toBe(200);
+    const list = r.body.locations as { id: string; mode: string; maps: string[] }[];
+    expect(list).toHaveLength(raw.locations.length);
+    expect(list.find((l) => l.id === 'depot')).toEqual({ id: 'depot', mode: 'map', maps: ['yard', 'hall'], startMap: 'yard', startEntry: 'gate' });
+    expect(list.find((l) => l.id === 'north')).toMatchObject({ mode: 'plan', maps: [] });
+  });
+
+  it('POST /graph checks any maps of the folder as a location; a bad body is 400', async () => {
+    // The yard alone (the hall file was broken by the test above): its portal into the hall leads outside the set.
+    const r = await post(on, '/graph', { maps: ['yard'], startMap: 'yard', startEntry: 'gate' });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ locationId: null, mode: 'map', startMap: 'yard', graph: { unreachableMaps: [], missingMaps: [] } });
+    expect((r.body.graph as { missingTargets: { reason: string }[] }).missingTargets.map((m) => m.reason)).toEqual(['outside']);
+    expect((await post(on, '/graph', { maps: [], startMap: 'hall', startEntry: 'door' })).status).toBe(400);
+    expect((await post(on, '/graph', { maps: ['hall'], startMap: 'hall', startEntry: 'door', extra: 1 })).status).toBe(400);
+  });
+
+  it('POST /validate checks a map without saving it', async () => {
+    const good = await post(on, '/validate', { ...exploreMap({ id: 'draft' }), portals: [] });
+    expect(good.status).toBe(200);
+    expect(good.body.issues).toEqual([]);
+    const bad = await post(on, '/validate', exploreMap({ id: 'draft', containers: [{ id: 'c1', type: 'safe', x: 0, y: 5, rot: 0 }, { id: 'c1', type: 'safe', x: 1, y: 5, rot: 0 }] }));
+    expect((bad.body.issues as MapIssue[]).map((i) => i.code)).toContain('duplicate_id');
+    expect(fs.existsSync(path.join(dir, 'draft.json'))).toBe(false);
+  });
+
+  it('without the switch (and so in production) every route is 404', async () => {
+    for (const p of ['/containers', '/graph/depot', '/locations']) expect((await get(off, p)).status, p).toBe(404);
+    expect((await post(off, '/graph', { maps: ['hall'], startMap: 'hall', startEntry: 'door' })).status).toBe(404);
+    expect((await post(off, '/validate', exploreMap())).status).toBe(404);
   });
 });

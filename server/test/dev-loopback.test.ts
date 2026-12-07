@@ -92,13 +92,17 @@ describe('dev routes answer only loopback peers', () => {
       const host = lanAddress!;
       const token = await login(host); // the game itself stays reachable from the network
       const headers = { Authorization: `Bearer ${token}`, 'X-Forwarded-For': '127.0.0.1', 'X-Real-IP': '127.0.0.1' };
-      for (const p of ['/dev/status', '/dev/battlemaps', '/dev/battlemaps/objects', '/dev/battlemaps/depot-1']) {
+      for (const p of ['/dev/status', '/dev/battlemaps', '/dev/battlemaps/objects', '/dev/battlemaps/containers', '/dev/battlemaps/locations', '/dev/battlemaps/depot-1']) {
         const r = await call(host, p, headers);
         expect(r.status, p).toBe(404);
         expect(r.body.error?.code).toBe('not_found');
       }
       const put = await fetch(`http://${host}:${port}/api/dev/battlemaps/x-map`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...headers }, body: '{}' });
       expect(put.status).toBe(404);
+      for (const p of ['graph', 'validate']) {
+        const res = await fetch(`http://${host}:${port}/api/dev/battlemaps/${p}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: '{}' });
+        expect(res.status, p).toBe(404);
+      }
       expect(fs.readdirSync(dir)).toEqual([CATALOG_FILE]);
       expect((await call(host, '/health')).status).toBe(200);
     });
