@@ -95,3 +95,105 @@ export function checkLocationGraph(location: GraphLocation, maps: ReadonlyMap<st
     missingTargets,
   };
 }
+
+// ---------- the diagram of the editor's "Location graph" window ----------
+
+/** A node of the diagram: a map of the location, a target outside it, or the Zone map. */
+export interface DiagramNode {
+  id: string;
+  /** `start`: the start map; `ok`: reached from it; `unreachable`; `missing`: no valid file or not in the location; `zone`. */
+  status: 'start' | 'ok' | 'unreachable' | 'missing' | 'zone';
+  /** Entry ids of the map (empty for missing maps and the Zone). */
+  entries: string[];
+  /** Top-left corner in the diagram's units. */
+  x: number;
+  y: number;
+}
+
+/** A portal as an arrow; `problem` is why its target is missing (the arrow then ends at a `missing` node). */
+export interface DiagramEdge {
+  from: string;
+  to: string;
+  portal: string;
+  entry: string;
+  problem: PortalTargetProblem | null;
+}
+
+export interface GraphDiagram {
+  nodes: DiagramNode[];
+  edges: DiagramEdge[];
+  width: number;
+  height: number;
+}
+
+/** Size of a node box and the gaps of the diagram, in SVG units. */
+export const DIAGRAM = { nodeW: 200, nodeH: 64, gapX: 90, gapY: 28, pad: 16 } as const;
+/** The node of the Zone map (portals to ZONE_EXIT lead there). */
+export const ZONE_NODE = ZONE_EXIT;
+
+/**
+ * A plain layered layout without libraries: the start map in the first column, every other map in the column of
+ * its distance (portals) from the start; unreachable and missing maps, targets outside the location and the Zone
+ * map in the columns after the last. Rows keep the order of the location's map list.
+ */
+export function graphDiagram(location: GraphLocation, maps: ReadonlyMap<string, GraphMap | null>, report: LocationGraphReport): GraphDiagram {
+  const problems = new Map(report.missingTargets.map((m) => [`${m.map}/${m.portal}`, m.reason]));
+  const edges: DiagramEdge[] = [];
+  for (const id of location.maps) {
+    for (const p of maps.get(id)?.portals ?? []) {
+      edges.push({ from: id, to: p.to.map, portal: p.id, entry: p.to.map === ZONE_EXIT ? '' : p.to.entry, problem: problems.get(`${id}/${p.id}`) ?? null });
+    }
+  }
+  const depth = new Map<string, number>();
+  if (maps.get(location.startMap) && location.maps.includes(location.startMap)) {
+    depth.set(location.startMap, 0);
+    const queue = [location.startMap];
+    for (let i = 0; i < queue.length; i++) {
+      for (const e of edges) {
+        if (e.from !== queue[i] || e.problem || e.to === ZONE_EXIT || depth.has(e.to)) continue;
+        depth.set(e.to, depth.get(queue[i])! + 1);
+        queue.push(e.to);
+      }
+    }
+  }
+  const last = depth.size ? Math.max(...depth.values()) : -1;
+  const extra = [...new Set(edges.filter((e) => e.to !== ZONE_EXIT && !location.maps.includes(e.to)).map((e) => e.to))];
+  const columns: string[][] = [];
+  const put = (col: number, id: string) => (columns[col] ??= []).push(id);
+  const status = new Map<string, DiagramNode['status']>();
+  for (const id of location.maps) {
+    const d = depth.get(id);
+    if (d !== undefined) {
+      put(d, id);
+      status.set(id, id === location.startMap ? 'start' : 'ok');
+    } else {
+      put(last + 1, id);
+      status.set(id, maps.get(id) ? 'unreachable' : 'missing');
+    }
+  }
+  for (const id of extra) {
+    put(last + 2, id);
+    status.set(id, 'missing');
+  }
+  if (edges.some((e) => e.to === ZONE_EXIT)) {
+    put(last + 3, ZONE_NODE);
+    status.set(ZONE_NODE, 'zone');
+  }
+  const used = columns.map((c) => c ?? []).filter((c) => c.length);
+  const nodes: DiagramNode[] = used.flatMap((col, ci) =>
+    col.map((id, ri) => ({
+      id,
+      status: status.get(id)!,
+      entries: maps.get(id)?.entries ?? [],
+      x: DIAGRAM.pad + ci * (DIAGRAM.nodeW + DIAGRAM.gapX),
+      y: DIAGRAM.pad + ri * (DIAGRAM.nodeH + DIAGRAM.gapY),
+    })),
+  );
+  const rows = Math.max(1, ...used.map((c) => c.length));
+  return {
+    nodes,
+    edges,
+    width: DIAGRAM.pad * 2 + Math.max(1, used.length) * DIAGRAM.nodeW + Math.max(0, used.length - 1) * DIAGRAM.gapX,
+    height: DIAGRAM.pad * 2 + rows * DIAGRAM.nodeH + (rows - 1) * DIAGRAM.gapY,
+  };
+}

@@ -19,8 +19,7 @@ import {
   fitsInMap,
   FOLDER_RE,
   inBounds,
-  LOCK_DC,
-  LOCK_METHODS,
+  lockProblem,
   MAP_ID_RE,
   MAP_SIZE,
   NO_CONTAINERS,
@@ -81,20 +80,8 @@ const size = z.number().int().min(1).max(MAP_SIZE.max);
 /** Only the types here: the rules of a lock (range, methods, key) are `invalid_lock` issues (see lockProblem). */
 const lockSchema = z.object({ dc: z.number(), methods: z.array(z.string().max(16)).max(8), keyId: itemId.optional() }).strict();
 
-const ITEM_ID_RE = /^[a-z0-9_-]+$/;
-
-/** What is wrong with a lock (the `reason` of an `invalid_lock` issue), or null. */
-export function lockProblem(lock: Lock): string | null {
-  if (!Number.isInteger(lock.dc) || lock.dc < LOCK_DC.min || lock.dc > LOCK_DC.max) return 'dc';
-  if (lock.methods.length === 0) return 'no_methods';
-  if (lock.methods.some((m) => !(LOCK_METHODS as readonly string[]).includes(m))) return 'unknown_method';
-  if (new Set(lock.methods).size !== lock.methods.length) return 'duplicate_method';
-  const key = lock.methods.includes('key');
-  if (key && !lock.keyId) return 'key_without_id';
-  if (!key && lock.keyId !== undefined) return 'key_id_without_key';
-  if (lock.keyId !== undefined && !ITEM_ID_RE.test(lock.keyId)) return 'key_id';
-  return null;
-}
+// The rules of a lock live in ./core (the editor checks a lock while it is typed); re-exported for the old imports.
+export { lockProblem };
 
 const mapSchema = z
   .object({

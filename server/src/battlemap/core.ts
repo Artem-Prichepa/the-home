@@ -16,7 +16,7 @@ export const FOLDER_RE = /^[a-z0-9_-]+(\/[a-z0-9_-]+)*$/;
 /** Map ids are file names: lower-case letters, digits and dashes only (no dots, no slashes). */
 export const MAP_ID_RE = /^[a-z0-9-]+$/;
 /** The catalog files (objects.json, containers.json) share the folder with the maps, so no map may take their ids. */
-export const RESERVED_MAP_IDS: readonly string[] = ['objects', 'containers'];
+export const RESERVED_MAP_IDS: readonly string[] = ['objects', 'containers', 'locations', 'graph', 'validate'];
 /**
  * Target map of a portal that leads out of the location to the Zone map (the visit ends there). It is not a map id
  * (`$` is not allowed in one), and the target entry of such a portal is not used.
@@ -55,6 +55,22 @@ export interface Lock {
   methods: LockMethod[];
   /** Item id of the key that opens it without a roll. */
   keyId?: string;
+}
+
+/** Item ids of keys (`lock.keyId`), like the ids of the item catalog. */
+export const ITEM_ID_RE = /^[a-z0-9_-]+$/;
+
+/** What is wrong with a lock (the `reason` of an `invalid_lock` issue of the validator), or null. */
+export function lockProblem(lock: Lock): string | null {
+  if (!Number.isInteger(lock.dc) || lock.dc < LOCK_DC.min || lock.dc > LOCK_DC.max) return 'dc';
+  if (lock.methods.length === 0) return 'no_methods';
+  if (lock.methods.some((m) => !(LOCK_METHODS as readonly string[]).includes(m))) return 'unknown_method';
+  if (new Set(lock.methods).size !== lock.methods.length) return 'duplicate_method';
+  const key = lock.methods.includes('key');
+  if (key && !lock.keyId) return 'key_without_id';
+  if (!key && lock.keyId !== undefined) return 'key_id_without_key';
+  if (lock.keyId !== undefined && !ITEM_ID_RE.test(lock.keyId)) return 'key_id';
+  return null;
 }
 
 export interface Point {

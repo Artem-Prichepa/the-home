@@ -9,14 +9,17 @@ import {
   fitsInMap,
   footprint,
   inBounds,
+  NO_CONTAINERS,
   objectAt,
   type BattleCatalog,
   type BattleMap,
+  type ContainerCatalog,
   type MapObject,
   type Point,
   type Rot,
   type ZoneName,
 } from './core';
+import { pruneParts, removePartsAt, spawnOfGroup } from './parts';
 
 export function createMap(opts: { id: string; name: string; width: number; height: number; texture: string; tags?: string[] }): BattleMap {
   return {
@@ -106,9 +109,12 @@ export function toggleOpen(map: BattleMap, catalog: BattleCatalog, index: number
   return replaceObject(map, index, { ...obj, open: !obj.open });
 }
 
-/** Eraser: everything on the cell except the ground (the objects covering it, zone marks, the cell override). */
-export function eraseCell(map: BattleMap, catalog: BattleCatalog, x: number, y: number): BattleMap {
-  let next = map;
+/**
+ * Eraser: everything on the cell except the ground (the objects covering it, zone marks, the cell override) and the
+ * exploration parts that touch it (an entry on it, a portal or a container covering it).
+ */
+export function eraseCell(map: BattleMap, catalog: BattleCatalog, x: number, y: number, containers: ContainerCatalog = NO_CONTAINERS): BattleMap {
+  let next = removePartsAt(map, containers, x, y);
   for (let i = objectAt(next, catalog, x, y); i >= 0; i = objectAt(next, catalog, x, y)) next = removeObject(next, i);
   const here = (p: Point) => p.x === x && p.y === y;
   const zones = {
@@ -126,7 +132,7 @@ export function eraseCell(map: BattleMap, catalog: BattleCatalog, x: number, y: 
 
 /**
  * Zone tools: a click on an empty cell marks it, a click on a marked cell removes the mark. For enemy spawns a
- * click with another group number changes the group instead.
+ * click with another group number changes the group instead; a new mark takes the group's behaviour and alert radius.
  */
 export function toggleZone(map: BattleMap, zone: ZoneName, x: number, y: number, group = 1): BattleMap {
   if (!inBounds(map, x, y)) return map;
@@ -134,7 +140,7 @@ export function toggleZone(map: BattleMap, zone: ZoneName, x: number, y: number,
   if (zone === 'enemySpawn') {
     const existing = map.zones.enemySpawn.find(here);
     const rest = map.zones.enemySpawn.filter((p) => !here(p));
-    const enemySpawn = existing && existing.group === group ? rest : [...rest, { x, y, group }];
+    const enemySpawn = existing && existing.group === group ? rest : [...rest, spawnOfGroup(map, x, y, group)];
     return { ...map, zones: { ...map.zones, enemySpawn } };
   }
   const list = map.zones[zone];
@@ -150,10 +156,11 @@ export function setMapInfo(map: BattleMap, info: { id?: string; name?: string })
 }
 
 /**
- * New size: the ground is cut or extended with `texture` to the right and at the bottom; objects that no longer
- * fit, zone marks and cell overrides outside the new size are dropped.
+ * New size: the ground is cut or extended with `texture` to the right and at the bottom; objects, containers,
+ * portals and entries that no longer fit, zone marks and cell overrides outside the new size are dropped
+ * (`resizeLosses` in ./parts counts them first).
  */
-export function resizeMap(map: BattleMap, catalog: BattleCatalog, width: number, height: number, texture: string): BattleMap {
+export function resizeMap(map: BattleMap, catalog: BattleCatalog, width: number, height: number, texture: string, containers: ContainerCatalog = NO_CONTAINERS): BattleMap {
   if (width === map.width && height === map.height) return map;
   const size = { width, height };
   const index = catalogIndex(catalog);
@@ -168,5 +175,5 @@ export function resizeMap(map: BattleMap, catalog: BattleCatalog, width: number,
     enemySpawn: map.zones.enemySpawn.filter(inside),
     exit: map.zones.exit.filter(inside),
   };
-  return { ...map, width, height, ground, objects, cells: map.cells.filter(inside), zones };
+  return { ...pruneParts(map, containers, width, height), width, height, ground, objects, cells: map.cells.filter(inside), zones };
 }
