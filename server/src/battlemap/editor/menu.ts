@@ -3,6 +3,7 @@
  * checked, and its key from the bindings. The client only draws it; tests check it without a browser. The key
  * handler asks {@link isActionEnabled} too, so a key never does what its greyed-out menu item would not.
  */
+import type { PartKind } from '../parts';
 import { keyLabel, OVERLAYS, TABS, TOOLS, ZOOM_LEVELS, GROUP_MAX, type ActionId, type AssetTab, type Bindings, type OverlayMode, type PanelSide, type Tool } from './actions';
 
 /** What the menu needs to know about the editor right now. */
@@ -15,6 +16,8 @@ export interface EditorStatus {
   hasSelection: boolean;
   /** The selected object is a door, a gate or a window. */
   selectionOpenable: boolean;
+  /** What is selected (absent: an object, as before the exploration parts). */
+  selectionKind?: PartKind | null;
   tool: Tool;
   overlay: OverlayMode;
   grid: boolean;
@@ -45,7 +48,7 @@ export interface MenuDef {
 
 const LAYOUT: Record<MenuId, (ActionId | null)[]> = {
   file: ['file.new', 'file.open', null, 'file.save', 'file.saveAs', null, 'file.reload', null, 'file.close'],
-  edit: ['edit.undo', 'edit.redo', null, 'edit.rotate', 'edit.toggleOpen', 'edit.delete', 'edit.deselect'],
+  edit: ['edit.undo', 'edit.redo', null, 'edit.rotate', 'edit.toggleOpen', 'edit.duplicate', 'edit.delete', 'edit.deselect'],
   view: [
     'view.grid',
     null,
@@ -58,10 +61,15 @@ const LAYOUT: Record<MenuId, (ActionId | null)[]> = {
     null,
     ...TABS.map((t) => `tab.${t}` as const),
     'view.panelSide',
+    null,
+    'view.graph',
   ],
   tools: [...TOOLS.map((t) => `tool.${t}` as const), null, 'tool.groupDown', 'tool.groupUp'],
   help: ['help.keys'],
 };
+
+/** Objects and containers turn and can be copied; portals and entries cannot. */
+const turnable = (s: EditorStatus) => !s.selectionKind || s.selectionKind === 'object' || s.selectionKind === 'container';
 
 /** Whether the action can run now (a disabled one is greyed out in the menu and ignored by its key). */
 export function isActionEnabled(action: ActionId, s: EditorStatus): boolean {
@@ -71,7 +79,9 @@ export function isActionEnabled(action: ActionId, s: EditorStatus): boolean {
     case 'file.close':
     case 'help.keys':
     case 'view.panelSide':
+    case 'view.graph':
     case 'tab.objects':
+    case 'tab.containers':
     case 'tab.textures':
     case 'tab.zones':
     case 'tab.map':
@@ -86,7 +96,9 @@ export function isActionEnabled(action: ActionId, s: EditorStatus): boolean {
     case 'edit.redo':
       return s.canRedo;
     case 'edit.rotate':
-      return s.hasMap && (s.hasSelection || s.tool === 'object');
+      return s.hasMap && ((s.hasSelection && turnable(s)) || s.tool === 'object' || s.tool === 'container');
+    case 'edit.duplicate':
+      return s.hasSelection && turnable(s);
     case 'edit.toggleOpen':
       return s.hasSelection && s.selectionOpenable;
     case 'edit.delete':

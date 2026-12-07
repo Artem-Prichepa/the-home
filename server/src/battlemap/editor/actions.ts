@@ -7,11 +7,11 @@
  * `Ctrl+Shift+KeyS`, so keys work the same in the Ukrainian and the English layout. Meta (Cmd) counts as Ctrl.
  */
 
-export const TOOLS = ['paint', 'fill', 'erase', 'object', 'select', 'rotate', 'delete', 'start', 'enemy', 'exit'] as const;
+export const TOOLS = ['paint', 'fill', 'erase', 'object', 'select', 'rotate', 'delete', 'start', 'enemy', 'exit', 'entry', 'portal', 'container', 'cells'] as const;
 export type Tool = (typeof TOOLS)[number];
 export const OVERLAYS = ['none', 'passable', 'cover', 'los'] as const;
 export type OverlayMode = (typeof OVERLAYS)[number];
-export const TABS = ['objects', 'textures', 'zones', 'map'] as const;
+export const TABS = ['objects', 'containers', 'textures', 'zones', 'map'] as const;
 export type AssetTab = (typeof TABS)[number];
 /** Zoom of the map, in percent (the menu offers each of them). */
 export const ZOOM_LEVELS = [25, 50, 75, 100, 150, 200] as const;
@@ -33,9 +33,11 @@ export const ACTIONS = [
   'edit.redo',
   'edit.rotate',
   'edit.toggleOpen',
+  'edit.duplicate',
   'edit.delete',
   'edit.deselect',
   'view.grid',
+  'view.graph',
   ...OVERLAYS.map((o) => `view.overlay.${o}` as const),
   'view.zoomIn',
   'view.zoomOut',
@@ -55,7 +57,8 @@ export type Bindings = Record<ActionId, string[]>;
 /**
  * Standard keys. Photoshop-like where it fits: B brush, G fill (so the grid moved from G to Shift+G), E eraser,
  * V select. Browsers keep Ctrl+N, Ctrl+T, Ctrl+W and Ctrl+1..9 for themselves, so new map is Alt+N and the tabs
- * are plain 1..4.
+ * are plain digits (1..4 as before; the containers tab, added later, is 5). The exploration tools: I entry,
+ * P portal, C container, W cells (walls).
  */
 export const DEFAULT_BINDINGS: Bindings = {
   'file.new': ['Alt+KeyN'],
@@ -68,9 +71,11 @@ export const DEFAULT_BINDINGS: Bindings = {
   'edit.redo': ['Ctrl+KeyY', 'Ctrl+Shift+KeyZ'],
   'edit.rotate': ['KeyR'],
   'edit.toggleOpen': ['Shift+KeyO'],
+  'edit.duplicate': ['Shift+KeyD'],
   'edit.delete': ['Delete', 'Backspace'],
   'edit.deselect': ['Escape'],
   'view.grid': ['Shift+KeyG'],
+  'view.graph': ['Alt+KeyG'],
   'view.overlay.none': ['Shift+Digit1'],
   'view.overlay.passable': ['Shift+Digit2'],
   'view.overlay.cover': ['Shift+Digit3'],
@@ -86,6 +91,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   'view.zoomFit': ['KeyF'],
   'view.panelSide': ['KeyL'],
   'tab.objects': ['Digit1'],
+  'tab.containers': ['Digit5'],
   'tab.textures': ['Digit2'],
   'tab.zones': ['Digit3'],
   'tab.map': ['Digit4'],
@@ -99,6 +105,10 @@ export const DEFAULT_BINDINGS: Bindings = {
   'tool.start': ['KeyS'],
   'tool.enemy': ['KeyN'],
   'tool.exit': ['KeyX'],
+  'tool.entry': ['KeyI'],
+  'tool.portal': ['KeyP'],
+  'tool.container': ['KeyC'],
+  'tool.cells': ['KeyW'],
   'tool.groupDown': ['BracketLeft'],
   'tool.groupUp': ['BracketRight'],
   'help.keys': ['Shift+Slash'],

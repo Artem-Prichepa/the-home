@@ -113,10 +113,10 @@ describe('battle map editor: actions and hot keys', () => {
   });
 
   it('rebinding takes a free key and drops the old ones; a busy key is refused until it is freed', () => {
-    const r = rebind(DEFAULT_BINDINGS, 'tool.paint', 'KeyP');
+    const r = rebind(DEFAULT_BINDINGS, 'tool.paint', 'KeyK');
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.bindings['tool.paint']).toEqual(['KeyP']);
+    expect(r.bindings['tool.paint']).toEqual(['KeyK']);
     expect(actionForCombo(r.bindings, 'KeyB')).toBeNull();
     expect(DEFAULT_BINDINGS['tool.paint']).toEqual(['KeyB']);
 
@@ -124,7 +124,7 @@ describe('battle map editor: actions and hot keys', () => {
     expect(clash).toEqual({ ok: false, reason: 'conflict', conflict: 'tool.fill' });
     expect(findConflict(r.bindings, 'tool.paint', 'KeyG')).toBe('tool.fill');
     // The same key again for the same action is fine.
-    expect(rebind(r.bindings, 'tool.paint', 'KeyP').ok).toBe(true);
+    expect(rebind(r.bindings, 'tool.paint', 'KeyK').ok).toBe(true);
     const freed = unbind(r.bindings, 'tool.fill');
     const after = rebind(freed, 'tool.paint', 'KeyG');
     expect(after.ok && after.bindings['tool.paint']).toEqual(['KeyG']);
@@ -231,9 +231,9 @@ describe('battle map editor: the menu as data', () => {
   });
 
   it('a changed key shows in the menu at once; "Save" in the menu and Ctrl+S are the same action', () => {
-    const r = rebind(DEFAULT_BINDINGS, 'tool.paint', 'KeyP');
+    const r = rebind(DEFAULT_BINDINGS, 'tool.paint', 'KeyK');
     if (!r.ok) throw new Error('rebind');
-    expect(item(buildMenus(STATUS, r.bindings), 'tool.paint')?.keys).toBe('P');
+    expect(item(buildMenus(STATUS, r.bindings), 'tool.paint')?.keys).toBe('K');
     const save = item(buildMenus(STATUS, DEFAULT_BINDINGS), 'file.save');
     expect(actionForCombo(DEFAULT_BINDINGS, comboFromEvent(key('KeyS', { ctrl: true }))!)).toBe(save?.action);
   });
