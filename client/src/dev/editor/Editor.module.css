@@ -195,17 +195,19 @@
 /* ---------- work area: asset panel and the map ---------- */
 .workLeft {
   display: grid;
-  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-columns: 340px minmax(0, 1fr) 280px;
   min-height: 0;
 }
 .workBottom {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
   grid-template-rows: minmax(0, 1fr) 240px;
   min-height: 0;
 }
-/* The asset panel comes first in the markup; at the bottom it is drawn below the map. */
+/* The asset panel comes first in the markup; at the bottom it is drawn below the map and the properties. */
 .workBottom > .assets {
   grid-row: 2;
+  grid-column: 1 / -1;
 }
 
 .viewport {
@@ -802,4 +804,141 @@
 }
 .keysRowOn {
   background: var(--panel-3);
+}
+
+/* ---------- properties of the selection or the tool ---------- */
+.props {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  font-size: 12px;
+}
+.propsHead {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-bright);
+}
+.propsGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 3px;
+}
+.propsGroup legend {
+  padding: 0 4px;
+  color: var(--dim);
+}
+.propsList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--dim);
+}
+.checkRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.inputBad,
+.field .inputBad {
+  border-color: var(--bad);
+  outline-color: var(--bad);
+}
+.linkButton {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text);
+  text-decoration: underline dotted;
+}
+.linkButtonOn {
+  color: var(--text-bright);
+  font-weight: 600;
+}
+.issueButton {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: left;
+}
+.issueButton:hover {
+  color: var(--text-bright);
+  text-decoration: underline;
+}
+
+/* ---------- location graph ---------- */
+.graphMaps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 3px;
+  font-size: 12px;
+}
+.graphMaps legend {
+  padding: 0 4px;
+  color: var(--dim);
+}
+.graphView {
+  max-height: 56vh;
+  overflow: auto;
+  background: var(--bg-deep);
+  border: 1px solid var(--line-soft);
+}
+.graphView svg {
+  display: block;
+  font-family: var(--font);
+}
+.graphNode {
+  cursor: pointer;
+}
+.graphNode:hover rect,
+.graphNode:focus-visible rect {
+  fill: var(--panel-3);
+}
+.graphLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.graphSwatch {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  vertical-align: middle;
+  background: var(--panel-2);
+  border: 2px solid;
+  border-radius: 2px;
+}
+.graphSwatchLine {
+  display: inline-block;
+  width: 18px;
+  vertical-align: middle;
+  border-top: 2px dashed var(--bad);
+}
+.graphProblems {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--warn);
 }

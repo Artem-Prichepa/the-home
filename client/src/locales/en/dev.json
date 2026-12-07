@@ -14,7 +14,13 @@
     "time": "Time",
     "minutes": "Game minutes",
     "skip": "Skip",
-    "field": { "coupons": "Coupons", "ammo": "Ammo (every kind)", "food": "Food", "hp": "HP", "level": "Level" },
+    "field": {
+      "coupons": "Coupons",
+      "ammo": "Ammo (every kind)",
+      "food": "Food",
+      "hp": "HP",
+      "level": "Level"
+    },
     "editor": {
       "title": "Battle map editor",
       "unavailable": "Unavailable: start the server with ENABLE_DEV_TOOLS=true (not in production).",
@@ -55,7 +61,11 @@
         "delete": "Delete",
         "start": "Start",
         "enemy": "Enemies",
-        "exit": "Exit"
+        "exit": "Exit",
+        "entry": "Entry",
+        "portal": "Portal",
+        "container": "Container",
+        "cells": "Cells"
       },
       "menu": {
         "file": "File",
@@ -76,17 +86,19 @@
         "edit": {
           "undo": "Undo",
           "redo": "Redo",
-          "rotate": "Rotate object",
+          "rotate": "Rotate",
           "toggleOpen": "Open / close",
           "delete": "Delete selected",
-          "deselect": "Deselect"
+          "deselect": "Deselect",
+          "duplicate": "Duplicate selection"
         },
         "view": {
           "grid": "Grid",
           "zoomIn": "Zoom in",
           "zoomOut": "Zoom out",
           "zoomFit": "Fit to window",
-          "panelSide": "Asset panel at the bottom"
+          "panelSide": "Asset panel at the bottom",
+          "graph": "Location graph…"
         },
         "tool": {
           "groupDown": "Enemy group −1",
@@ -100,7 +112,8 @@
         "objects": "Objects",
         "textures": "Textures",
         "zones": "Zones",
-        "map": "Map"
+        "map": "Map",
+        "containers": "Containers"
       },
       "toolbar": "Quick actions",
       "canvas": "Map",
@@ -174,7 +187,123 @@
         "zone_empty": "the zone is empty",
         "zone_blocked": "a mark on an impassable cell ({{x}}, {{y}})",
         "exit_unreachable": "no way from the start ({{x}}, {{y}}) to an exit",
-        "enemy_no_group": "enemy ({{x}}, {{y}}) has no group"
+        "enemy_no_group": "enemy ({{x}}, {{y}}) has no group",
+        "duplicate_id": "the id \"{{id}}\" is repeated",
+        "unknown_container": "unknown container type \"{{type}}\"",
+        "not_lockable": "\"{{id}}\" cannot be locked",
+        "invalid_lock": "invalid lock ({{reason}})",
+        "portal_blocked": "portal \"{{id}}\" on an impassable cell ({{x}}, {{y}})",
+        "no_entries": "the map has no entries",
+        "entry_blocked": "entry \"{{id}}\" on an impassable cell ({{x}}, {{y}})",
+        "portal_target_missing": "portal \"{{id}}\" leads to {{map}}/{{entry}}, which is not there",
+        "portal_unreachable": "portal \"{{id}}\" cannot be reached from the entries",
+        "container_unreachable": "container \"{{id}}\" cannot be reached from the entries"
+      },
+      "shrinkLosses": "The map gets smaller and this will be removed: objects {{objects}}, containers {{containers}}, portals {{portals}}, entries {{entries}}, enemies {{spawns}}, other marks {{marks}}, cells {{cells}} (you can undo it). Continue?",
+      "rarity": "Rarity",
+      "rarityValue": {
+        "common": "common",
+        "uncommon": "uncommon",
+        "rare": "rare",
+        "epic": "epic",
+        "legendary": "legendary"
+      },
+      "capacity": "Capacity",
+      "lootTable": "Loot table",
+      "lock": {
+        "none": "No lock.",
+        "add": "Add a lock",
+        "title": "Lock",
+        "keyId": "Key id",
+        "method": {
+          "lockpick": "lockpick",
+          "knife": "knife",
+          "force": "force",
+          "hands": "hands",
+          "key": "key"
+        },
+        "problem": {
+          "dc": "dc from {{min}} to {{max}}.",
+          "no_methods": "At least one method is needed.",
+          "unknown_method": "Unknown method.",
+          "duplicate_method": "A method is repeated.",
+          "key_without_id": "The key method needs a key id.",
+          "key_id_without_key": "There is a key id but no key method.",
+          "key_id": "Key id: lowercase latin letters, digits, _ and -."
+        },
+        "remove": "Remove the lock"
+      },
+      "props": {
+        "title": "Properties",
+        "kind": {
+          "object": "Object",
+          "container": "Container",
+          "portal": "Portal",
+          "entry": "Entry"
+        },
+        "badId": "Only lowercase latin letters, digits and hyphens.",
+        "duplicateId": "This id is already on the map.",
+        "uidOnSave": "given on save",
+        "startsOpen": "Open at the start",
+        "label": "Label",
+        "targetMap": "Leads to: map",
+        "targetEntry": "Entry on that map",
+        "zoneExit": "Out to the Zone",
+        "thisMap": "this map",
+        "noFile": "no file",
+        "noEntry": "no such entry",
+        "entryHelp": "An entry is the cell where the hero stands on arriving at the map. A click puts an entry; a click on an entry selects and drags it.",
+        "portalHelp": "A click puts a portal of this size (red means it cannot go there: a wall, a solid object or a container). A click on a portal selects and drags it.",
+        "containerHelp": "Pick the type in the Containers tab. A click puts the container, R rotates it. Red means the place is taken.",
+        "behavior": "Behaviour",
+        "behaviorValue": {
+          "sleep": "sleeps",
+          "patrol": "patrols",
+          "guard": "guards"
+        },
+        "alertRadius": "Alert radius",
+        "byDefault": "default",
+        "groupHelp": "Behaviour and radius are shared by every mark of the group. A click on the map puts or removes a mark of the group.",
+        "keep": "keep",
+        "hazard": "Hazard (id)",
+        "cellMode": "Mode",
+        "cellModeValue": {
+          "brush": "brush",
+          "rect": "rectangle"
+        },
+        "presetWall": "Wall",
+        "presetClear": "Clear",
+        "cellsHelp": "The brush or a rectangle overrides cell properties. Clear (every field on keep) removes the overrides.",
+        "nothing": "Select something with the Select tool, or pick a tool.",
+        "counts": "Entries: {{entries}} · portals: {{portals}} · containers: {{containers}}"
+      },
+      "graph": {
+        "source": "Show",
+        "custom": "Chosen maps",
+        "startMap": "Start map",
+        "startEntry": "Start entry",
+        "maps": "Maps",
+        "plan": "This location is in the plan mode: it has no battle maps.",
+        "zone": "Zone",
+        "status": {
+          "start": "start",
+          "ok": "reachable",
+          "unreachable": "unreachable",
+          "missing": "no file",
+          "zone": "out to the Zone"
+        },
+        "brokenArrow": "portal leads nowhere",
+        "clickHint": "A click on a map opens it.",
+        "ok": "All is well: every map is reachable and every portal leads somewhere.",
+        "missingMaps": "No valid files: {{list}}",
+        "startEntryMissing": "The start map has no start entry.",
+        "unreachable": "Not reachable from the start: {{list}}",
+        "missingTarget": "{{map}}: portal {{portal}} → {{to}} ({{reason}})",
+        "problem": {
+          "outside": "the map is not in this location",
+          "map": "no map file",
+          "entry": "no such entry"
+        }
       }
     }
   },

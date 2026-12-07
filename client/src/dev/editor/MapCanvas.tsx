@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BattleCatalog, BattleMap, MapObject, Point } from '../../../../server/src/battlemap/core';
 import { clampZoom } from '../../../../server/src/battlemap/editor/actions';
@@ -26,6 +26,8 @@ interface MapCanvasProps {
   cursor: Point | null;
   onCellDown: (cell: Point, e: { button: number }) => void;
   onCellHover: (cell: Point | null, e: { buttons: number }) => void;
+  /** SVG drawn over the map (the editor's parts layer). */
+  children?: ReactNode;
 }
 
 const typing = (target: EventTarget | null) => {
@@ -37,7 +39,7 @@ const typing = (target: EventTarget | null) => {
  * The map in a viewport that scrolls both ways. Panning: drag with the middle button, or hold Space and drag.
  * Ctrl + wheel zooms (25..200 %) around the pointer.
  */
-export function MapCanvas({ map, catalog, overlays, grid, zoom, onZoom, anchor, viewport, highlightObject, ghost, cursor, onCellDown, onCellHover }: MapCanvasProps) {
+export function MapCanvas({ map, catalog, overlays, grid, zoom, onZoom, anchor, viewport, highlightObject, ghost, cursor, onCellDown, onCellHover, children }: MapCanvasProps) {
   const { t } = useTranslation();
   const [space, setSpace] = useState(false);
   const spaceRef = useRef(false);
@@ -176,7 +178,9 @@ export function MapCanvas({ map, catalog, overlays, grid, zoom, onZoom, anchor, 
             if (e.button === 0 && !spaceRef.current) onCellDown(cell, e);
           }}
           onCellHover={(cell, e) => onCellHover(pan.current ? null : cell, pan.current ? { buttons: 0 } : e)}
-        />
+        >
+          {children}
+        </BattleMapView>
       </div>
     </div>
   );

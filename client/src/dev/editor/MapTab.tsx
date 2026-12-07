@@ -64,7 +64,7 @@ function MapForm({ map, onInfo, onResize }: { map: BattleMap; onInfo: MapTabProp
     const h = Number(height);
     if (!validMapSize(w) || !validMapSize(h)) return setError(t('dev.editor.badSize', { min: MAP_SIZE.min, max: MAP_SIZE.max }));
     setError(null);
-    if ((w < map.width || h < map.height) && !window.confirm(t('dev.editor.shrink'))) return;
+    // A smaller map: the page asks first, with what would be lost.
     onResize(w, h);
   };
 

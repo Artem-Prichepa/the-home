@@ -22,14 +22,16 @@ interface StatusBarProps {
   /** The selected object, if any. */
   selection: string | null;
   message: StatusMessage | null;
-  /** Errors of the last save or open: the map was not saved. */
+  /** Errors of the map (checked as you edit): saving is refused while there are any. */
   issues: MapIssue[];
-  /** Zone warnings of the last save or open: the map was saved anyway. */
+  /** Warnings of the map: they never block saving. */
   warnings: MapIssue[];
+  /** A click on a problem in the list: show it on the map. */
+  onIssue: (issue: MapIssue) => void;
 }
 
 /** A red (errors) or yellow (warnings) badge with a count; a click opens the list. */
-function ProblemList({ kind, list }: { kind: 'error' | 'warning'; list: MapIssue[] }) {
+function ProblemList({ kind, list, onIssue }: { kind: 'error' | 'warning'; list: MapIssue[]; onIssue: (issue: MapIssue) => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   if (!list.length) return null;
@@ -44,7 +46,9 @@ function ProblemList({ kind, list }: { kind: 'error' | 'warning'; list: MapIssue
           {warning && <li className={s.listNote}>{t('dev.editor.warningsNote')}</li>}
           {list.map((issue, i) => (
             <li key={i}>
-              <code>{issue.path || '—'}</code>: {t(`dev.editor.issue.${issue.code}`, { ...issue.params, defaultValue: issue.code })}
+              <button type="button" className={s.issueButton} onClick={() => onIssue(issue)}>
+                <code>{issue.path || '—'}</code>: {t(`dev.editor.issue.${issue.code}`, { ...issue.params, defaultValue: issue.code })}
+              </button>
             </li>
           ))}
         </ul>
@@ -54,7 +58,7 @@ function ProblemList({ kind, list }: { kind: 'error' | 'warning'; list: MapIssue
 }
 
 /** The bottom line: the cell under the pointer, the tool, what is picked, the last message, errors and warnings. */
-export function StatusBar({ hover, ground, info, tool, picked, selection, message, issues, warnings }: StatusBarProps) {
+export function StatusBar({ hover, ground, info, tool, picked, selection, message, issues, warnings, onIssue }: StatusBarProps) {
   const { t } = useTranslation();
   const yesNo = (v: boolean) => (v ? t('dev.editor.yes') : t('dev.editor.no'));
 
@@ -84,8 +88,8 @@ export function StatusBar({ hover, ground, info, tool, picked, selection, messag
           {message.text}
         </span>
       )}
-      <ProblemList kind="error" list={issues} />
-      <ProblemList kind="warning" list={warnings} />
+      <ProblemList kind="error" list={issues} onIssue={onIssue} />
+      <ProblemList kind="warning" list={warnings} onIssue={onIssue} />
     </footer>
   );
 }

@@ -15,3 +15,7 @@ export const OVERLAY_FILL = {
   halfCover: '#d8c03070',
   noSight: '#000000a0',
 } as const;
+
+/** Muted colours of enemy groups 1..9 on the map (a group keeps its colour on every cell). */
+export const GROUP_FILL = ['#c0303080', '#c0703080', '#a0a03080', '#30a07080', '#3090a080', '#5060c080', '#8050b080', '#b0409080', '#80808080'] as const;
+export const groupFill = (group: number | undefined): string => (group ? GROUP_FILL[(group - 1) % GROUP_FILL.length] : '#60606080');

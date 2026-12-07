@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BattleCatalog, ObjectDef } from '../../../../server/src/battlemap/core';
 import { buildFolderTree, folderAncestors, NO_FOLDER, objectLabel, objectsInFolder, searchObjects, type FolderNode } from '../../../../server/src/battlemap/folders';
@@ -44,19 +44,43 @@ interface ObjectsTabProps {
 
 /** Folder tree, search and thumbnails of the catalog objects; a click picks the object for placing. */
 export function ObjectsTab({ catalog, objectId, onPick }: ObjectsTabProps) {
+  return <CatalogBrowser items={catalog.objects} picked={objectId} onPick={onPick} prefKey="objects" tip={(def) => <ObjectTip def={def} />} />;
+}
+
+/** What a catalog browser shows of one entry (objects.json and containers.json entries both fit). */
+export interface BrowsableItem {
+  id: string;
+  folder?: string;
+  label?: string;
+  footprint: { w: number; h: number };
+  sprite: string;
+}
+
+interface CatalogBrowserProps<T extends BrowsableItem> {
+  items: readonly T[];
+  picked: string;
+  onPick: (id: string) => void;
+  /** Where the folder, the open folders and the thumbnail size are remembered (`objects`, `containers`). */
+  prefKey: string;
+  tip: (item: T) => ReactNode;
+}
+
+/** Folder tree, search and thumbnails of a catalog; a click picks the item for placing. */
+export function CatalogBrowser<T extends BrowsableItem>({ items, picked, onPick, prefKey, tip: tipOf }: CatalogBrowserProps<T>) {
   const { t } = useTranslation();
   const tip = useTip();
+  const objectId = picked;
   const [query, setQuery] = useState('');
-  const [folder, setFolder] = usePref('objects.folder', parseFolder);
-  const [expanded, setExpanded] = usePref('objects.expanded', parseList);
-  const [withSub, setWithSub] = usePref('objects.withSubfolders', oneOf([true, false], true));
-  const [size, setSize] = usePref('objects.thumbSize', oneOf(['small', 'large'] as const, 'large'));
+  const [folder, setFolder] = usePref(`${prefKey}.folder`, parseFolder);
+  const [expanded, setExpanded] = usePref(`${prefKey}.expanded`, parseList);
+  const [withSub, setWithSub] = usePref(`${prefKey}.withSubfolders`, oneOf([true, false], true));
+  const [size, setSize] = usePref(`${prefKey}.thumbSize`, oneOf(['small', 'large'] as const, 'large'));
 
-  const tree = useMemo(() => buildFolderTree(catalog.objects), [catalog]);
+  const tree = useMemo(() => buildFolderTree(items), [items]);
   const searching = query.trim().length > 0;
   const shown = useMemo(
-    () => (searching ? searchObjects(catalog.objects, query) : objectsInFolder(catalog.objects, folder, withSub)),
-    [catalog, query, searching, folder, withSub],
+    () => (searching ? searchObjects(items, query) : objectsInFolder(items, folder, withSub)),
+    [items, query, searching, folder, withSub],
   );
 
   const toggle = (path: string) => setExpanded((list) => (list.includes(path) ? list.filter((p) => p !== path) : [...list, path]));
@@ -124,7 +148,7 @@ export function ObjectsTab({ catalog, objectId, onPick }: ObjectsTabProps) {
                 aria-pressed={objectId === def.id}
                 aria-label={`${objectLabel(def)} (${def.id})`}
                 onClick={() => onPick(def.id)}
-                {...tip(() => <ObjectTip def={def} />)}
+                {...tip(() => tipOf(def))}
               >
                 <Thumb src={def.sprite} id={def.id} aspect={def.footprint.w / def.footprint.h} />
                 <span className={s.thumbLabel}>{objectLabel(def)}</span>

@@ -1,8 +1,9 @@
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { BattleCatalog, BattleMap } from '../../../../server/src/battlemap/core';
+import type { BattleCatalog, BattleMap, ContainerCatalog } from '../../../../server/src/battlemap/core';
 import { TABS, type ActionId, type AssetTab, type Bindings, type PanelSide, type Tool } from '../../../../server/src/battlemap/editor/actions';
 import { cx } from '../../cx';
+import { ContainersTab } from './ContainersTab';
 import { actionTip } from './labels';
 import { MapTab } from './MapTab';
 import { ObjectsTab } from './ObjectsTab';
@@ -15,6 +16,9 @@ interface AssetPanelProps {
   side: PanelSide;
   tab: AssetTab;
   catalog: BattleCatalog;
+  containers: ContainerCatalog;
+  containerType: string;
+  onPickContainer: (type: string) => void;
   map: BattleMap | null;
   bindings: Bindings;
   tool: Tool;
@@ -32,7 +36,7 @@ interface AssetPanelProps {
 }
 
 /**
- * The asset panel: named tabs (objects, textures, zones, map), each with its key. Every tab stays mounted and
+ * The asset panel: named tabs (objects, containers, textures, zones, map), each with its key. Every tab stays mounted and
  * only the active one is shown, so a search or a scroll position survives switching tabs.
  */
 export const AssetPanel = memo(function AssetPanel(props: AssetPanelProps) {
@@ -64,6 +68,7 @@ export const AssetPanel = memo(function AssetPanel(props: AssetPanelProps) {
       {TABS.map((id) => (
         <div key={id} role="tabpanel" id={`asset-panel-${id}`} aria-labelledby={`asset-tab-${id}`} hidden={tab !== id} className={s.tabBody}>
           {id === 'objects' && <ObjectsTab catalog={catalog} objectId={objectId} onPick={props.onPickObject} />}
+          {id === 'containers' && <ContainersTab containers={props.containers} type={props.containerType} onPick={props.onPickContainer} />}
           {id === 'textures' && <TexturesTab catalog={catalog} texture={texture} onPick={props.onPickTexture} />}
           {id === 'zones' && <ZonesTab zones={map?.zones ?? null} tool={tool} group={group} bindings={bindings} onAction={onAction} onGroup={props.onGroup} />}
           {id === 'map' && (

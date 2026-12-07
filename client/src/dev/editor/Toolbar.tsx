@@ -9,7 +9,19 @@ import { useTip } from './tooltip';
 import { ZONE_STYLE } from './zones';
 import s from './Editor.module.css';
 
-const TOOL_ICON: Partial<Record<Tool, IconName>> = { paint: 'paint', fill: 'fill', erase: 'erase', object: 'object', select: 'select', rotate: 'rotate', delete: 'delete' };
+const TOOL_ICON: Partial<Record<Tool, IconName>> = {
+  paint: 'paint',
+  fill: 'fill',
+  erase: 'erase',
+  object: 'object',
+  select: 'select',
+  rotate: 'rotate',
+  delete: 'delete',
+  entry: 'entry',
+  portal: 'portal',
+  container: 'container',
+  cells: 'cells',
+};
 const ZONE_OF: Partial<Record<Tool, keyof typeof ZONE_STYLE>> = { start: 'start', enemy: 'enemy', exit: 'exit' };
 
 interface ToolbarProps {
@@ -68,11 +80,13 @@ export const Toolbar = memo(function Toolbar({ status, bindings, onAction }: Too
       {button('view.zoomFit', <Icon name="fit" />)}
       <span className={s.toolSep} />
       {button('view.grid', <Icon name="grid" />, status.grid)}
+      {button('view.graph', <Icon name="graph" />)}
       {status.hasSelection && (
         <>
           <span className={s.toolSep} />
           <span className={s.zoomValue}>{t('dev.editor.status.selected')}:</span>
-          {button('edit.rotate', <Icon name="rotate" />)}
+          {isActionEnabled('edit.rotate', status) && button('edit.rotate', <Icon name="rotate" />)}
+          {isActionEnabled('edit.duplicate', status) && button('edit.duplicate', <Icon name="duplicate" />)}
           {status.selectionOpenable && button('edit.toggleOpen', <Icon name="door" />)}
           {button('edit.delete', <Icon name="delete" />)}
         </>

@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, type MouseEvent, type PointerEvent } from 'react';
+import { memo, useMemo, useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   catalogIndex,
@@ -38,6 +38,8 @@ export interface BattleMapViewProps {
   cursor?: Point | null;
   /** 1 = 64 px per cell. */
   scale?: number;
+  /** Extra SVG drawn above the overlays in map pixels (the editor's entries, portals and containers). */
+  children?: ReactNode;
 }
 
 /** A picture URL, or `null` when it is missing or failed to load (the placeholder is drawn then). */
@@ -165,6 +167,7 @@ export function BattleMapView({
   ghost = null,
   cursor = null,
   scale = 1,
+  children,
 }: BattleMapViewProps) {
   const { t } = useTranslation();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -221,6 +224,7 @@ export function BattleMapView({
         <ObjectsLayer objects={map.objects} catalog={catalog} picture={picture} />
         {showGrid && <GridLayer width={map.width} height={map.height} />}
         <OverlayLayer overlays={overlays} />
+        {children}
         {ghost && <g pointerEvents="none">{drawObject(ghost, 'ghost', catalog, picture, 0.55)}</g>}
         {cursor && (
           <rect x={cursor.x * CELL_PX + 1} y={cursor.y * CELL_PX + 1} width={CELL_PX - 2} height={CELL_PX - 2} fill="none" stroke="#ffffff" strokeWidth={3} pointerEvents="none" />
