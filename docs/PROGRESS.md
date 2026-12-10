@@ -332,3 +332,9 @@
   - Колонки `runs.world_seed` і `runs.season`, міграція `20261211120000_world_seed` (лише локально); старі забіги — `legacy`, як раніше.
   - `season` у відповіді й рейтингу, фільтр рейтингу за сезоном.
   - Тести: `world-seed.test.ts`, доповнені `contracts`, `api`, `run-replace`, e2e.
+- [x] Картки класів (`agent-task-classes-2.md`):
+  - поля `nickname`, `tagline`, `summary`, `strengths`, `weaknesses` (uk/en) у `classes.json`, схемі й `ClassDef`;
+  - валідатор: позивні унікальні й не назви класів; «Глиба» — `tough`;
+  - тексти звірено з ефектами в коді (таблиця в `DECISIONS.md`).
+
+  Клієнтська робота чату (`ClassPicker`, `BestiaryTab` тощо) проходить lint, typecheck, test і build без змін. Тесту `ClassPicker` немає, бо в клієнті нема Testing Library і jsdom. e2e: до 25 забігів замість 10.
