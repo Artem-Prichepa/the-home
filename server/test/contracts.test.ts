@@ -99,20 +99,24 @@ describe.each<[string, Impl, boolean]>([
     expect(await repos.runs.findById(9999)).toBeNull();
   });
 
-  test('leaderboard: only finished runs, ordered by each metric, login only', async () => {
+  test('leaderboard: only finished runs of the season asked for, ordered by each metric, login and season only', async () => {
     const repos = await impl.make();
     const a = await repos.users.create('alpha', 'h');
     const b = await repos.users.create('beta', 'h');
     await finished(repos, a.id, { elapsedMinutes: 5 * 1440, kills: 2, couponsEarnedTotal: 300, clearScore: 1 });
     await finished(repos, b.id, { elapsedMinutes: 2 * 1440, kills: 9, couponsEarnedTotal: 50, clearScore: 7 });
     await repos.runs.create(engine.createRun(a.id, 1)); // still active: never on the board
-    const logins = async (type: 'days' | 'kills' | 'coupons' | 'clears') => (await repos.leaderboard.top(type, 10)).map((e) => e.login);
+    // Another season's run: only on that season's board.
+    await finished(repos, b.id, { season: 's2', worldSeed: 5, kills: 99 });
+    const logins = async (type: 'days' | 'kills' | 'coupons' | 'clears') => (await repos.leaderboard.top(type, 10, 'legacy')).map((e) => e.login);
     expect(await logins('days')).toEqual(['alpha', 'beta']);
     expect(await logins('kills')).toEqual(['beta', 'alpha']);
     expect(await logins('coupons')).toEqual(['alpha', 'beta']);
     expect(await logins('clears')).toEqual(['beta', 'alpha']);
-    const top = await repos.leaderboard.top('days', 1);
-    expect(top).toEqual([{ rank: 1, login: 'alpha', days: 6, coupons: 300, kills: 2, clears: 0, clearScore: 1 }]);
+    const top = await repos.leaderboard.top('days', 1, 'legacy');
+    expect(top).toEqual([{ rank: 1, login: 'alpha', season: 'legacy', days: 6, coupons: 300, kills: 2, clears: 0, clearScore: 1 }]);
+    expect((await repos.leaderboard.top('kills', 10, 's2')).map((e) => [e.login, e.kills, e.season])).toEqual([['beta', 99, 's2']]);
+    expect(await repos.leaderboard.top('kills', 10, 's3')).toEqual([]);
   });
 });
 

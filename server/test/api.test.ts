@@ -7,7 +7,10 @@ import { createMemoryRepositories } from '../src/repo/memory';
 import { createPrismaRepositories } from '../src/repo/prisma';
 import { createServer } from '../src/server';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from './db';
+import { loadWorldConfig } from '../src/content/world';
 import { fastClock } from './helpers';
+
+const world = loadWorldConfig();
 
 import type { ContentView, RunView } from '../src/engine/view';
 import type { LeaderboardEntry } from '../src/repo/interfaces';
@@ -24,6 +27,7 @@ interface ApiBody {
   locations: ContentView['locations'];
   links: ContentView['links'];
   entries: LeaderboardEntry[];
+  season: string;
 }
 
 function client(base: string) {
@@ -104,6 +108,9 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     expect(created.status).toBe(201);
     const id = created.body.run.id as number;
     expect(created.body.run.clock.paused).toBe(true);
+    // The run names its season; no seed of any kind leaves the server (the world's could be guessed from it).
+    expect(created.body.run.season).toBe(world.season);
+    expect(JSON.stringify(created.body)).not.toMatch(/seed/i);
     expect((await api.post('/runs', {})).body.error.code).toBe('run_exists');
     // Characteristic points: the client only asks for "+1"; a new hero has no free points yet.
     expect(created.body.run.hero.statPoints).toBe(0);
@@ -148,11 +155,15 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     expect(dead.body.run.status).toBe('dead');
     expect((await api.post(`/runs/${id}/advance`, { minutes: 1 })).body.error.code).toBe('run_over');
     for (const type of ['days', 'coupons', 'kills', 'clears']) {
+      // Without a season: the current one (server/content/world.json), named in the answer and in every row.
       const board = await api.get(`/leaderboard?type=${type}`);
-      expect(board.body.entries).toEqual([expect.objectContaining({ rank: 1, login: 'tester', days: 1 })]);
-      expect(Object.keys(board.body.entries[0]).sort()).toEqual(['clearScore', 'clears', 'coupons', 'days', 'kills', 'login', 'rank']);
+      expect(board.body.season).toBe(world.season);
+      expect(board.body.entries).toEqual([expect.objectContaining({ rank: 1, login: 'tester', days: 1, season: world.season })]);
+      expect(Object.keys(board.body.entries[0]).sort()).toEqual(['clearScore', 'clears', 'coupons', 'days', 'kills', 'login', 'rank', 'season']);
     }
+    expect((await api.get(`/leaderboard?type=days&season=legacy`)).body.entries).toEqual([]);
     expect((await api.get('/leaderboard?type=hacks')).status).toBe(400);
+    expect((await api.get('/leaderboard?type=days&season=Bad%20Season')).status).toBe(400);
     expect((await api.post('/runs', {})).status).toBe(201);
   });
 

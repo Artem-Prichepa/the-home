@@ -12,6 +12,8 @@ import { compareGear, type GearComparison } from '../engine/hero/gear';
 import { CUSTOM_CLASS, ENCOUNTER_ACTIONS, GameError, SLOTS, STATS, type Content, type DomainEvent, type RunState } from '../engine/types';
 import { buildContentView, buildRunView, type RunView } from '../engine/view';
 import { ActiveRunExistsError, type LeaderboardType, type Repositories } from '../repo/interfaces';
+import { loadWorldConfig } from '../content/world';
+import type { WorldConfig } from '../engine/worldSeed';
 import { asyncHandler } from './async';
 import { clockAllowance, spendAllowance } from './clockGuard';
 import type { AuthedRequest } from './auth';
@@ -40,6 +42,8 @@ export class GameService {
     private readonly devTesterLogin: string | null = null,
     /** Real time in ms (tests and the e2e script pass a faster clock). */
     private readonly now: () => number = Date.now,
+    /** The shared world new runs are made in (server/content/world.json, WORLD_SEED / WORLD_SEASON). */
+    readonly world: WorldConfig = loadWorldConfig(),
   ) {
     this.engine = new GameEngine(content);
   }
@@ -168,7 +172,7 @@ export class GameService {
     return this.exclusive(userId, async () => {
       // Built first (the engine is pure): a refused class or allocation leaves the current run untouched.
       // The seed is the only randomness that comes from outside the engine.
-      let fresh = this.engine.createRun(userId, randomInt(1, 2 ** 31 - 1), stats, classId);
+      let fresh = this.engine.createRun(userId, randomInt(1, 2 ** 31 - 1), stats, classId, this.world);
       if (this.devTesterLogin && (await this.repos.users.findById(userId))?.login.toLowerCase() === this.devTesterLogin.toLowerCase()) {
         fresh = this.engine.dev(fresh, new TesterKitCommand()).run;
       }
@@ -185,8 +189,9 @@ export class GameService {
     });
   }
 
-  async leaderboard(type: LeaderboardType) {
-    return { type, entries: await this.repos.leaderboard.top(type, this.content.balance.leaderboard.limit) };
+  /** A board of one season: the current one unless another is asked for (`legacy`: runs from before the seasons). */
+  async leaderboard(type: LeaderboardType, season: string = this.world.season) {
+    return { type, season, entries: await this.repos.leaderboard.top(type, this.content.balance.leaderboard.limit, season) };
   }
 }
 
@@ -222,7 +227,7 @@ const schemas = {
   npc: z.object({ npcId: id, action: id, itemId: id.optional(), qty: z.number().int().min(1).max(999).optional() }),
   camp: z.object({ hours: z.number().int().min(1).max(24) }),
   cancel: z.object({ how: z.enum(['stop', 'return', 'cancel']).optional() }),
-  board: z.object({ type: z.enum(['days', 'coupons', 'kills', 'clears']) }),
+  board: z.object({ type: z.enum(['days', 'coupons', 'kills', 'clears']), season: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,31}$/).optional() }),
   portal: z.object({ portalId: id }).strict(),
   engage: z.object({ enemyUid: id }).strict(),
   // An object is referred to by its `uid` (or, on a map saved before uids, by its index in the map's `objects`).
@@ -268,8 +273,8 @@ export function gameRouter(service: GameService): Router {
   router.get(
     '/leaderboard',
     asyncHandler(async (req, res) => {
-      const { type } = schemas.board.parse(req.query);
-      res.json(await service.leaderboard(type));
+      const { type, season } = schemas.board.parse(req.query);
+      res.json(await service.leaderboard(type, season));
     }),
   );
 

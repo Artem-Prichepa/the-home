@@ -52,16 +52,17 @@ const ORDER: Record<LeaderboardType, Prisma.RunOrderByWithRelationInput> = {
 export class PrismaLeaderboardRepository implements LeaderboardRepository {
   constructor(private readonly db: Db) {}
 
-  async top(type: LeaderboardType, limit: number): Promise<LeaderboardEntry[]> {
+  async top(type: LeaderboardType, limit: number, season: string): Promise<LeaderboardEntry[]> {
     const rows = await this.db.run.findMany({
-      where: { status: 'dead' },
+      where: { status: 'dead', season },
       orderBy: [ORDER[type], { id: 'asc' }],
       take: limit,
-      select: { elapsedMinutes: true, couponsEarnedTotal: true, kills: true, clears: true, clearScore: true, user: { select: { login: true } } },
+      select: { elapsedMinutes: true, couponsEarnedTotal: true, kills: true, clears: true, clearScore: true, season: true, user: { select: { login: true } } },
     });
     return rows.map((r, i) => ({
       rank: i + 1,
       login: r.user.login,
+      season: r.season,
       days: Math.floor(r.elapsedMinutes / 1440) + 1,
       coupons: r.couponsEarnedTotal,
       kills: r.kills,

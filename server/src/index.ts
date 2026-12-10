@@ -1,16 +1,20 @@
 import { BATTLEMAPS_DIR } from './battlemap/store';
 import { GAME_TITLE, loadServerConfig, type ServerConfig } from './config';
+import { loadWorldConfig } from './content/world';
 import { createPrismaClient } from './db/prisma';
 import { ensureDevTester } from './dev/tester';
 import { seedFromFiles } from './db/seed';
 import type { Repositories } from './repo/interfaces';
 import { createMemoryRepositories } from './repo/memory';
 import { createPrismaRepositories } from './repo/prisma';
+import type { WorldConfig } from './engine/worldSeed';
 import { createServer } from './server';
 
 let config: ServerConfig;
+let world: WorldConfig;
 try {
   config = loadServerConfig();
+  world = loadWorldConfig();
 } catch (e) {
   // A missing or wrong variable: one clear line instead of a stack trace.
   console.error(e instanceof Error ? e.message : e);
@@ -48,7 +52,9 @@ if (config.devTools) {
 
 if (config.battleMapEditor) console.warn(`Battle map editor ON (ENABLE_DEV_TOOLS): /api/dev/battlemaps writes to ${BATTLEMAPS_DIR}.`);
 
+console.log(`World: season "${world.season}" (new runs are made in it; the seed is never sent to clients).`);
 const app = await createServer(repos, {
+  world,
   jwtSecret: config.jwtSecret,
   corsOrigins: config.corsOrigins,
   production: config.production,

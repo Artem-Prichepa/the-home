@@ -101,7 +101,7 @@ export class MemoryLeaderboardRepository implements LeaderboardRepository {
     private readonly users: UserRepository,
   ) {}
 
-  async top(type: LeaderboardType, limit: number): Promise<LeaderboardEntry[]> {
+  async top(type: LeaderboardType, limit: number, season: string): Promise<LeaderboardEntry[]> {
     const key: Record<LeaderboardType, (r: RunState) => number> = {
       days: (r) => r.elapsedMinutes,
       coupons: (r) => r.couponsEarnedTotal,
@@ -109,13 +109,14 @@ export class MemoryLeaderboardRepository implements LeaderboardRepository {
       clears: (r) => r.clearScore,
     };
     const runs = [...this.runs.runs.values()]
-      .filter((r) => r.status === 'dead')
+      .filter((r) => r.status === 'dead' && r.season === season)
       .sort((a, b) => key[type](b) - key[type](a) || a.id - b.id)
       .slice(0, limit);
     const logins = await Promise.all(runs.map(async (r) => (await this.users.findById(r.userId))?.login ?? '?'));
     return runs.map((r, i) => ({
       rank: i + 1,
       login: logins[i],
+      season: r.season,
       days: Math.floor(r.elapsedMinutes / 1440) + 1,
       coupons: r.couponsEarnedTotal,
       kills: r.kills,

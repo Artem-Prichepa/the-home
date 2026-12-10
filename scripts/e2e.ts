@@ -28,6 +28,7 @@ interface ApiBody extends ContentView {
   applied?: number;
   error: { code: string; params: Record<string, unknown> };
   entries: LeaderboardEntry[];
+  season: string;
   exploration?: ExplorationView | null;
 }
 
@@ -389,7 +390,9 @@ async function main(): Promise<void> {
         const board = await call('GET', `/leaderboard?type=${type}`);
         const row = board.body.entries.find((e) => e.login === login);
         assert(row, `the run appears on the ${type} board`);
-        assert(Object.keys(row).sort().join() === 'clearScore,clears,coupons,days,kills,login,rank', 'boards show only the login and numbers');
+        // The login, the season label and numbers only: no user id, no seed.
+        assert(Object.keys(row).sort().join() === 'clearScore,clears,coupons,days,kills,login,rank,season', 'boards show only the login, the season and numbers');
+        assert(row.season === board.body.season && !/seed/i.test(JSON.stringify(board.body)), 'a board is of the current season and names no seed');
       }
       pass('leaderboard', `login ${login} on all 4 boards (days / coupons / kills / clears)`);
     }

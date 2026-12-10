@@ -4,6 +4,8 @@ import { loadExplorationLibrary } from './battlemap/exploration';
 import { BATTLEMAPS_DIR, BattleMapStore } from './battlemap/store';
 import { buildContent, loadBalance, withFileContent } from './content/loader';
 import type { DevToolsConfig } from './config';
+import { loadWorldConfig } from './content/world';
+import type { WorldConfig } from './engine/worldSeed';
 import { GameError } from './engine/types';
 import { AuthService, authRouter } from './http/auth';
 import { battleMapRouter } from './http/battlemaps';
@@ -26,6 +28,8 @@ export interface ServerOptions {
   explorationMapsDir?: string;
   /** See AppDeps.trustProxy. */
   trustProxy?: number;
+  /** The shared world of new runs (server/content/world.json and WORLD_SEED / WORLD_SEASON when absent). */
+  world?: WorldConfig;
   /** Real time in ms for the clock check (Date.now when absent; tests and the e2e script pass a faster one). */
   now?: () => number;
   /** Request budgets per IP; balance.json `http` when absent (tests may pass their own). */
@@ -47,7 +51,8 @@ export async function createServer(repos: Repositories, options: ServerOptions):
   const exploration = await loadExplorationLibrary(new BattleMapStore(options.explorationMapsDir ?? BATTLEMAPS_DIR), content.locationList);
   for (const problem of exploration.problems) console.warn(`Exploration off (entered as a plan): ${problem}`);
   content.exploration = exploration.library;
-  const game = new GameService(repos, content, options.devTools?.login ?? null, options.now);
+  const world = options.world ?? loadWorldConfig();
+  const game = new GameService(repos, content, options.devTools?.login ?? null, options.now, world);
   const limits = { auth: options.rateLimits?.auth ?? content.balance.http.authLimit, api: options.rateLimits?.api ?? content.balance.http.apiLimit };
   return createApp({
     corsOrigins: options.corsOrigins,

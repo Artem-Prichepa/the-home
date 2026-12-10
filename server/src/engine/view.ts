@@ -240,6 +240,8 @@ export function buildRunView(run: RunState, content: Content) {
       autoPause: run.autoPause,
       state: clockStateOf(run).name,
     },
+    /** The season of the run's world (the label; the seed itself is never sent). */
+    season: run.season,
     hero: {
       level: run.hero.level,
       xp: run.hero.xp,

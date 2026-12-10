@@ -63,6 +63,8 @@ export type LeaderboardType = 'days' | 'coupons' | 'kills' | 'clears';
 export interface LeaderboardEntry {
   rank: number;
   login: string;
+  /** The season of the run (the label only, never the world's seed). */
+  season: string;
   days: number;
   coupons: number;
   kills: number;
@@ -71,8 +73,8 @@ export interface LeaderboardEntry {
 }
 
 export interface LeaderboardRepository {
-  /** Finished runs only; every board is a plain ORDER BY. */
-  top(type: LeaderboardType, limit: number): Promise<LeaderboardEntry[]>;
+  /** Finished runs of one season only; every board is a plain ORDER BY. */
+  top(type: LeaderboardType, limit: number, season: string): Promise<LeaderboardEntry[]>;
 }
 
 export interface Repositories {

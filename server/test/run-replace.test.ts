@@ -5,7 +5,7 @@ import { GameService } from '../src/http/game';
 import { ActiveRunExistsError, type Repositories } from '../src/repo/interfaces';
 import { createMemoryRepositories } from '../src/repo/memory';
 import { createPrismaRepositories } from '../src/repo/prisma';
-import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from './db';
+import { createTestDatabase, insertOldRunRow, TEST_DATABASE_URL, type TestDatabase } from './db';
 import { content, engine } from './helpers';
 
 let pgDb: TestDatabase | null = null;
@@ -106,6 +106,10 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     const userId = await newUser();
     const service = new GameService(repos, content);
     const current = (await service.create(userId, undefined, false)).run!;
+    // A new run is made in the current season's world, and the storage keeps both (the seed never reaches the view).
+    const stored = (await repos.runs.findById(current.id))!;
+    expect([stored.season, stored.worldSeed]).toEqual([service.world.season, service.world.seed]);
+    expect(current.season).toBe(service.world.season);
     expect(await codeOf(service.create(userId, undefined, true, 'wizard'))).toBe('unknown_class');
     expect((await activeOf(userId)).map((r) => r.id)).toEqual([current.id]);
   });
@@ -122,9 +126,9 @@ describe.skipIf(!TEST_DATABASE_URL)('migration one_active_run in PostgreSQL', ()
   vitestIt('ends the older of two active runs as abandoned, keeps the newest; then a second active run is refused', async () => {
     const repos = createPrismaRepositories(db.db);
     const userId = (await repos.users.create('racer', 'hash')).id;
-    // Before the index a race could leave two active runs.
-    const older = await repos.runs.create(engine.createRun(userId, 1));
-    const newer = await repos.runs.create(engine.createRun(userId, 2));
+    // Before the index a race could leave two active runs (rows of that schema: no world seed yet).
+    const older = { id: await insertOldRunRow(db, userId, engine.createRun(userId, 1)) };
+    const newer = { id: await insertOldRunRow(db, userId, engine.createRun(userId, 2)) };
     await db.migrateRest();
     const a = await repos.runs.findById(older.id);
     expect([a?.status, a?.mode, a?.deathCause]).toEqual(['dead', 'dead', 'abandoned']);
