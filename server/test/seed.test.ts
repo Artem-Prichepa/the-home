@@ -85,9 +85,11 @@ describe.skipIf(!TEST_DATABASE_URL)('seed in PostgreSQL', () => {
     expect(await new PrismaCatalogRepository(db).loadAll()).toEqual(raw);
   });
 
-  it('stores the mode of a location: plan by default, a map-mode location with its maps reads back unchanged', async () => {
+  it('stores the mode of a location: plan by default, the depot and any other map-mode location with its maps read back unchanged', async () => {
     const { db } = pgDb;
-    expect((await db.location.findMany({ select: { mode: true } })).every((l) => l.mode === 'plan')).toBe(true);
+    // locations.json: the depot is the one map location (step 7 of the sublocations).
+    const modes = await db.location.findMany({ select: { id: true, mode: true }, orderBy: { id: 'asc' } });
+    expect(modes.filter((l) => l.mode === 'map').map((l) => l.id)).toEqual(['depot']);
     const mapped = {
       ...raw,
       locations: raw.locations.map((l, i) => (i === 2 ? { ...l, mode: 'map' as const, maps: ['yard', 'hall'], startMap: 'yard', startEntry: 'gate' } : l)),

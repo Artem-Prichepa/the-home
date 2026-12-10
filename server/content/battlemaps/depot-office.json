@@ -1,0 +1,94 @@
+{
+  "version": 2,
+  "id": "depot-office",
+  "name": "Склад: адмінкорпус",
+  "tags": ["depot"],
+  "width": 14,
+  "height": 10,
+  "ground": [
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"],
+    ["planks", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "planks"],
+    ["planks", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "planks"],
+    ["planks", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "planks"],
+    ["planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks", "planks"]
+  ],
+  "objects": [
+    { "id": "wall-concrete-1x1-a", "uid": "wall-concrete-1x1-a-1", "x": 0, "y": 0, "rot": 0 },
+    { "id": "wall-concrete-1x1-b", "uid": "wall-concrete-1x1-b-1", "x": 1, "y": 0, "rot": 0 },
+    { "id": "window-glass-h", "uid": "window-glass-h-1", "x": 2, "y": 0, "rot": 0, "open": false },
+    { "id": "wall-concrete-h", "uid": "wall-concrete-h-1", "x": 5, "y": 0, "rot": 0 },
+    { "id": "wall-concrete-h", "uid": "wall-concrete-h-2", "x": 7, "y": 0, "rot": 0 },
+    { "id": "window-glass-h", "uid": "window-glass-h-2", "x": 9, "y": 0, "rot": 0, "open": false },
+    { "id": "wall-concrete-1x1-c", "uid": "wall-concrete-1x1-c-1", "x": 12, "y": 0, "rot": 0 },
+    { "id": "wall-concrete-1x1-d", "uid": "wall-concrete-1x1-d-1", "x": 13, "y": 0, "rot": 0 },
+    { "id": "wall-concrete-v", "uid": "wall-concrete-v-1", "x": 0, "y": 1, "rot": 0 },
+    { "id": "wall-concrete-v", "uid": "wall-concrete-v-2", "x": 0, "y": 3, "rot": 0 },
+    { "id": "wall-concrete-v", "uid": "wall-concrete-v-3", "x": 0, "y": 5, "rot": 0 },
+    { "id": "wall-concrete-v", "uid": "wall-concrete-v-4", "x": 0, "y": 7, "rot": 0 },
+    { "id": "wall-concrete-v", "uid": "wall-concrete-v-5", "x": 13, "y": 1, "rot": 0 },
+    { "id": "wall-concrete-v", "uid": "wall-concrete-v-6", "x": 13, "y": 3, "rot": 0 },
+    { "id": "wall-concrete-v", "uid": "wall-concrete-v-7", "x": 13, "y": 5, "rot": 0 },
+    { "id": "wall-concrete-v", "uid": "wall-concrete-v-8", "x": 13, "y": 7, "rot": 0 },
+    { "id": "wall-concrete-1x1-b", "uid": "wall-concrete-1x1-b-2", "x": 0, "y": 9, "rot": 0 },
+    { "id": "wall-concrete-1x1-c", "uid": "wall-concrete-1x1-c-2", "x": 13, "y": 9, "rot": 0 },
+    { "id": "wall-concrete-h", "uid": "wall-concrete-h-3", "x": 1, "y": 9, "rot": 0 },
+    { "id": "wall-concrete-h", "uid": "wall-concrete-h-4", "x": 3, "y": 9, "rot": 0 },
+    { "id": "wall-concrete-h", "uid": "wall-concrete-h-5", "x": 5, "y": 9, "rot": 0 },
+    { "id": "wall-concrete-h", "uid": "wall-concrete-h-6", "x": 7, "y": 9, "rot": 0 },
+    { "id": "wall-concrete-h", "uid": "wall-concrete-h-7", "x": 9, "y": 9, "rot": 0 },
+    { "id": "wall-concrete-h", "uid": "wall-concrete-h-8", "x": 11, "y": 9, "rot": 0 },
+    { "id": "wall-concrete-v", "uid": "wall-concrete-v-9", "x": 7, "y": 1, "rot": 0 },
+    { "id": "wall-concrete-v", "uid": "wall-concrete-v-10", "x": 7, "y": 3, "rot": 0 },
+    { "id": "wall-concrete-h", "uid": "wall-concrete-h-9", "x": 1, "y": 5, "rot": 0 },
+    { "id": "door-wood", "uid": "door-wood-1", "x": 3, "y": 5, "rot": 0, "open": false },
+    { "id": "wall-concrete-h", "uid": "wall-concrete-h-10", "x": 4, "y": 5, "rot": 0 },
+    { "id": "wall-concrete-h", "uid": "wall-concrete-h-11", "x": 6, "y": 5, "rot": 0 },
+    { "id": "wall-concrete-h", "uid": "wall-concrete-h-12", "x": 8, "y": 5, "rot": 0 },
+    { "id": "door-wood", "uid": "door-wood-2", "x": 10, "y": 5, "rot": 0, "open": false },
+    { "id": "wall-concrete-h", "uid": "wall-concrete-h-13", "x": 11, "y": 5, "rot": 0 },
+    { "id": "stairs-wall-down", "uid": "stairs-wall-down-1", "x": 1, "y": 8, "rot": 0 },
+    { "id": "desk", "uid": "desk-1", "x": 3, "y": 2, "rot": 0 },
+    { "id": "chair-office", "uid": "chair-office-1", "x": 3, "y": 3, "rot": 0 },
+    { "id": "desk", "uid": "desk-2", "x": 9, "y": 2, "rot": 0 },
+    { "id": "chair-office", "uid": "chair-office-2", "x": 10, "y": 3, "rot": 0 },
+    { "id": "plant-dead", "uid": "plant-dead-1", "x": 12, "y": 4, "rot": 0 },
+    { "id": "decal-papers", "uid": "decal-papers-1", "x": 5, "y": 3, "rot": 0 },
+    { "id": "decal-papers", "uid": "decal-papers-2", "x": 6, "y": 7, "rot": 0 },
+    { "id": "chair-tipped", "uid": "chair-tipped-1", "x": 8, "y": 7, "rot": 0 },
+    { "id": "coat-rack", "uid": "coat-rack-1", "x": 1, "y": 4, "rot": 0 }
+  ],
+  "entries": [
+    { "id": "from-hall", "x": 2, "y": 7 }
+  ],
+  "portals": [
+    { "id": "stairs-down", "x": 1, "y": 8, "w": 3, "h": 1, "to": { "map": "depot-hall", "entry": "from-office" }, "label": "Униз" }
+  ],
+  "containers": [
+    { "id": "office-files-1", "type": "filing-cabinet", "x": 1, "y": 1, "rot": 0, "lock": { "dc": 14, "methods": ["lockpick", "knife", "force", "hands"] } },
+    { "id": "office-files-2", "type": "filing-cabinet", "x": 2, "y": 1, "rot": 0 },
+    { "id": "office-docs", "type": "doc-cabinet", "x": 6, "y": 1, "rot": 0 },
+    { "id": "office-books", "type": "bookshelf", "x": 8, "y": 1, "rot": 0 },
+    { "id": "office-safe", "type": "safe", "x": 12, "y": 1, "rot": 0, "lock": { "dc": 25, "methods": ["lockpick", "force"] } },
+    { "id": "office-briefcase", "type": "briefcase", "x": 8, "y": 3, "rot": 0, "lock": { "dc": 18, "methods": ["lockpick", "force"] } },
+    { "id": "office-cabinet", "type": "hall-cabinet", "x": 12, "y": 7, "rot": 0 }
+  ],
+  "cells": [],
+  "zones": {
+    "playerStart": [
+      { "x": 2, "y": 7 }
+    ],
+    "enemySpawn": [],
+    "exit": [
+      { "x": 1, "y": 8 },
+      { "x": 2, "y": 8 },
+      { "x": 3, "y": 8 }
+    ]
+  },
+  "sprites": ["bookshelf", "bookshelf-open", "briefcase", "briefcase-open", "chair-office", "chair-tipped", "coat-rack", "decal-papers", "desk", "doc-cabinet", "doc-cabinet-open", "door-wood", "door-wood-open", "filing-cabinet", "filing-cabinet-open", "hall-cabinet", "hall-cabinet-open", "plant-dead", "safe", "safe-open", "stairs-wall-down", "wall-concrete-1x1-a", "wall-concrete-1x1-b", "wall-concrete-1x1-c", "wall-concrete-1x1-d", "wall-concrete-h", "wall-concrete-v", "window-glass-h", "window-glass-h-open"],
+  "textures": ["cracked-concrete", "planks"]
+}

@@ -427,17 +427,18 @@ describe('locations: the mode', () => {
   const balance = loadBalance();
   const errorsOf = (patch: object) => validateContent(buildContent({ ...raw, locations: raw.locations.map((l, i) => (i === 2 ? { ...l, ...patch } : l)) }, balance));
 
-  it('every location stays in the plan mode; locations.json itself has no mode fields', () => {
+  it('the depot is the one map location (step 7); every other one stays in the plan mode without mode fields in the file', () => {
     expect(raw.locations.length).toBe(12);
-    expect(raw.locations.every((l) => l.mode === 'plan')).toBe(true);
-    const file = readJson(path.join(CONTENT_DIR, 'locations.json')) as { locations: object[] };
-    expect(file.locations.some((l) => 'mode' in l || 'maps' in l)).toBe(false);
+    expect(raw.locations.filter((l) => l.mode === 'map').map((l) => l.id)).toEqual(['depot']);
+    expect(raw.locations.find((l) => l.id === 'depot')).toMatchObject({ maps: ['depot-yard', 'depot-hall', 'depot-office'], startMap: 'depot-yard', startEntry: 'entry-zone' });
+    const file = readJson(path.join(CONTENT_DIR, 'locations.json')) as { locations: { id: string }[] };
+    expect(file.locations.filter((l) => 'mode' in l || 'maps' in l).map((l) => l.id)).toEqual(['depot']);
     expect(validateContent(buildContent(raw, balance))).toEqual([]);
   });
 
   it('the content API carries the mode; everything else about the locations is unchanged', () => {
     const view = buildContentView(buildContent(raw, balance));
-    expect(view.locations.map((l) => l.mode)).toEqual(raw.locations.map(() => 'plan'));
+    expect(view.locations.map((l) => l.mode)).toEqual(raw.locations.map((l) => (l.id === 'depot' ? 'map' : 'plan')));
     expect(view.locations.map(({ mode: _m, ...rest }) => rest)).toEqual(raw.locations.map((l) => ({ id: l.id, kind: l.kind, type: l.type, danger: l.danger, x: l.x, y: l.y, icon: l.icon })));
   });
 

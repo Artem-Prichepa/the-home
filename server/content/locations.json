@@ -37,6 +37,7 @@
         { "id": "booth", "x": 18, "y": 24, "searchMinutes": 20, "cover": 1 }
       ] },
     { "id": "depot", "kind": "point", "type": "depot", "danger": 2, "x": 22, "y": 50, "icon": "map_depot",
+      "mode": "map", "maps": ["depot-yard", "depot-hall", "depot-office"], "startMap": "depot-yard", "startEntry": "entry-zone",
       "spots": [
         { "id": "hangar", "x": 34, "y": 34, "searchMinutes": 50, "cover": 1 },
         { "id": "office", "x": 72, "y": 24, "searchMinutes": 35, "cover": 2 },
