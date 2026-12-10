@@ -1,7 +1,8 @@
 import type { Ctx } from '../events';
 import { enterLocation, leaveExploration } from '../explore/explore';
-import { addCoupons, addItem, countItem, itemDef, removeItem } from '../hero/inventory';
-import { artifactSlotsAt, heroSheet } from '../hero/stats';
+import { addCoupons, addItem, countItem, removeItem } from '../hero/inventory';
+import { checkGearChoice } from '../hero/gear';
+import { heroSheet } from '../hero/stats';
 import { doctorCost } from '../run/prices';
 import { changeHp } from '../scenes/effects';
 import { pointBehavior } from '../scenes/points';
@@ -338,30 +339,14 @@ export class TradeCommand extends Command {
 
 // ---------- Equip ----------
 
-const SLOT_TYPE: Record<Slot, string> = {
-  weapon: 'weapon',
-  armor: 'armor',
-  artifact1: 'artifact',
-  artifact2: 'artifact',
-  artifact3: 'artifact',
-};
-
 export class EquipCommand extends Command {
   /** `itemId = null` takes the item off. */
   static create(ctx: Ctx, slot: Slot, itemId: string | null): EquipCommand {
     const { run, content } = ctx;
-    if (!(slot in SLOT_TYPE)) throw new GameError('bad_slot', { slot }, 400);
-    if (slot.startsWith('artifact')) {
-      const index = Number(slot.slice(8));
-      if (index > artifactSlotsAt(run.hero.level, content)) throw new GameError('slot_locked', { slot });
-    }
+    checkGearChoice(run, content, slot, itemId);
     if (itemId === null) {
       if (!run.equipment[slot]) throw new GameError('slot_empty', { slot });
-    } else {
-      const def = itemDef(content, itemId);
-      if (def.type !== SLOT_TYPE[slot]) throw new GameError('wrong_slot', { slot, itemId });
-      if (countItem(run, itemId) < 1) throw new GameError('not_enough_items', { id: itemId });
-    }
+    } else if (countItem(run, itemId) < 1) throw new GameError('not_enough_items', { id: itemId });
     return new EquipCommand(newState(ctx, 'equip', content.balance.actions.equipMinutes, { slot, itemId }));
   }
 

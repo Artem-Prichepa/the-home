@@ -7,6 +7,7 @@ import {
   startCommand,
   TravelCommand,
 } from '../actions/commands';
+import { advanceCore } from '../advance';
 import type { CommandInput } from '../battle/types';
 import { combatAction } from '../combat/combat';
 import { explorationBattle, explorationBattleCommand } from '../explore/combat';
@@ -140,8 +141,15 @@ export abstract class ModeState implements PlayerOps {
     run.lastOutcome = { context: 'npc', textKey: null, roll: null, deltas };
   }
 
+  /**
+   * Changing gear takes equipMinutes of game time. On pause that time passes at once, the way walking in a map
+   * location does (the world ticks too), so the swap is done when the call returns; an auto-pause on the way (a
+   * scene, a fight) stops it, and the rest finishes once the clock runs again. With the clock running nothing changes.
+   */
   protected doEquip(slot: Slot, itemId: string | null): void {
+    const { run, content } = this.ctx;
     startCommand(this.ctx, EquipCommand.create(this.ctx, slot, itemId));
+    if (run.paused) advanceCore(this.ctx, content.balance.actions.equipMinutes, { ignorePause: true });
   }
 }
 
