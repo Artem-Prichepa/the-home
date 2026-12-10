@@ -179,6 +179,16 @@ export interface ClassDef {
   id: string;
   label: LocalText;
   description: LocalText;
+  /** The call sign under the portrait of the class card (`custom` has none). */
+  nickname: LocalText;
+  /** The role in one sentence. */
+  tagline: LocalText;
+  /** Two or three sentences. */
+  summary: LocalText;
+  /** What to expect (1..4). */
+  strengths: LocalText[];
+  /** Weak sides (1..3). */
+  weaknesses: LocalText[];
   /** Starting characteristics (absolute values, as the manual allocation makes them). */
   stats: Record<Stat, number>;
   /** Items given on top of the common starting kit (balance.start.items). */

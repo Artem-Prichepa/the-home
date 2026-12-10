@@ -11,7 +11,8 @@ import { CONTENT_DIR } from '../config';
 import { CREATURE_KINDS, CUSTOM_CLASS, STATS, type Bestiary, type ClassDef, type Content, type CreatureKind, type Stat } from '../engine/types';
 
 const CLASS_ID_RE = /^[a-z][a-z0-9_]{0,31}$/;
-const localText = z.object({ uk: z.string().trim().min(1).max(600), en: z.string().trim().min(1).max(600) }).strict();
+const textOf = (max: number) => z.object({ uk: z.string().trim().min(1).max(max), en: z.string().trim().min(1).max(max) }).strict();
+const localText = textOf(600);
 const statValue = z.number().int().min(1).max(30);
 
 const classSchema = z
@@ -19,6 +20,13 @@ const classSchema = z
     id: z.string().regex(CLASS_ID_RE),
     label: localText,
     description: localText,
+    /** The call sign under the portrait of the class card. */
+    nickname: textOf(24),
+    tagline: textOf(120),
+    summary: textOf(600),
+    /** What to expect of the class; 1..4 points. */
+    strengths: z.array(textOf(80)).min(1).max(4),
+    weaknesses: z.array(textOf(80)).min(1).max(3),
     stats: z.object(Object.fromEntries(STATS.map((s) => [s, statValue])) as Record<Stat, typeof statValue>).strict(),
     startItems: z.array(z.object({ id: z.string().min(1).max(64), qty: z.number().int().min(1).max(99) }).strict()).max(8),
     portrait: z.string().max(128),
@@ -66,7 +74,8 @@ export function loadBestiary(dir: string = CONTENT_DIR): Bestiary {
 /**
  * Rules of the classes against the rest of the content: unique ids (not `custom`), characteristics within the start
  * limits and spending no more than the own allocation's free points, one strong and one weak side each (a
- * characteristic above and one below the base value), known items, the portrait at `/art/classes/<id>.webp`.
+ * characteristic above and one below the base value), known items, the portrait at `/art/classes/<id>.webp`, call signs
+ * unique (case aside, in either language) and never the name of a class, strengths and weaknesses listed.
  */
 export function validateClasses(classes: readonly ClassDef[], content: Pick<Content, 'balance' | 'items'>): string[] {
   const h = content.balance.hero;
@@ -86,6 +95,19 @@ export function validateClasses(classes: readonly ClassDef[], content: Pick<Cont
     if (!STATS.some((s) => c.stats[s] < h.baseStat)) errors.push(`${at}: no weak side (no characteristic below ${h.baseStat})`);
     for (const item of c.startItems) if (!content.items.has(item.id)) errors.push(`${at}: unknown start item ${item.id}`);
     if (c.portrait !== `/art/classes/${c.id}.webp`) errors.push(`${at}: portrait must be /art/classes/${c.id}.webp`);
+    if (c.strengths.length === 0) errors.push(`${at}: no strengths`);
+    if (c.weaknesses.length === 0) errors.push(`${at}: no weaknesses`);
+  }
+  const fold = (text: string) => text.trim().toLocaleLowerCase();
+  const labels = new Set(classes.flatMap((c) => [c.label.uk, c.label.en].map(fold)));
+  const nicknames = new Map<string, string>();
+  for (const c of classes) {
+    for (const nick of new Set([c.nickname.uk, c.nickname.en].map(fold))) {
+      const other = nicknames.get(nick);
+      if (other !== undefined) errors.push(`class ${c.id}: call sign "${nick}" is also the one of ${other}`);
+      else nicknames.set(nick, c.id);
+      if (labels.has(nick)) errors.push(`class ${c.id}: call sign "${nick}" is the name of a class`);
+    }
   }
   return errors;
 }

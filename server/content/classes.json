@@ -8,6 +8,20 @@
         "uk": "Сила й здоров'я: б'є сокирою точно й важко, носить важку броню без штрафу. Харизма слабка: торг і перемовини даються гірше.",
         "en": "Strength and health: hits hard and true with a hatchet, wears heavy armour without a penalty. Weak charisma: trading and talking go worse."
       },
+      "nickname": { "uk": "Кувалда", "en": "Sledge" },
+      "tagline": { "uk": "Б'є важко й стоїть міцно", "en": "Hits hard and stands firm" },
+      "summary": {
+        "uk": "Той, хто вирішує все впритул. Сила й здоров'я дають перевагу, коли вороги підходять близько, а сокира робить кожне влучання відчутним. Торгуватися й домовлятися йому важче.",
+        "en": "The one who settles everything up close. Strength and health pay off when enemies come near, and the hatchet makes every hit count. Trading and talking come harder."
+      },
+      "strengths": [
+        { "uk": "Точний і важкий ближній бій", "en": "Accurate, heavy melee" },
+        { "uk": "Важка броня без штрафу", "en": "Heavy armour without a penalty" },
+        { "uk": "Сила й здоров'я", "en": "Strength and health" }
+      ],
+      "weaknesses": [
+        { "uk": "Слабка харизма: торг і перемовини гірші", "en": "Weak charisma: trading and talks go worse" }
+      ],
       "stats": { "str": 13, "dex": 12, "con": 12, "per": 10, "cha": 9 },
       "startItems": [
         { "id": "hatchet", "qty": 1 },
@@ -22,6 +36,21 @@
         "uk": "Спритність: перший у ініціативі, влучно стріляє, важко влучити, легко втекти. Сила слабка: ближній бій і важка броня не для нього.",
         "en": "Dexterity: first in initiative, shoots true, hard to hit, quick to get away. Weak strength: melee and heavy armour are not for them."
       },
+      "nickname": { "uk": "Стриба", "en": "Dash" },
+      "tagline": { "uk": "Першим б'є й першим тікає", "en": "First to strike, first to run" },
+      "summary": {
+        "uk": "Спритний стрілець, якого важко зачепити. Ходить першим, влучно стріляє й легко відходить з бою. Ближній бій і важка броня йому не підходять.",
+        "en": "A nimble shooter who is hard to hit. Acts first, shoots true and slips out of a fight easily. Melee and heavy armour are not for him."
+      },
+      "strengths": [
+        { "uk": "Перший у ініціативі", "en": "First in the initiative order" },
+        { "uk": "Влучна стрільба", "en": "Accurate shooting" },
+        { "uk": "Важко влучити, легко втекти", "en": "Hard to hit, easy to flee" }
+      ],
+      "weaknesses": [
+        { "uk": "Слабкий ближній бій", "en": "Weak in melee" },
+        { "uk": "Важка броня не для нього", "en": "Heavy armour is not for him" }
+      ],
       "stats": { "str": 9, "dex": 13, "con": 11, "per": 12, "cha": 11 },
       "startItems": [
         { "id": "knife", "qty": 1 },
@@ -36,6 +65,21 @@
         "uk": "Уникає бою: ховається, тікає, першим помічає засідку й домовляється з найманцями. У лобовому бою слабкий: мало сили й здоров'я.",
         "en": "Avoids fights: hides, runs, spots an ambush first and talks their way past mercenaries. Weak in a straight fight: little strength and health."
       },
+      "nickname": { "uk": "Миш", "en": "Mouse" },
+      "tagline": { "uk": "Уникає бою й домовляється", "en": "Avoids a fight and bargains" },
+      "summary": {
+        "uk": "Не воює, а виживає: ховається, тікає й першим помічає засідку. З найманцями вміє домовитися. У лобовому бою слабкий: мало сили й здоров'я.",
+        "en": "Does not fight but survives: hides, runs and spots an ambush first. Knows how to strike a deal with mercenaries. Weak head-on: little strength and health."
+      },
+      "strengths": [
+        { "uk": "Ховається й тікає", "en": "Hides and runs" },
+        { "uk": "Першим помічає засідку", "en": "Spots an ambush first" },
+        { "uk": "Домовляється з найманцями", "en": "Deals with mercenaries" }
+      ],
+      "weaknesses": [
+        { "uk": "Слабкий у лобовому бою", "en": "Weak in a head-on fight" },
+        { "uk": "Мало сили й здоров'я", "en": "Little strength and health" }
+      ],
       "stats": { "str": 8, "dex": 13, "con": 9, "per": 13, "cha": 13 },
       "startItems": [
         { "id": "ration", "qty": 2 },
@@ -50,6 +94,22 @@
         "uk": "Статура й сила: найбільше здоров'я, витримує удари й важку броню. Спритність слабка: пізно ходить у бою, легше влучити, важче втекти.",
         "en": "Constitution and strength: the most health, takes hits and heavy armour. Weak dexterity: acts late in a fight, easier to hit, harder to get away."
       },
+      "nickname": { "uk": "Глиба", "en": "Hulk" },
+      "tagline": { "uk": "Витримує все, що на нього кинуть", "en": "Takes whatever is thrown at him" },
+      "summary": {
+        "uk": "Найвитриваліший: найбільше здоров'я, витримує удари й носить важку броню. Зате повільний: пізно ходить у бою, у нього легше влучити, від бою важче втекти.",
+        "en": "The sturdiest: the most health, takes hits and wears heavy armour. But slow: acts late in a fight, is easier to hit and harder to flee with."
+      },
+      "strengths": [
+        { "uk": "Найбільше здоров'я", "en": "The most health" },
+        { "uk": "Витримує удари", "en": "Takes hits" },
+        { "uk": "Важка броня", "en": "Heavy armour" }
+      ],
+      "weaknesses": [
+        { "uk": "Пізно ходить у бою", "en": "Acts late in a fight" },
+        { "uk": "Легше влучити", "en": "Easier to hit" },
+        { "uk": "Важче втекти", "en": "Harder to flee" }
+      ],
       "stats": { "str": 13, "dex": 9, "con": 13, "per": 12, "cha": 9 },
       "startItems": [
         { "id": "canned", "qty": 2 },
@@ -64,6 +124,20 @@
         "uk": "Чуття: помічає засідки й небезпеку раніше, краще оглядає й шукає; з інструментами відкриває замки. Сила слабка.",
         "en": "Perception: notices ambushes and danger sooner, looks and searches better; opens locks with tools. Weak strength."
       },
+      "nickname": { "uk": "Чуйка", "en": "Sixth Sense" },
+      "tagline": { "uk": "Відчуває небезпеку раніше за інших", "en": "Feels danger before anyone else" },
+      "summary": {
+        "uk": "Чуття веде його там, де інші ходять наосліп: помічає засідки й небезпеку раніше, краще оглядає й шукає. З інструментами відкриває замки. Сила слабка.",
+        "en": "Instinct guides him where others walk blind: spots ambushes and danger early, searches better. With tools he opens locks. Strength is weak."
+      },
+      "strengths": [
+        { "uk": "Раніше помічає засідки й небезпеку", "en": "Spots ambushes and danger early" },
+        { "uk": "Краще оглядає й шукає", "en": "Searches better" },
+        { "uk": "З інструментами відкриває замки", "en": "Opens locks with tools" }
+      ],
+      "weaknesses": [
+        { "uk": "Слабка сила", "en": "Weak strength" }
+      ],
       "stats": { "str": 9, "dex": 12, "con": 11, "per": 13, "cha": 11 },
       "startItems": [
         { "id": "tools", "qty": 1 },
@@ -78,6 +152,21 @@
         "uk": "Харизма: дешевше купує й лікується, дорожче продає, домовляється з найманцями, краще проходить розмови в подіях. Статура слабка: менше здоров'я.",
         "en": "Charisma: buys and heals cheaper, sells dearer, talks mercenaries down, does better in talks during events. Weak constitution: less health."
       },
+      "nickname": { "uk": "Язик", "en": "Silvertongue" },
+      "tagline": { "uk": "Вирішує розмовою й торгом", "en": "Settles things by talk and trade" },
+      "summary": {
+        "uk": "Той, хто домовляється там, де інші б'ються. Дешевше купує й лікується, дорожче продає, краще проходить розмови в подіях. Зі статурою гірше: менше здоров'я.",
+        "en": "The one who bargains where others fight. Buys and gets healed cheaper, sells dearer, does better in talks during events. Build is weaker: less health."
+      },
+      "strengths": [
+        { "uk": "Дешевше купує й лікується", "en": "Buys and gets healed cheaper" },
+        { "uk": "Дорожче продає", "en": "Sells dearer" },
+        { "uk": "Домовляється з найманцями", "en": "Deals with mercenaries" },
+        { "uk": "Краще проходить розмови в подіях", "en": "Does better in talks during events" }
+      ],
+      "weaknesses": [
+        { "uk": "Менше здоров'я", "en": "Less health" }
+      ],
       "stats": { "str": 10, "dex": 12, "con": 9, "per": 12, "cha": 13 },
       "startItems": [
         { "id": "docs", "qty": 1 },

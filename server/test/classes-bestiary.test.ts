@@ -54,6 +54,21 @@ describe('classes: the file and its rules', () => {
     }
   });
 
+  it('class cards: call signs unique and never a class name; the Bruiser is «Глиба»; strengths and weaknesses listed', () => {
+    expect(classOf('tough').nickname.uk).toBe('Глиба');
+    const nicks = classes.flatMap((c) => [c.nickname.uk, c.nickname.en].map((t) => t.toLocaleLowerCase()));
+    expect(new Set(nicks).size).toBe(nicks.length);
+    const labels = new Set(classes.flatMap((c) => [c.label.uk, c.label.en].map((t) => t.toLocaleLowerCase())));
+    for (const n of nicks) expect(labels.has(n), n).toBe(false);
+    for (const c of classes) {
+      expect(c.nickname.uk.length).toBeLessThanOrEqual(24);
+      expect(c.strengths.length).toBeGreaterThanOrEqual(1);
+      expect(c.strengths.length).toBeLessThanOrEqual(4);
+      expect(c.weaknesses.length).toBeGreaterThanOrEqual(1);
+      expect(c.weaknesses.length).toBeLessThanOrEqual(3);
+    }
+  });
+
   it('the presets differ: no two classes have the same characteristics', () => {
     const keys = classes.map((c) => STATS.map((s) => c.stats[s]).join(','));
     expect(new Set(keys).size).toBe(classes.length);
@@ -68,6 +83,12 @@ describe('classes: the file and its rules', () => {
     expect(errors(withClass({ startItems: [{ id: 'golden_spoon', qty: 1 }] }))).toMatch(/unknown start item golden_spoon/);
     expect(errors(withClass({ portrait: '/art/melee.png' }))).toMatch(/portrait must be/);
     expect(validateClasses([classOf('melee'), classOf('melee')], content).join()).toMatch(/listed twice/);
+    expect(errors(withClass({ strengths: [] }))).toMatch(/no strengths/);
+    expect(errors(withClass({ weaknesses: [] }))).toMatch(/no weaknesses/);
+    const named = withClass({ nickname: { uk: 'Трус', en: 'Sledge' } });
+    expect(validateClasses([named, classOf('coward')], content).join()).toMatch(/call sign "трус" is the name of a class/);
+    const twin = { ...structuredClone(classOf('quick')), nickname: { uk: 'кувалда', en: 'Dash' } };
+    expect(validateClasses([classOf('melee'), twin], content).join()).toMatch(/call sign "кувалда" is also the one of melee/);
   });
 
   it('the schema refuses a broken file shape', () => {
@@ -78,6 +99,12 @@ describe('classes: the file and its rules', () => {
     expect(classesFileSchema.safeParse(broken({ label: { uk: 'Боєць' } })).success).toBe(false);
     expect(classesFileSchema.safeParse(broken({ stats: { str: 12 } })).success).toBe(false);
     expect(classesFileSchema.safeParse(broken({ luck: 3 })).success).toBe(false);
+    expect(classesFileSchema.safeParse(broken({ nickname: { uk: 'Дуже-дуже довгий позивний', en: 'X' } })).success).toBe(false);
+    expect(classesFileSchema.safeParse(broken({ strengths: [] })).success).toBe(false);
+    const five = Array.from({ length: 5 }, () => ({ uk: 'а', en: 'a' }));
+    expect(classesFileSchema.safeParse(broken({ strengths: five })).success).toBe(false);
+    expect(classesFileSchema.safeParse(broken({ weaknesses: five.slice(0, 4) })).success).toBe(false);
+    expect(classesFileSchema.safeParse(broken({ nickname: undefined })).success).toBe(false);
     expect(classesFileSchema.safeParse({ version: 2, classes: file.classes }).success).toBe(false);
   });
 });
@@ -328,6 +355,14 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     expect(cls.status).toBe(200);
     expect(cls.body.classes).toEqual(classes);
     expect(cls.body.custom).toEqual({ id: 'custom', freePoints: 6, baseStat: 10, minStartStat: 8, maxStartStat: 13 });
+    // The card fields, in both languages, for every class.
+    type Text = { uk: string; en: string };
+    const filled = (t: Text) => t.uk.trim().length > 0 && t.en.trim().length > 0;
+    for (const c of cls.body.classes as (ClassDef & Record<string, unknown>)[]) {
+      for (const t of [c.nickname, c.tagline, c.summary, ...c.strengths, ...c.weaknesses]) expect(filled(t), c.id).toBe(true);
+      expect(c.strengths.length, c.id).toBeGreaterThan(0);
+      expect(c.weaknesses.length, c.id).toBeGreaterThan(0);
+    }
     const best = await call('GET', '/bestiary');
     expect(best.body.kinds).toEqual(bestiary.kinds);
     expect(best.body.creatures).toEqual(bestiary.creatures);
