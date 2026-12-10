@@ -32,6 +32,11 @@ export interface ServerOptions {
 
 /** Composition root of the HTTP layer: wires repositories into services and routers. */
 export async function createServer(repos: Repositories, options: ServerOptions): Promise<Express> {
+  // The environment already keeps the tools off in production (loadDevTools, battleMapEditorEnabled); this is the
+  // last line: a wrong call (a script, a refactoring) must not mount them on a public server.
+  if (options.production && (options.devTools || options.battleMapsDir)) {
+    throw new Error('Developer tools and the battle map editor are never mounted in production (devTools / battleMapsDir given).');
+  }
   // The catalog comes through the repository (read once at start-up); numbers come from the single balance file.
   // Classes and the bestiary come from files only (like the battle maps below).
   const content = withFileContent(buildContent(await repos.catalog.loadAll(), loadBalance()));

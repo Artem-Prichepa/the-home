@@ -16,8 +16,8 @@ const PlaceTab = lazy(() => import('./tabs/PlaceTab').then((m) => ({ default: m.
 const HeroTab = lazy(() => import('./tabs/HeroBagTabs').then((m) => ({ default: m.HeroTab })));
 const BagTab = lazy(() => import('./tabs/HeroBagTabs').then((m) => ({ default: m.BagTab })));
 const BoardTab = lazy(() => import('./tabs/BoardTab').then((m) => ({ default: m.BoardTab })));
-// A gallery of every icon for visual checks, not part of the main bundle.
-const IconsPage = lazy(() => import('./dev/IconsPage').then((m) => ({ default: m.IconsPage })));
+// A gallery of every icon for visual checks: only in `npm run dev` (a production build leaves it out, like the editor).
+const IconsPage = import.meta.env.DEV ? lazy(() => import('./dev/IconsPage').then((m) => ({ default: m.IconsPage }))) : null;
 // Developer tools of the local test user: only in `npm run dev` with VITE_ENABLE_DEV_TOOLS=true. In a production
 // build `import.meta.env.DEV` is the constant false, so this import and the page are left out of the bundle.
 const DevToolsPage =
@@ -117,14 +117,16 @@ export default function App() {
       <TitleSync />
       <Routes>
         <Route path="/login" element={<LoginRoute />} />
-        <Route
-          path="/dev/icons"
-          element={
-            <Suspense fallback={<Loading />}>
-              <IconsPage />
-            </Suspense>
-          }
-        />
+        {IconsPage && (
+          <Route
+            path="/dev/icons"
+            element={
+              <Suspense fallback={<Loading />}>
+                <IconsPage />
+              </Suspense>
+            }
+          />
+        )}
         {BattleMapEditorPage && (
           <Route
             path="/dev/editor"

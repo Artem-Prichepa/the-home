@@ -245,4 +245,11 @@ describe('dev routes (HTTP)', () => {
     expect(run.resources.coupons).toBe(content.balance.start.coupons);
     expect((await call(off.base, 'POST', `/dev/runs/${run.id}/stats`, token, { stat: 'str', delta: 1 })).status).toBe(404);
   });
+
+  it('createServer refuses the tools and the editor in production, whatever the caller passes', async () => {
+    const repos = createMemoryRepositories();
+    await expect(createServer(repos, { jwtSecret: 't', production: true, devTools: TOOLS })).rejects.toThrow(/never mounted in production/);
+    await expect(createServer(repos, { jwtSecret: 't', production: true, battleMapsDir: 'C:/maps' })).rejects.toThrow(/never mounted in production/);
+    await expect(createServer(repos, { jwtSecret: 't', production: true, devTools: null, battleMapsDir: null })).resolves.toBeTruthy();
+  });
 });
