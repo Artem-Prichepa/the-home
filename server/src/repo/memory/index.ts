@@ -1,6 +1,7 @@
 import { loadRawContent, type RawContent } from '../../content/loader';
 import type { RunState } from '../../engine/types';
 import {
+  ActiveRunExistsError,
   DuplicateLoginError,
   type CatalogRepository,
   type LeaderboardEntry,
@@ -54,6 +55,18 @@ export class MemoryRunRepository implements RunRepository {
 
   async create(state: RunState): Promise<RunState> {
     const created = structuredClone({ ...state, id: this.nextId++ });
+    this.runs.set(created.id, created);
+    return structuredClone(created);
+  }
+
+  async replaceActiveRun(abandoned: RunState | null, fresh: RunState): Promise<RunState> {
+    // No await until the end: the check and both writes happen in one step of the event loop, like a transaction.
+    const stillActive = abandoned && this.runs.get(abandoned.id)?.status === 'active' ? abandoned : null;
+    const others = [...this.runs.values()].filter((r) => r.userId === fresh.userId && r.status === 'active' && r.id !== stillActive?.id);
+    if (fresh.status === 'active' && others.length) throw new ActiveRunExistsError(fresh.userId);
+    const created = structuredClone({ ...fresh, id: this.nextId });
+    if (stillActive) this.runs.set(stillActive.id, structuredClone(stillActive));
+    this.nextId += 1;
     this.runs.set(created.id, created);
     return structuredClone(created);
   }

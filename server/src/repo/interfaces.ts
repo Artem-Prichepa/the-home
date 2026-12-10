@@ -33,9 +33,23 @@ export interface CatalogRepository {
   loadAll(): Promise<RawContent>;
 }
 
+/** A player may have one active run: a second one is refused (by the database's unique index in PostgreSQL). */
+export class ActiveRunExistsError extends Error {
+  constructor(userId: number) {
+    super(`User ${userId} already has an active run`);
+    this.name = 'ActiveRunExistsError';
+  }
+}
+
 export interface RunRepository {
   /** Persists a new run and returns it with the assigned id. */
   create(state: RunState): Promise<RunState>;
+  /**
+   * Starts a new run in one transaction: saves `abandoned` (the player's active run, already ended by the engine) if
+   * it is still active, then stores `fresh`. Either both happen or neither: a failed insert keeps the old run active.
+   * Throws ActiveRunExistsError when the player would end up with two active runs (another request was faster).
+   */
+  replaceActiveRun(abandoned: RunState | null, fresh: RunState): Promise<RunState>;
   findById(id: number): Promise<RunState | null>;
   findActiveByUser(userId: number): Promise<RunState | null>;
   /** Latest run of the user, active or dead (to show the death screen after a reload). */

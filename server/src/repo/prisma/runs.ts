@@ -1,9 +1,9 @@
 import type { Db } from '../../db/prisma';
-import type { Prisma } from '../../generated/prisma/client';
+import { Prisma } from '../../generated/prisma/client';
 import type { ActionState, Camp, Control, Cooldown, DomainEvent, EncounterState, PointState, RunState, Slot, Unit } from '../../engine/types';
 import { parseExplorationPos, parseMapRunState, type MapRunState } from '../../engine/explore/state';
 import { SLOTS } from '../../engine/types';
-import type { RunRepository } from '../interfaces';
+import { ActiveRunExistsError, type RunRepository } from '../interfaces';
 
 type Client = Db | Prisma.TransactionClient;
 
@@ -292,6 +292,25 @@ function hydrate(r: RunRow): RunState {
   };
 }
 
+/** Everything `save` writes for a run: its row, then every child table emptied and written again. */
+function saveWrites(db: Client, s: RunState): Prisma.PrismaPromise<unknown>[] {
+  const where = { runId: s.id };
+  return [
+    db.run.update({ where: { id: s.id }, data: runData(s) }),
+    ...(s.status === 'dead' ? [db.run.updateMany({ where: { id: s.id, endedAt: null }, data: { endedAt: new Date() } })] : []),
+    db.runItem.deleteMany({ where }),
+    db.runPoint.deleteMany({ where }),
+    db.runCamp.deleteMany({ where }),
+    db.runUnit.deleteMany({ where }),
+    db.runLocationControl.deleteMany({ where }),
+    db.runAction.deleteMany({ where }),
+    db.runEvent.deleteMany({ where }),
+    db.runExposureCooldown.deleteMany({ where }),
+    db.runMapState.deleteMany({ where }),
+    ...childWrites(db, s),
+  ];
+}
+
 /** The run aggregate: the `runs` row plus its run_* child rows, always written together in one transaction. */
 export class PrismaRunRepository implements RunRepository {
   constructor(private readonly db: Db) {}
@@ -306,22 +325,28 @@ export class PrismaRunRepository implements RunRepository {
   }
 
   async save(s: RunState): Promise<void> {
-    const where = { runId: s.id };
     // One batch transaction: the row, then all child rows replaced. ended_at is written once, on death.
-    await this.db.$transaction([
-      this.db.run.update({ where: { id: s.id }, data: runData(s) }),
-      ...(s.status === 'dead' ? [this.db.run.updateMany({ where: { id: s.id, endedAt: null }, data: { endedAt: new Date() } })] : []),
-      this.db.runItem.deleteMany({ where }),
-      this.db.runPoint.deleteMany({ where }),
-      this.db.runCamp.deleteMany({ where }),
-      this.db.runUnit.deleteMany({ where }),
-      this.db.runLocationControl.deleteMany({ where }),
-      this.db.runAction.deleteMany({ where }),
-      this.db.runEvent.deleteMany({ where }),
-      this.db.runExposureCooldown.deleteMany({ where }),
-      this.db.runMapState.deleteMany({ where }),
-      ...childWrites(this.db, s),
-    ]);
+    await this.db.$transaction(saveWrites(this.db, s));
+  }
+
+  async replaceActiveRun(abandoned: RunState | null, fresh: RunState): Promise<RunState> {
+    try {
+      return await this.db.$transaction(async (tx) => {
+        if (abandoned) {
+          // Only while it is still active: a run another request already ended keeps its own (newer) state.
+          const { count } = await tx.run.updateMany({ where: { id: abandoned.id, status: 'active' }, data: runData(abandoned) });
+          if (count) for (const write of saveWrites(tx, abandoned)) await write;
+        }
+        // The partial unique index uq_runs_one_active refuses a second active run of the player (P2002).
+        const row = await tx.run.create({ data: { ...runData(fresh), endedAt: fresh.status === 'dead' ? new Date() : null } });
+        const created: RunState = { ...fresh, id: row.id };
+        for (const write of childWrites(tx, created)) await write;
+        return created;
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') throw new ActiveRunExistsError(fresh.userId);
+      throw e;
+    }
   }
 
   async findById(id: number): Promise<RunState | null> {

@@ -79,7 +79,7 @@ describe.each(implementations)('auth with %s user repository', (name, make, enab
     const users = await make();
     const auth = new AuthService(users, 'secret');
     const reg = await auth.register({ login: 'shape', password: 'hunter22' });
-    const { sub, login } = jwt.decode(reg.token) as { sub: number; login: string };
+    const { sub, login } = jwt.decode(reg.token) as unknown as { sub: number; login: string };
     expect((await auth.verify(reg.token)).sub).toBe(sub);
     // Another HMAC algorithm with the same secret, or no signature at all.
     expect(await code(auth.verify(jwt.sign({ sub, login }, 'secret', { algorithm: 'HS512' })))).toBe('unauthorized');

@@ -11,7 +11,7 @@ import { GameEngine, type OpResult } from '../engine/game';
 import { compareGear, type GearComparison } from '../engine/hero/gear';
 import { CUSTOM_CLASS, ENCOUNTER_ACTIONS, GameError, SLOTS, STATS, type Content, type DomainEvent, type RunState } from '../engine/types';
 import { buildContentView, buildRunView, type RunView } from '../engine/view';
-import type { LeaderboardType, Repositories } from '../repo/interfaces';
+import { ActiveRunExistsError, type LeaderboardType, type Repositories } from '../repo/interfaces';
 import { asyncHandler } from './async';
 import type { AuthedRequest } from './auth';
 
@@ -142,15 +142,19 @@ export class GameService {
       // Built first (the engine is pure): a refused class or allocation leaves the current run untouched.
       // The seed is the only randomness that comes from outside the engine.
       let fresh = this.engine.createRun(userId, randomInt(1, 2 ** 31 - 1), stats, classId);
-      const active = await this.repos.runs.findActiveByUser(userId);
-      if (active) {
-        if (!force) throw new GameError('run_exists', { id: active.id });
-        await this.repos.runs.save(this.engine.abandon(active).run);
-      }
       if (this.devTesterLogin && (await this.repos.users.findById(userId))?.login.toLowerCase() === this.devTesterLogin.toLowerCase()) {
         fresh = this.engine.dev(fresh, new TesterKitCommand()).run;
       }
-      return this.view(await this.repos.runs.create(fresh));
+      const active = await this.repos.runs.findActiveByUser(userId);
+      if (active && !force) throw new GameError('run_exists', { id: active.id });
+      // Ending the old run and storing the new one is one transaction: a failure leaves the old run active, and a
+      // parallel request (another tab, another server process) cannot leave two active runs.
+      try {
+        return this.view(await this.repos.runs.replaceActiveRun(active ? this.engine.abandon(active).run : null, fresh));
+      } catch (e) {
+        if (e instanceof ActiveRunExistsError) throw new GameError('run_exists', {});
+        throw e;
+      }
     });
   }
 
