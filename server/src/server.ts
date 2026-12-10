@@ -26,6 +26,8 @@ export interface ServerOptions {
   explorationMapsDir?: string;
   /** See AppDeps.trustProxy. */
   trustProxy?: number;
+  /** Real time in ms for the clock check (Date.now when absent; tests and the e2e script pass a faster one). */
+  now?: () => number;
   /** Request budgets per IP; balance.json `http` when absent (tests may pass their own). */
   rateLimits?: { auth?: RateLimit; api?: RateLimit };
 }
@@ -45,7 +47,7 @@ export async function createServer(repos: Repositories, options: ServerOptions):
   const exploration = await loadExplorationLibrary(new BattleMapStore(options.explorationMapsDir ?? BATTLEMAPS_DIR), content.locationList);
   for (const problem of exploration.problems) console.warn(`Exploration off (entered as a plan): ${problem}`);
   content.exploration = exploration.library;
-  const game = new GameService(repos, content, options.devTools?.login ?? null);
+  const game = new GameService(repos, content, options.devTools?.login ?? null, options.now);
   const limits = { auth: options.rateLimits?.auth ?? content.balance.http.authLimit, api: options.rateLimits?.api ?? content.balance.http.apiLimit };
   return createApp({
     corsOrigins: options.corsOrigins,

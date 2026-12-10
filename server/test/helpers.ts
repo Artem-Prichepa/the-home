@@ -19,6 +19,15 @@ export function makeContent(tweak?: (b: Balance) => void): Content {
 export const content = makeContent();
 export const engine = new GameEngine(content);
 
+/**
+ * A real-time clock for the server's clock check that runs fast: every reading is `stepMs` later than the previous
+ * one, so each advance request is allowed its full batch (tests and the e2e script move game time quickly).
+ */
+export function fastClock(stepMs = 60_000): () => number {
+  let t = Date.now();
+  return () => (t += stepMs);
+}
+
 /** A new run with the clock running. `empty` removes all camps and groups for controlled scenarios. */
 export function makeRun(opts: { seed?: number; empty?: boolean; engine?: GameEngine } = {}): RunState {
   const e = opts.engine ?? engine;

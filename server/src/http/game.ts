@@ -13,6 +13,7 @@ import { CUSTOM_CLASS, ENCOUNTER_ACTIONS, GameError, SLOTS, STATS, type Content,
 import { buildContentView, buildRunView, type RunView } from '../engine/view';
 import { ActiveRunExistsError, type LeaderboardType, type Repositories } from '../repo/interfaces';
 import { asyncHandler } from './async';
+import { clockAllowance, spendAllowance } from './clockGuard';
 import type { AuthedRequest } from './auth';
 
 export interface RunResponse {
@@ -37,6 +38,8 @@ export class GameService {
     readonly content: Content,
     /** Login of the local test user (developer tools on), whose new runs start with everything in quantity. */
     private readonly devTesterLogin: string | null = null,
+    /** Real time in ms (tests and the e2e script pass a faster clock). */
+    private readonly now: () => number = Date.now,
   ) {
     this.engine = new GameEngine(content);
   }
@@ -70,7 +73,31 @@ export class GameService {
   /** Loads, applies one engine operation, saves, returns the fresh view. */
   apply(userId: number, runId: number, op: (engine: GameEngine, run: RunState) => OpResult & { applied?: number }): Promise<RunResponse> {
     return this.exclusive(userId, async () => {
-      const result = op(this.engine, await this.load(userId, runId));
+      const before = await this.load(userId, runId);
+      const result = op(this.engine, before);
+      // The clock started or changed speed: real time counts from now (a pause is never paid back afterwards).
+      if ((before.paused && !result.run.paused) || before.speed !== result.run.speed) result.run.misc.clockSyncedAt = this.now();
+      await this.repos.runs.save(result.run);
+      return this.view(result.run, result.events, result.applied);
+    });
+  }
+
+  /**
+   * The clock tick: the client's `minutes` are cut to what real time allows (http/clockGuard). With nothing allowed
+   * yet the run is neither changed nor saved (`applied: 0`); a paused or blocked clock still answers as before.
+   */
+  advance(userId: number, runId: number, minutes: number): Promise<RunResponse> {
+    return this.exclusive(userId, async () => {
+      const run = await this.load(userId, runId);
+      const allowance = clockAllowance(run.misc.clockSyncedAt, run.speed, this.now(), this.content.balance.time);
+      const granted = Math.min(minutes, allowance.allowed);
+      if (granted < 1) {
+        // Only for its refusals (clock_paused, a scene...): the engine is pure, its result is dropped.
+        this.engine.advance(run, 1);
+        return this.view(run, [], 0);
+      }
+      const result = this.engine.advance(run, granted);
+      result.run.misc.clockSyncedAt = spendAllowance(allowance, result.applied);
       await this.repos.runs.save(result.run);
       return this.view(result.run, result.events, result.applied);
     });
@@ -265,7 +292,7 @@ export function gameRouter(service: GameService): Router {
     '/runs/:id/advance',
     asyncHandler(async (req, res) => {
       const { minutes } = schemas.advance.parse(req.body);
-      res.json(await service.apply(user(req), runId(req), (e, run) => e.advance(run, minutes)));
+      res.json(await service.advance(user(req), runId(req), minutes));
     }),
   );
 

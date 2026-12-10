@@ -96,7 +96,15 @@ async function startLocalServer(): Promise<void> {
     repos = createMemoryRepositories();
     storage = 'in-memory';
   }
-  const app = await createServer(repos, { jwtSecret: 'e2e-secret' });
+  // The server checks the game clock against real time (http/clockGuard). The script plays days in seconds, so its
+  // server reads a clock that moves a minute per reading: every advance request gets its full batch. For the same
+  // reason the soft API budget is raised (the sign-in budget stays as in production).
+  let fakeNow = Date.now();
+  const app = await createServer(repos, {
+    jwtSecret: 'e2e-secret',
+    now: () => (fakeNow += 60_000),
+    rateLimits: { api: { windowMinutes: 1, max: 100_000 } },
+  });
   server = await new Promise<Server>((resolve) => {
     const s = app.listen(0, () => resolve(s));
   });

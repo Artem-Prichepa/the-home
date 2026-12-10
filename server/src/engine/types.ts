@@ -502,6 +502,11 @@ export interface RunState {
     hungerWarned: boolean;
     /** The class the hero was made with (`custom`: the own allocation); runs made before classes have none. */
     classId?: string;
+    /**
+     * Real time (ms since 1970) up to which the game clock has been paid for (http/clockGuard). Server bookkeeping,
+     * not game state: the engine never reads it.
+     */
+    clockSyncedAt?: number;
   };
 }
 

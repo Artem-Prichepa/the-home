@@ -7,6 +7,7 @@ import { createMemoryRepositories } from '../src/repo/memory';
 import { createPrismaRepositories } from '../src/repo/prisma';
 import { createServer } from '../src/server';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from './db';
+import { fastClock } from './helpers';
 
 import type { ContentView, RunView } from '../src/engine/view';
 import type { LeaderboardEntry } from '../src/repo/interfaces';
@@ -64,7 +65,7 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
 
   beforeAll(async () => {
     if (!enabled) return;
-    const app = await createServer(await makeRepos(), { jwtSecret: 'test' });
+    const app = await createServer(await makeRepos(), { jwtSecret: 'test', now: fastClock() });
     server = await new Promise<Server>((resolve) => {
       const s = app.listen(0, () => resolve(s));
     });
