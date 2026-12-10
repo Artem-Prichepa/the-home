@@ -11,6 +11,8 @@
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import { ZONE_EXIT } from '../server/src/battlemap/core';
+import type { ExplorationView } from '../server/src/engine/explore/explore';
 import type { DomainEvent, RollRecord } from '../server/src/engine/types';
 import type { ContentView, RunView } from '../server/src/engine/view';
 import type { LeaderboardEntry } from '../server/src/repo/interfaces';
@@ -26,6 +28,7 @@ interface ApiBody extends ContentView {
   applied?: number;
   error: { code: string; params: Record<string, unknown> };
   entries: LeaderboardEntry[];
+  exploration?: ExplorationView | null;
 }
 
 const argUrl = process.argv.indexOf('--url');
@@ -271,7 +274,19 @@ async function main(): Promise<void> {
         await post('travel', { to: run.position.edge.to });
         continue;
       }
-      if (run.mode === 'map') {
+      if (run.exploration) {
+        // A `map` location (the depot, step 7 of the sublocations): this run does not explore it. The hero arrives
+        // next to the way out to the Zone and leaves through it at once; the depot-run test walks the maps.
+        const view = (await call('GET', `/runs/${id}/exploration`)).body;
+        const mapId = run.exploration.mapId;
+        const out = view.exploration?.portals.find((p) => p.to.map === ZONE_EXIT);
+        assert(out, `a map location has a way out to the Zone: ${JSON.stringify(view)}`);
+        const r = await post('exploration/portal', { portalId: out.id });
+        assert(r.status === 200, `leave ${mapId}: ${JSON.stringify(r.body)}`);
+        continue;
+      }
+      const onZoneMap = run.mode === 'map';
+      if (onZoneMap && locs.get(run.position.locationId as string)?.mode !== 'map') {
         await post('plan', { open: true });
         continue;
       }
@@ -307,7 +322,7 @@ async function main(): Promise<void> {
           await post('npc', { npcId: 'trader', action: 'close' });
           continue;
         }
-      } else {
+      } else if (!onZoneMap) {
         pass('enter_point', `arrived at ${here} (danger ${locs.get(here)?.danger}), plan with ${run.plan?.spots.length} spots`);
         if (hpPct < 0.6 && heal && (await post('use', { itemId: heal.id })).status === 200) continue;
         if (!done.has('camp') && run.camp.blocked === null && run.resources.food >= run.camp.cost.food) {
