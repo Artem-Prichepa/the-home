@@ -2,7 +2,7 @@
  * Turn-based battle on a square grid (a battle map from server/content/battlemaps): types of the rules content
  * and of the battle state. The state is plain JSON, so it can be stored and sent as it is.
  */
-import type { BattleCatalog, BattleMap, Cover, Point } from '../../battlemap/core';
+import type { BattleCatalog, BattleMap, ContainerCatalog, Cover, Point } from '../../battlemap/core';
 import type { Ctx } from '../events';
 import type { CombatEnemy, Deltas, RollRecord } from '../types';
 
@@ -140,6 +140,13 @@ export interface BattleEnv {
   grid: GridContent;
   map: BattleMap;
   catalog: BattleCatalog;
+  /** Containers of the map count as obstacles (a battle that starts from exploration); absent: none. */
+  containers?: ContainerCatalog;
+  /**
+   * The loot of the fallen lies in their corpses on the map (exploration): a victory then rolls no kill loot table
+   * into the bag, so nothing is given twice.
+   */
+  lootInCorpses?: boolean;
 }
 
 /** What a client (or an enemy strategy) may ask for; the server checks every command. */

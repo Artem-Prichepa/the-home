@@ -16,8 +16,11 @@ import type { BattleEnv, BattleState, Combatant } from './types';
 
 export interface BattleSetup {
   seed: number;
-  /** Enemies (from EnemyFactory) and the spawn group of the map each one appears at. */
-  enemies: { enemy: CombatEnemy; group?: number }[];
+  /**
+   * Enemies (from EnemyFactory) and the spawn group of the map each one appears at; `at` puts one on a given cell
+   * instead (a battle that starts where the enemies stand, in exploration), or on the free cell nearest to it.
+   */
+  enemies: { enemy: CombatEnemy; group?: number; at?: Point }[];
   /** The hero's cell; by default the first free cell of the map's playerStart zone. */
   start?: Point;
   /** Let enemies that won the initiative act at once (default). Tests switch it off to look at the first turn. */
@@ -91,12 +94,12 @@ export function startBattle(env: BattleEnv, setup: BattleSetup): BattleState {
       behavior: null,
     },
   ];
-  setup.enemies.forEach(({ enemy, group }, i) => {
+  setup.enemies.forEach(({ enemy, group, at }, i) => {
     const tactics = grid.enemies.get(enemy.templateId);
     if (!tactics) throw new GameError('unknown_enemy_tactics', { id: enemy.templateId }, 500);
     const spawns = map.zones.enemySpawn;
     const ofGroup = spawns.filter((s) => group === undefined || s.group === group);
-    const cell = place(ofGroup.length ? ofGroup : spawns, enemy.templateId);
+    const cell = place(at ? [at] : ofGroup.length ? ofGroup : spawns, enemy.templateId);
     taken.add(key(cell));
     combatants.push({
       id: `e${i + 1}`,

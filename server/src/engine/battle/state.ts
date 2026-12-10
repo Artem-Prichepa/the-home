@@ -70,7 +70,7 @@ export function finishBattle(env: BattleEnv, battle: BattleState, status: Exclud
   const { ctx } = env;
   battle.status = status;
   battle.actionsLeft = 0;
-  if (status === 'victory') {
+  if (status === 'victory' && !env.lootInCorpses) {
     for (const c of battle.combatants) if (c.enemy) rollLoot(ctx, rng, `kill_${c.enemy.kind}`, battle.deltas);
   }
   if (status === 'defeat') die(ctx, cause ?? 'killed');

@@ -16,8 +16,8 @@ export function liveMap(env: Pick<BattleEnv, 'map'>, battle: Pick<BattleState, '
 }
 
 /** The derived grid `[y][x]` right now (opened doors are passable, closed ones are not). */
-export function battleGrid(env: Pick<BattleEnv, 'map' | 'catalog'>, battle: Pick<BattleState, 'open'>): CellInfo[][] {
-  return deriveGrid(liveMap(env, battle), env.catalog);
+export function battleGrid(env: Pick<BattleEnv, 'map' | 'catalog' | 'containers'>, battle: Pick<BattleState, 'open'>): CellInfo[][] {
+  return deriveGrid(liveMap(env, battle), env.catalog, env.containers);
 }
 
 export const samePoint = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
