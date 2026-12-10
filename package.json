@@ -21,6 +21,7 @@
     "play:api": "tsx scripts/play-api.ts",
     "typecheck": "npm run typecheck --workspaces && tsc -p scripts/tsconfig.json --noEmit",
     "sim:duel": "npm run sim:duel -w server --",
+    "sim:grid-duel": "npm run sim:grid-duel -w server --",
     "e2e": "tsx scripts/e2e.ts",
     "lint": "npm run lint -w client && npm run lint -w server"
   },

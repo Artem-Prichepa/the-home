@@ -15,6 +15,7 @@
     "db:local": "prisma dev --name the-home",
     "sim": "tsx src/sim/sim.ts",
     "sim:duel": "tsx src/sim/duel.ts",
+    "sim:grid-duel": "tsx src/sim/grid-duel.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "eslint ."
