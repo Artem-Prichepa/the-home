@@ -1,4 +1,4 @@
-import { buildContent, loadBalance, loadRawContent } from '../src/content/loader';
+import { buildContent, loadBalance, loadRawContent, withFileContent } from '../src/content/loader';
 import { createCtx, type Ctx } from '../src/engine/events';
 import { GameEngine } from '../src/engine/game';
 import { Rng } from '../src/engine/rng';
@@ -13,7 +13,7 @@ export const NEVER = 2 ** 31 - 1;
 export function makeContent(tweak?: (b: Balance) => void): Content {
   const balance = structuredClone(loadBalance());
   tweak?.(balance);
-  return buildContent(structuredClone(raw), balance);
+  return withFileContent(buildContent(structuredClone(raw), balance));
 }
 
 export const content = makeContent();

@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "kinds": {
+    "monster": {
+      "label": { "uk": "Монстри", "en": "Monsters" },
+      "description": {
+        "uk": "Змінені Зоною істоти. Нападають на всіх, з ними не домовитися: лише битися, ховатися або тікати.",
+        "en": "Creatures the Zone has changed. They attack everyone and cannot be talked to: fight, hide or run."
+      }
+    },
+    "neutral": {
+      "label": { "uk": "Нейтральні", "en": "Neutrals" },
+      "description": {
+        "uk": "Люди зі своїми інтересами (Ключники). Ворожі до чужих, але з ними можна домовитися за мито харизмою.",
+        "en": "People with their own interests (the Lockmen). Hostile to strangers, but charisma and a toll can buy the way past."
+      }
+    },
+    "friendly": {
+      "label": { "uk": "Дружні", "en": "Friendlies" },
+      "description": {
+        "uk": "Ті, хто не нападає: загони дружніх у Зоні, крамарі й лікарі дворів. Допомагають порадою, товаром чи лікуванням.",
+        "en": "Those who never attack: friendly bands in the Zone, the traders and doctors of the yards. They help with tips, goods or healing."
+      }
+    }
+  },
+  "creatures": [
+    {
+      "id": "gnasher", "kind": "monster", "icon": "enemy_mutant",
+      "label": { "uk": "Скрегіт", "en": "Gnasher" },
+      "description": { "uk": "Найслабший змінений, трапляється найчастіше вдень. Кусає зблизька.", "en": "The weakest of the changed, met most often by day. Bites up close." },
+      "behavior": { "uk": "Одразу кидається на героя й б'є впритул.", "en": "Rushes the hero at once and strikes at close range." }
+    },
+    {
+      "id": "blindling", "kind": "monster", "icon": "enemy_mutant",
+      "label": { "uk": "Сліпун", "en": "Blindling" },
+      "description": { "uk": "Сліпий змінений, виходить переважно вночі. Трохи міцніший за скрегота.", "en": "A blind changed one, out mostly at night. A little tougher than a gnasher." },
+      "behavior": { "uk": "Кидається на героя й б'є впритул.", "en": "Rushes the hero and strikes at close range." }
+    },
+    {
+      "id": "dragger", "kind": "monster", "icon": "enemy_mutant",
+      "label": { "uk": "Тягун", "en": "Dragger" },
+      "description": { "uk": "Важкий змінений з міцною шкурою, однаково небезпечний удень і вночі.", "en": "A heavy changed one with a thick hide, as dangerous by day as by night." },
+      "behavior": { "uk": "Повільно, але невідступно йде на героя й б'є зблизька.", "en": "Comes at the hero slowly but surely and strikes up close." }
+    },
+    {
+      "id": "nester", "kind": "monster", "icon": "enemy_mutant",
+      "label": { "uk": "Гніздовик", "en": "Nester" },
+      "description": { "uk": "Змінений, що б'є здалеку; тримається свого гнізда.", "en": "A changed one that strikes from afar; keeps to its nest." },
+      "behavior": { "uk": "Тримає дистанцію й атакує здалеку, відходить, коли герой підбирається.", "en": "Keeps its distance and attacks from afar, backing off when the hero closes in." }
+    },
+    {
+      "id": "nightmoth", "kind": "monster", "icon": "enemy_mutant",
+      "label": { "uk": "Нічниця", "en": "Nightmoth" },
+      "description": { "uk": "Найшвидший і найнебезпечніший змінений; з'являється лише вночі.", "en": "The fastest and deadliest of the changed; appears only at night." },
+      "behavior": { "uk": "Стрімко налітає на героя й б'є впритул.", "en": "Swoops on the hero fast and strikes at close range." }
+    },
+    {
+      "id": "lock_scout", "kind": "neutral", "icon": "enemy_merc",
+      "label": { "uk": "Ключник-дозорець", "en": "Lockman scout" },
+      "description": { "uk": "Легко озброєний дозорець Ключників, ходить переважно вдень.", "en": "A lightly armed Lockman scout, about mostly by day." },
+      "behavior": { "uk": "Шукає укриття й стріляє з-за нього.", "en": "Looks for cover and shoots from behind it." }
+    },
+    {
+      "id": "lock_gunner", "kind": "neutral", "icon": "enemy_merc",
+      "label": { "uk": "Ключник-стрілець", "en": "Lockman gunner" },
+      "description": { "uk": "Стрілець Ключників з далекобійною зброєю.", "en": "A Lockman gunner with a longer-range weapon." },
+      "behavior": { "uk": "Тримає дистанцію й стріляє здалеку.", "en": "Keeps his distance and shoots from afar." }
+    },
+    {
+      "id": "lock_breaker", "kind": "neutral", "icon": "enemy_merc",
+      "label": { "uk": "Зламник", "en": "Breaker" },
+      "description": { "uk": "Ключник ближнього бою, ламає двері й кістки.", "en": "A Lockman for close work: breaks doors and bones." },
+      "behavior": { "uk": "Кидається на героя й б'є зблизька.", "en": "Rushes the hero and strikes at close range." }
+    },
+    {
+      "id": "lock_warden", "kind": "neutral", "icon": "enemy_merc",
+      "label": { "uk": "Ключар", "en": "Warden" },
+      "description": { "uk": "Ватажок Ключників у важкій броні з далекобійною гвинтівкою.", "en": "A Lockman leader in heavy armour with a long-range rifle." },
+      "behavior": { "uk": "Займає укриття й стріляє з найбільшої відстані.", "en": "Takes cover and shoots from the longest range." }
+    },
+    {
+      "id": "friendlies", "kind": "friendly", "icon": "map_allies",
+      "label": { "uk": "Дружні", "en": "Friendlies" },
+      "description": { "uk": "Загони тих, хто виживає, як і герой; мають свої табори в Зоні.", "en": "Bands of survivors like the hero, with their own camps in the Zone." },
+      "behavior": { "uk": "Не нападають: при зустрічі діляться порадою чи дорогою.", "en": "Never attack: when met, they share a tip or the way." }
+    },
+    {
+      "id": "trader", "kind": "friendly", "icon": "item_coupons",
+      "label": { "uk": "Крамар", "en": "Shopkeeper" },
+      "description": { "uk": "Торгує у дворах: харчі, ліки, набої, зброя й броня; купує знахідки.", "en": "Trades in the yards: food, medicine, ammo, weapons and armour; buys what you find." },
+      "behavior": { "uk": "Чекає у своєму дворі; ціни кращі для харизматичних.", "en": "Waits in their yard; prices are better for the charismatic." }
+    },
+    {
+      "id": "doctor", "kind": "friendly", "icon": "item_medkit",
+      "label": { "uk": "Лікар", "en": "Doctor" },
+      "description": { "uk": "Лікує у дворах за купони.", "en": "Heals in the yards for coupons." },
+      "behavior": { "uk": "Чекає у своєму дворі й лікує, коли герой поранений.", "en": "Waits in their yard and heals the hero when hurt." }
+    }
+  ]
+}

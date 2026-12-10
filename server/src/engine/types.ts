@@ -165,6 +165,49 @@ export interface HubDef {
   stock: { id: string; mult: number }[];
 }
 
+/** A text in both languages of the game. */
+export interface LocalText {
+  uk: string;
+  en: string;
+}
+
+/** The id that means «own allocation» (the manual one): not a class of classes.json. */
+export const CUSTOM_CLASS = 'custom';
+
+/** A ready-made character class: it fills the same fields as the manual allocation (server/content/classes.json). */
+export interface ClassDef {
+  id: string;
+  label: LocalText;
+  description: LocalText;
+  /** Starting characteristics (absolute values, as the manual allocation makes them). */
+  stats: Record<Stat, number>;
+  /** Items given on top of the common starting kit (balance.start.items). */
+  startItems: { id: string; qty: number }[];
+  /** `/art/classes/<id>.webp` (the file may be missing: the client shows a placeholder). */
+  portrait: string;
+}
+
+export const CREATURE_KINDS = ['monster', 'neutral', 'friendly'] as const;
+export type CreatureKind = (typeof CREATURE_KINDS)[number];
+
+/** A creature of the game for the bestiary (server/content/bestiary.json); data only. */
+export interface CreatureDef {
+  id: string;
+  label: LocalText;
+  kind: CreatureKind;
+  description: LocalText;
+  /** How it behaves, in one sentence. */
+  behavior: LocalText;
+  /** An icon key of client/src/assets/icons. */
+  icon: string;
+}
+
+export interface Bestiary {
+  /** What monsters, neutral and friendly creatures are. */
+  kinds: Record<CreatureKind, { label: LocalText; description: LocalText }>;
+  creatures: CreatureDef[];
+}
+
 export interface Content {
   balance: Balance;
   locations: Map<string, LocationDef>;
@@ -177,6 +220,10 @@ export interface Content {
   hubs: Map<string, HubDef>;
   /** Battle maps of the `map` locations (loaded from files at start-up, not from the database); absent: none. */
   exploration?: ExplorationLibrary;
+  /** Character classes (classes.json, files only like the battle maps); absent: only the own allocation. */
+  classes?: ClassDef[];
+  /** The bestiary (bestiary.json, files only); absent: none. */
+  bestiary?: Bestiary;
 }
 
 // ---------- Rolls ----------
@@ -453,6 +500,8 @@ export interface RunState {
     lastArrivalMinute?: number;
     lastNight: boolean;
     hungerWarned: boolean;
+    /** The class the hero was made with (`custom`: the own allocation); runs made before classes have none. */
+    classId?: string;
   };
 }
 

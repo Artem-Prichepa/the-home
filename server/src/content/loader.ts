@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { MAP_ID_RE } from '../battlemap/core';
 import { CONTENT_DIR } from '../config';
 import { parseGridContent } from '../engine/battle/content';
+import { loadBestiary, loadClasses, validateBestiary, validateClasses } from './classes';
 import type { GridContent } from '../engine/battle/types';
 import type {
   Balance,
@@ -164,7 +165,16 @@ export function buildContent(raw: RawContent, balance: Balance): Content {
 
 /** Content straight from JSON files: used by tests, the simulator and the seed. */
 export function loadContentFromFiles(dir: string = CONTENT_DIR): Content {
-  return buildContent(loadRawContent(dir), loadBalance(dir));
+  return withFileContent(buildContent(loadRawContent(dir), loadBalance(dir)), dir);
+}
+
+/** Adds what lives only in files (classes, bestiary) to content built from the catalog; throws when they break a rule. */
+export function withFileContent(content: Content, dir: string = CONTENT_DIR): Content {
+  content.classes = loadClasses(dir);
+  content.bestiary = loadBestiary(dir);
+  const errors = [...validateClasses(content.classes, content), ...validateBestiary(content.bestiary, content)];
+  if (errors.length) throw new Error(errors.join('\n'));
+  return content;
 }
 
 /**
@@ -181,6 +191,8 @@ export function validateContent(c: Content): string[] {
   const need = (ok: boolean, msg: string) => {
     if (!ok) errors.push(msg);
   };
+  if (c.classes) errors.push(...validateClasses(c.classes, c));
+  if (c.bestiary) errors.push(...validateBestiary(c.bestiary, c));
   // The `map` mode: its maps, the start map among them, a start entry (that the entry exists on the start map, and
   // that every map can be reached, is the location graph check: it needs the map files).
   for (const l of c.locationList) {

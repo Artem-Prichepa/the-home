@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "classes": [
+    {
+      "id": "melee",
+      "label": { "uk": "Боєць ближнього бою", "en": "Brawler" },
+      "description": {
+        "uk": "Сила й здоров'я: б'є сокирою точно й важко, носить важку броню без штрафу. Харизма слабка: торг і перемовини даються гірше.",
+        "en": "Strength and health: hits hard and true with a hatchet, wears heavy armour without a penalty. Weak charisma: trading and talking go worse."
+      },
+      "stats": { "str": 13, "dex": 12, "con": 12, "per": 10, "cha": 9 },
+      "startItems": [
+        { "id": "hatchet", "qty": 1 },
+        { "id": "bandage", "qty": 1 }
+      ],
+      "portrait": "/art/classes/melee.webp"
+    },
+    {
+      "id": "quick",
+      "label": { "uk": "Швидкий боєць", "en": "Skirmisher" },
+      "description": {
+        "uk": "Спритність: перший у ініціативі, влучно стріляє, важко влучити, легко втекти. Сила слабка: ближній бій і важка броня не для нього.",
+        "en": "Dexterity: first in initiative, shoots true, hard to hit, quick to get away. Weak strength: melee and heavy armour are not for them."
+      },
+      "stats": { "str": 9, "dex": 13, "con": 11, "per": 12, "cha": 11 },
+      "startItems": [
+        { "id": "knife", "qty": 1 },
+        { "id": "ammo_light", "qty": 10 }
+      ],
+      "portrait": "/art/classes/quick.webp"
+    },
+    {
+      "id": "coward",
+      "label": { "uk": "Трус", "en": "Coward" },
+      "description": {
+        "uk": "Уникає бою: ховається, тікає, першим помічає засідку й домовляється з найманцями. У лобовому бою слабкий: мало сили й здоров'я.",
+        "en": "Avoids fights: hides, runs, spots an ambush first and talks their way past mercenaries. Weak in a straight fight: little strength and health."
+      },
+      "stats": { "str": 8, "dex": 13, "con": 9, "per": 13, "cha": 13 },
+      "startItems": [
+        { "id": "ration", "qty": 2 },
+        { "id": "water", "qty": 1 }
+      ],
+      "portrait": "/art/classes/coward.webp"
+    },
+    {
+      "id": "tough",
+      "label": { "uk": "Здоровило", "en": "Bruiser" },
+      "description": {
+        "uk": "Статура й сила: найбільше здоров'я, витримує удари й важку броню. Спритність слабка: пізно ходить у бою, легше влучити, важче втекти.",
+        "en": "Constitution and strength: the most health, takes hits and heavy armour. Weak dexterity: acts late in a fight, easier to hit, harder to get away."
+      },
+      "stats": { "str": 13, "dex": 9, "con": 13, "per": 12, "cha": 9 },
+      "startItems": [
+        { "id": "canned", "qty": 2 },
+        { "id": "medkit", "qty": 1 }
+      ],
+      "portrait": "/art/classes/tough.webp"
+    },
+    {
+      "id": "sensitive",
+      "label": { "uk": "Чутливий", "en": "Sensitive" },
+      "description": {
+        "uk": "Чуття: помічає засідки й небезпеку раніше, краще оглядає й шукає; з інструментами відкриває замки. Сила слабка.",
+        "en": "Perception: notices ambushes and danger sooner, looks and searches better; opens locks with tools. Weak strength."
+      },
+      "stats": { "str": 9, "dex": 12, "con": 11, "per": 13, "cha": 11 },
+      "startItems": [
+        { "id": "tools", "qty": 1 },
+        { "id": "lantern", "qty": 1 }
+      ],
+      "portrait": "/art/classes/sensitive.webp"
+    },
+    {
+      "id": "charismatic",
+      "label": { "uk": "Харизматик", "en": "Charmer" },
+      "description": {
+        "uk": "Харизма: дешевше купує й лікується, дорожче продає, домовляється з найманцями, краще проходить розмови в подіях. Статура слабка: менше здоров'я.",
+        "en": "Charisma: buys and heals cheaper, sells dearer, talks mercenaries down, does better in talks during events. Weak constitution: less health."
+      },
+      "stats": { "str": 10, "dex": 12, "con": 9, "per": 12, "cha": 13 },
+      "startItems": [
+        { "id": "docs", "qty": 1 },
+        { "id": "scrap", "qty": 2 }
+      ],
+      "portrait": "/art/classes/charismatic.webp"
+    }
+  ]
+}
