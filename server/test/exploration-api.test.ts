@@ -148,7 +148,9 @@ describe.skipIf(!TEST_DATABASE_URL)('run_map_states in PostgreSQL', () => {
     let run = makeRun({ engine: exploreEngine, empty: true });
     placeAt(run, TEST_LOCATION);
     run.mode = 'map';
-    run = await repos.runs.create({ ...exploreEngine.enterPlan(run).run, userId: loaded.userId });
+    // Another player: one player may have only one active run (uq_runs_one_active), and the legacy one still is.
+    const other = await repos.users.create('newcomer', 'x');
+    run = await repos.runs.create({ ...exploreEngine.enterPlan(run).run, userId: other.id });
     expect(await db.db.runMapState.count({ where: { runId: run.id } })).toBe(1);
     // A broken row (bad JSON, or a state of another map) is dropped, the rest loads.
     await db.db.runMapState.createMany({

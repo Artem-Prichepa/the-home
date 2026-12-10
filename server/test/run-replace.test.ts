@@ -110,3 +110,25 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     expect((await activeOf(userId)).map((r) => r.id)).toEqual([current.id]);
   });
 });
+
+describe.skipIf(!TEST_DATABASE_URL)('migration one_active_run in PostgreSQL', () => {
+  let db: TestDatabase;
+  beforeAll(async () => {
+    db = await createTestDatabase('one_active_migration', { until: '20261210120000_one_active_run' });
+    await seedFromFiles(db.db);
+  }, 60_000);
+  afterAll(async () => db?.drop());
+
+  vitestIt('ends the older of two active runs as abandoned, keeps the newest; then a second active run is refused', async () => {
+    const repos = createPrismaRepositories(db.db);
+    const userId = (await repos.users.create('racer', 'hash')).id;
+    // Before the index a race could leave two active runs.
+    const older = await repos.runs.create(engine.createRun(userId, 1));
+    const newer = await repos.runs.create(engine.createRun(userId, 2));
+    await db.migrateRest();
+    const a = await repos.runs.findById(older.id);
+    expect([a?.status, a?.mode, a?.deathCause]).toEqual(['dead', 'dead', 'abandoned']);
+    expect((await repos.runs.findById(newer.id))?.status).toBe('active');
+    expect(await failure(repos.runs.create(engine.createRun(userId, 3)))).not.toBeNull();
+  });
+});
