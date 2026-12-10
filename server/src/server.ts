@@ -53,6 +53,17 @@ export async function createServer(repos: Repositories, options: ServerOptions):
     corsOrigins: options.corsOrigins,
     production: options.production,
     trustProxy: options.trustProxy,
+    readiness: async () => {
+      // Every `map` location must have its battle maps (a location that failed to load is played as a plan).
+      const problems = [...exploration.problems];
+      try {
+        await repos.ping();
+      } catch (e) {
+        console.error('Readiness: the database does not answer:', e);
+        problems.push('database: no answer');
+      }
+      return problems;
+    },
     mountApi: (api) => {
       // Sign-in and registration: a tight budget against password guessing. Everything else: a soft one, counted
       // before the token check, so a flood of requests never reaches the database.

@@ -77,5 +77,8 @@ export function createPrismaRepositories(db: Db): Repositories {
     catalog: new PrismaCatalogRepository(db),
     runs: new PrismaRunRepository(db),
     leaderboard: new PrismaLeaderboardRepository(db),
+    ping: async () => {
+      await db.$queryRaw`SELECT 1`;
+    },
   };
 }

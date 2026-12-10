@@ -133,5 +133,6 @@ export function createMemoryRepositories(raw?: RawContent): Repositories {
     catalog: new MemoryCatalogRepository(raw),
     runs,
     leaderboard: new MemoryLeaderboardRepository(runs, users),
+    ping: async () => {},
   };
 }

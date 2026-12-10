@@ -423,6 +423,8 @@
     "bad_response": "The server sent a response that could not be read.",
     "invalid_input": "Invalid data.",
     "invalid_json": "Invalid request.",
+    "payload_too_large": "The request is too large.",
+    "bad_request": "Invalid request.",
     "not_found": "Not found.",
     "unauthorized": "You need to sign in again.",
     "bad_login": "Wrong login or password.",

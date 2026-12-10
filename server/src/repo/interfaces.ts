@@ -80,4 +80,6 @@ export interface Repositories {
   catalog: CatalogRepository;
   runs: RunRepository;
   leaderboard: LeaderboardRepository;
+  /** Resolves when the storage answers (GET /api/ready); rejects otherwise. */
+  ping(): Promise<void>;
 }

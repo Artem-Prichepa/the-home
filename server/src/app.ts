@@ -19,14 +19,30 @@ export interface AppDeps {
   /** Production: also ask browsers to upgrade http requests to https (Content-Security-Policy). */
   production?: boolean;
   /**
+   * GET /api/ready: what keeps the server from serving the game (the database does not answer, required content is
+   * missing); empty = ready. Absent: always ready. /api/health stays a plain "the process is up".
+   */
+  readiness?: () => Promise<string[]>;
+  /**
    * Proxies in front of the server (Render's load balancer: 1). Express then takes the client IP from
    * X-Forwarded-For, counting that many hops from the right, so the rate limits count players and not the proxy.
    */
   trustProxy?: number;
 }
 
-/** Errors always leave as `{ error: { code, params } }`; the client translates the code. */
-const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+/** An error thrown by body-parser (express.json): it carries its HTTP status and a `type`. */
+interface BodyParserError {
+  type: string;
+  status: number;
+}
+const isBodyParserError = (err: unknown): err is BodyParserError =>
+  typeof err === 'object' && err !== null && typeof (err as BodyParserError).type === 'string' && typeof (err as BodyParserError).status === 'number';
+
+/**
+ * Errors always leave as `{ error: { code, params } }`; the client translates the code. The request's own faults
+ * (bad input, a broken or too large body) are 4xx and not logged; everything else is a 500, logged with the route.
+ */
+const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   if (err instanceof GameError) {
     res.status(err.status).json({ error: { code: err.code, params: err.params } });
     return;
@@ -35,11 +51,13 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(400).json({ error: { code: 'invalid_input', params: { issues: err.issues.map((i) => i.path.join('.')) } } });
     return;
   }
-  if (err instanceof SyntaxError) {
-    res.status(400).json({ error: { code: 'invalid_json', params: {} } });
+  // Only body-parser's errors are the client's fault; a SyntaxError from our own code stays a 500 below.
+  if (isBodyParserError(err) && err.status >= 400 && err.status < 500) {
+    const code = err.type === 'entity.parse.failed' ? 'invalid_json' : err.type === 'entity.too.large' ? 'payload_too_large' : 'bad_request';
+    res.status(err.status).json({ error: { code, params: {} } });
     return;
   }
-  console.error(err);
+  console.error(`${req.method} ${req.originalUrl}:`, err);
   res.status(500).json({ error: { code: 'internal_error', params: {} } });
 };
 
@@ -62,11 +80,17 @@ export function createApp(deps: AppDeps = {}): Express {
       cors({ origin: deps.corsOrigins, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type', 'Authorization'], maxAge: 600 }),
     );
   }
+  // A larger body is refused with 413 payload_too_large (see errorHandler).
   app.use(express.json({ limit: '100kb' }));
 
   const api = express.Router();
   api.get('/health', (_req, res) => {
     res.json({ ok: true, title: GAME_TITLE });
+  });
+  api.get('/ready', (_req, res, next) => {
+    (deps.readiness?.() ?? Promise.resolve([])).then((problems) => {
+      res.status(problems.length ? 503 : 200).json({ ok: problems.length === 0, problems });
+    }, next);
   });
   deps.mountApi?.(api);
   api.use((_req, res) => {
