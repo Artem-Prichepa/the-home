@@ -81,22 +81,6 @@ export function mismatches(): string[] {
 
 /** Known mismatches of the art at step 7 of the sublocations (see docs/DECISIONS.md); the art gets fixed by hand. */
 export const KNOWN_MISMATCHES: readonly string[] = [
-  // Placeholders of step 1 that never got art (old catalog entries, no file at the path).
-  "/art/battle/objects/box-small-open.webp: missing",
-  "/art/battle/objects/box-small.webp: missing",
-  "/art/battle/objects/car-wreck.webp: missing",
-  "/art/battle/objects/corpse-open.webp: missing",
-  "/art/battle/objects/corpse.webp: missing",
-  "/art/battle/objects/crate-supplies-open.webp: missing",
-  "/art/battle/objects/crate-supplies.webp: missing",
-  "/art/battle/objects/crate-wood.webp: missing",
-  "/art/battle/objects/door-wood-open.webp: missing",
-  "/art/battle/objects/door-wood.webp: missing",
-  "/art/battle/objects/gate-metal-open.webp: missing",
-  "/art/battle/objects/gate-metal.webp: missing",
-  "/art/battle/objects/rock-large-1.webp: missing",
-  "/art/battle/objects/window-frame-open.webp: missing",
-  "/art/battle/objects/window-frame.webp: missing",
   // The first textures are 1024 x 1024; the new ones are 512 x 512.
   "/art/textures/asphalt.webp: size 1024x1024, expected 512x512",
   "/art/textures/cobble.webp: size 1024x1024, expected 512x512",

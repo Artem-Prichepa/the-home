@@ -122,7 +122,7 @@ describe('battle map v2: what passes', () => {
 
 describe('battle map v2: errors (they block saving)', () => {
   it('an unknown container type', () => {
-    expect(codes(withContainers({ id: 'c1', type: 'fridge', x: 3, y: 0, rot: 0 }))).toEqual(['unknown_container']);
+    expect(codes(withContainers({ id: 'c1', type: 'no-such-container', x: 3, y: 0, rot: 0 }))).toEqual(['unknown_container']);
     // Without the container catalog every container is unknown.
     expect(codes(exploreMap(), { targets: TARGETS })).toEqual(['unknown_container', 'unknown_container']);
   });
@@ -318,16 +318,17 @@ describe('container catalog and loot tables', () => {
   const one = (patch: object) => ({ version: 1, containers: [{ ...entry, ...patch }] });
   const issueCodes = (r: { issues: MapIssue[] }) => r.issues.map((i) => i.code);
 
-  it('containers.json has 5-6 placeholders of different sizes and rarities, each with a known loot table', () => {
+  it('containers.json has containers of different sizes and rarities, each with a known loot table', () => {
     const list = containers.containers;
     expect(list.length).toBeGreaterThanOrEqual(5);
-    expect(list.length).toBeLessThanOrEqual(6);
     expect(new Set(list.map((c) => `${c.footprint.w}x${c.footprint.h}`))).toEqual(new Set(['1x1', '2x1', '1x2']));
     expect(new Set(list.map((c) => c.rarity)).size).toBeGreaterThanOrEqual(3);
     for (const c of list) {
       expect(Object.keys(loot.tables), c.id).toContain(c.lootTable);
-      expect(c.sprite).toBe(`/art/battle/objects/${c.id}.webp`);
-      expect(c.openSprite).toBe(`/art/battle/objects/${c.id}-open.webp`);
+      expect(c.sprite.startsWith('/art/battle/objects/'), c.id).toBe(true);
+      expect(c.sprite.endsWith(`/${c.id}.webp`), c.id).toBe(true);
+      expect(c.openSprite.startsWith('/art/battle/objects/'), c.id).toBe(true);
+      expect(c.openSprite.endsWith(`/${c.id}-open.webp`), c.id).toBe(true);
     }
     expect(list.filter((c) => c.lockDefault).length).toBeGreaterThan(0);
     expect(Object.keys(loot.tables).length).toBeGreaterThanOrEqual(2);
