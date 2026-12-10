@@ -136,6 +136,11 @@ export function loadWithOverrides(overrides: readonly Override[], dir: string = 
     for (const [name, json] of Object.entries(files)) fs.writeFileSync(path.join(scratch, name), JSON.stringify(json));
     return { content: loadContentFromFiles(scratch), grid: loadGridContent(scratch) };
   } finally {
-    fs.rmSync(scratch, { recursive: true, force: true });
+    // Best effort: a scanner holding a file a moment longer must not fail the run (the folder is in the temp dir).
+    try {
+      fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch {
+      /* left to the system's temp cleanup */
+    }
   }
 }

@@ -144,8 +144,33 @@ export const LEVERS: Variant[] = [
   { id: 'hp-base-10', label: 'hero.hpBase 12 → 10 (лише щоб побачити вплив)', sets: ['balance.hero.hpBase=10'] },
 ];
 
-/** The packages: levers together, from the mildest to the harshest. */
-export const PACKAGES: Variant[] = [];
+const BANDAGE_1 = 'balance.start.items.bandage=1';
+const TOUGH_DEX = ['class.tough.stats.dex=10', 'class.tough.stats.per=11'];
+const TOUGH_KNIFE = 'class.tough.startItems.1.id=knife';
+
+/** The packages: levers together, from the mildest to the harshest. Item prices stay as they are in all of them. */
+export const PACKAGES: Variant[] = [
+  {
+    id: 'p1-mild',
+    label: 'мінімальний: 1 бинт, HP ворогів +1, worn_hatchet 1d8 / potency 0, tough dex 10 / per 11',
+    sets: [BANDAGE_1, ...enemyHp(1), ...wornHatchet('1d8', 0), ...TOUGH_DEX],
+  },
+  {
+    id: 'p2-medium',
+    label: 'середній: 1 бинт, HP ворогів +2, worn_hatchet 1d6 / potency 0, tough dex 10 / per 11',
+    sets: [BANDAGE_1, ...enemyHp(2), ...wornHatchet('1d6', 0), ...TOUGH_DEX],
+  },
+  {
+    id: 'p3-harsh',
+    label: 'суворий: 1 бинт, HP ворогів +2, атака ворогів +1, worn_hatchet 1d6 / potency 0, tough з ножем замість аптечки',
+    sets: [BANDAGE_1, ...enemyHp(2), ...enemyAttack(1), ...wornHatchet('1d6', 0), TOUGH_KNIFE],
+  },
+  {
+    id: 'p4-beyond',
+    label: 'за межею списку важелів: суворий + шкода gnasher і lock_scout 1d4 → 1d6',
+    sets: [BANDAGE_1, ...enemyHp(2), ...enemyAttack(1), ...wornHatchet('1d6', 0), TOUGH_KNIFE, 'enemy.gnasher.damageDice=1d6', 'enemy.lock_scout.damageDice=1d6'],
+  },
+];
 
 /** Every variant measured by `--candidates`, the base (no overrides) first. */
 export const BASE: Variant = { id: 'base', label: 'поточні дані', sets: [] };

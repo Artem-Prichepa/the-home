@@ -19,8 +19,9 @@
  * `--evaluate` measures the scenarios of docs/BALANCE_CANDIDATES.md (1 enemy, 2 on open, 2 with tactics, best weapon,
  * smart) for the classes, with the `--set` overrides, against the targets. `--candidates` does it for the base, every
  * lever and every package of grid-duel/candidates.ts (packages and base also at levels 2 and 3) and prints the tables
- * of the report; `--out` keeps the raw numbers, `--from` prints the tables again from them. Both run `--jobs` child
- * processes in parallel (default: CPUs − 1), one class of one variant each.
+ * of the report; `--out` keeps the raw numbers (and `<out>.jobs.json` every measured job, so a run that stops goes on
+ * where it stopped), `--from` prints the tables again from them. Both run `--jobs` child processes in parallel
+ * (default: CPUs − 1), one class of one variant each; a failed child is started again (up to 3 times).
  */
 import { fork } from 'node:child_process';
 import fs from 'node:fs';
@@ -128,31 +129,51 @@ interface Job {
   seed: number;
 }
 
-/** Runs the jobs in `parallel` child processes of this script; the results come back in the order of the jobs. */
-function runJobs(jobs: Job[], parallel: number): Promise<ClassMetrics[]> {
-  const results: ClassMetrics[] = new Array(jobs.length);
-  let next = 0;
+/** The key of a job in the cache of `--out`: the same overrides, class, level, fights and seed give the same numbers. */
+const jobKey = (j: Job) => JSON.stringify([j.sets, j.classId, j.level, j.fights, j.seed]);
+/** A failed child is started again this many times before the run gives up. */
+const JOB_ATTEMPTS = 3;
+
+/**
+ * Runs the jobs in `parallel` child processes of this script; the results come back in the order of the jobs.
+ * `cache` holds results already measured (by jobKey): those jobs are not run again; `onResult` sees each new one.
+ */
+function runJobs(jobs: Job[], parallel: number, cache: Map<string, ClassMetrics>, onResult: (job: Job, m: ClassMetrics) => void): Promise<ClassMetrics[]> {
+  const results: ClassMetrics[] = jobs.map((j) => cache.get(jobKey(j))!);
+  const queue = jobs.map((j, index) => ({ j, index, attempt: 1 })).filter(({ index }) => results[index] === undefined);
+  const total = queue.length;
+  let running = 0;
   let done = 0;
   return new Promise((resolve, reject) => {
+    if (!total) return resolve(results);
     const launch = (): void => {
-      if (next >= jobs.length) return;
-      const index = next++;
-      const job = jobs[index];
-      const child = fork(process.argv[1], ['--job', Buffer.from(JSON.stringify(job)).toString('base64')], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
-      let got = false;
-      child.on('message', (m) => {
-        results[index] = m as ClassMetrics;
-        got = true;
-      });
+      const task = queue.shift();
+      if (!task) return;
+      running++;
+      const { j, index } = task;
+      const child = fork(process.argv[1], ['--job', Buffer.from(JSON.stringify(j)).toString('base64')], { stdio: ['ignore', 'ignore', 'pipe', 'ipc'] });
+      let stderr = '';
+      child.stderr!.on('data', (d: Buffer) => (stderr += d.toString()));
+      let got: ClassMetrics | null = null;
+      child.on('message', (m) => (got = m as ClassMetrics));
       child.on('exit', (code) => {
-        if (!got || code !== 0) return reject(new Error(`job ${job.variant}/${job.classId}/level ${job.level} failed (exit ${code})`));
-        done++;
-        process.stderr.write(`[${done}/${jobs.length}] ${job.variant} ${job.classId} level ${job.level}\n`);
-        if (done === jobs.length) resolve(results);
-        else launch();
+        running--;
+        const name = `${j.variant} ${j.classId} level ${j.level}`;
+        if (!got || code !== 0) {
+          if (task.attempt >= JOB_ATTEMPTS) return reject(new Error(`job ${name} failed ${JOB_ATTEMPTS} times (exit ${code}): ${stderr.trim()}`));
+          process.stderr.write(`job ${name} failed (exit ${code}), again: ${stderr.trim().split('\n').slice(-3).join(' / ')}\n`);
+          queue.push({ ...task, attempt: task.attempt + 1 });
+        } else {
+          results[index] = got;
+          onResult(j, got);
+          done++;
+          process.stderr.write(`[${done}/${total}] ${name}\n`);
+        }
+        if (done === total) resolve(results);
+        else while (running < parallel && queue.length) launch();
       });
     };
-    for (let i = 0; i < Math.min(parallel, jobs.length); i++) launch();
+    for (let i = 0; i < Math.min(parallel, total); i++) launch();
   });
 }
 
@@ -171,12 +192,21 @@ interface CandidateResults {
   variants: { variant: Variant; level: number; metrics: ClassMetrics[] }[];
 }
 
-async function measure(variants: Variant[], levels: (v: Variant) => number[], classes: string[], fights: number, seed: number, parallel: number): Promise<CandidateResults> {
+/**
+ * Measures the variants. With `out`, every result is written to that file as soon as it is measured, and the results
+ * already in it (same overrides, class, level, fights and seed) are reused: an interrupted run goes on where it stopped.
+ */
+async function measure(variants: Variant[], levels: (v: Variant) => number[], classes: string[], fights: number, seed: number, parallel: number, out?: string): Promise<CandidateResults> {
   const plan = variants.flatMap((variant) => levels(variant).map((level) => ({ variant, level })));
   const jobs = plan.flatMap(({ variant, level }) => classes.map((classId) => ({ variant: variant.id, sets: variant.sets, classId, level, fights, seed })));
   // Validate every override before launching: a typo fails here, not in the fifteenth child.
   for (const v of variants) loadWithOverrides(v.sets.map(parseOverride));
-  const metrics = await runJobs(jobs, parallel);
+  const cacheFile = out ? `${out}.jobs.json` : null;
+  const cache = new Map<string, ClassMetrics>(cacheFile && fs.existsSync(cacheFile) ? (JSON.parse(fs.readFileSync(cacheFile, 'utf8')) as [string, ClassMetrics][]) : []);
+  const metrics = await runJobs(jobs, parallel, cache, (j, m) => {
+    cache.set(jobKey(j), m);
+    if (cacheFile) fs.writeFileSync(cacheFile, JSON.stringify([...cache]));
+  });
   return {
     commit: gitCommit(),
     fights,
@@ -239,7 +269,7 @@ async function candidatesMode(a: Map<string, string>): Promise<void> {
     const only = a.get('only')?.split(',');
     const variants = [BASE, ...LEVERS, ...PACKAGES].filter((v) => !only || only.includes(v.id));
     const levels = (v: Variant) => (v.id === BASE.id || PACKAGES.includes(v) ? [1, 2, 3] : [1]);
-    r = await measure(variants, levels, [...CANDIDATE_CLASSES], fights, seed, parallel);
+    r = await measure(variants, levels, [...CANDIDATE_CLASSES], fights, seed, parallel, a.get('out'));
     if (a.has('out')) fs.writeFileSync(a.get('out')!, JSON.stringify(r, null, 2));
   }
   console.log(candidatesReport(r).join('\n'));
