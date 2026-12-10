@@ -47,7 +47,8 @@ describe('sim:grid-duel', () => {
     const enemies = battle.combatants.filter((c) => c.enemy);
     // Scaled to the target level 1 of danger 1: the level-2 blindling and the level-3 lock_gunner come down to level 1.
     expect(enemies.map((e) => e.enemy!.level)).toEqual([1, 1]);
-    expect(enemies.map((e) => e.maxHp)).toEqual([8, 8]);
+    // blindling 13 − 3 and lock_gunner 16 − 2 × 3 (balance.enemy.scale.hpPerLevel).
+    expect(enemies.map((e) => e.maxHp)).toEqual([10, 10]);
     if (battle.status === 'defeat') expect(run.status).toBe('dead');
   });
 
@@ -58,8 +59,8 @@ describe('sim:grid-duel', () => {
     expect(attack.bandages).toBe(0);
     const retreat = bench.run({ ...base, policy: 'retreat' });
     expect(retreat.flees).toBeGreaterThan(0);
-    expect(bench.startOf('melee', 'class').equipment.weapon).toBe('hatchet');
-    expect(bench.startOf('melee', 'class').inventory.hatchet ?? 0).toBe(0);
+    expect(bench.startOf('melee', 'class').equipment.weapon).toBe('worn_hatchet');
+    expect(bench.startOf('melee', 'class').inventory.worn_hatchet ?? 0).toBe(0);
     const s = summarize(smart);
     expect(s.win + s.flee + s.death + s.timeout).toBeCloseTo(1);
   });
@@ -94,7 +95,7 @@ describe('sim:grid-duel --set and --weapon best', () => {
     expect(patched.items.get('bandage')!.heal).toBe(4);
     expect(patched.classes!.find((c) => c.id === 'tough')!.stats).toMatchObject({ dex: 10, per: 11 });
     // The plain load is untouched by the patched one.
-    expect((content.balance.start.items as Record<string, number>).bandage).toBe(3);
+    expect((content.balance.start.items as Record<string, number>).bandage).toBe(1);
 
     const config: DuelConfig = { ...base, classId: 'coward', policy: 'smart', fights: 60 };
     const patchedBench = new DuelBench(patched, grid);
@@ -109,17 +110,18 @@ describe('sim:grid-duel --set and --weapon best', () => {
 
   it('a copied record and array paths; a typo, an unknown record or a broken class rule is an error', () => {
     const { content: patched, grid } = loadWithOverrides(
-      sets('weapon.worn_hatchet=@hatchet', 'weapon.worn_hatchet.damageDice=1d8', 'weapon.worn_hatchet.potency=0', 'class.melee.startItems.0.id=worn_hatchet'),
+      sets('weapon.test_hatchet=@hatchet', 'weapon.test_hatchet.damageDice=1d8', 'weapon.test_hatchet.potency=0', 'class.melee.startItems.0.id=test_hatchet'),
     );
-    expect(patched.items.get('worn_hatchet')!.weapon).toMatchObject({ cls: 'melee', damageDice: '1d8', potency: 0 });
+    expect(patched.items.get('test_hatchet')!.weapon).toMatchObject({ cls: 'melee', damageDice: '1d8', potency: 0 });
     expect(patched.items.get('hatchet')!.weapon).toMatchObject({ damageDice: '1d10', potency: 1 });
-    expect(new DuelBench(patched, grid).startOf('melee', 'class').equipment.weapon).toBe('worn_hatchet');
+    expect(new DuelBench(patched, grid).startOf('melee', 'class').equipment.weapon).toBe('test_hatchet');
+    expect(() => loadWithOverrides(sets('weapon.worn_hatchet=@hatchet'))).toThrow(/already exists/);
     expect(() => loadWithOverrides(sets('enemy.gnasher.hpp=9'))).toThrow(/no field hpp/);
     expect(() => loadWithOverrides(sets('enemy.nobody.hp=9'))).toThrow(/no nobody/);
     expect(() => parseOverride('hero.hpBase=10')).toThrow(/starts with one of/);
     expect(() => parseOverride('enemy.gnasher.icon+=x')).toThrow(/takes a number/);
     // The game's own class rules still apply: more than the free points is refused.
-    expect(() => loadWithOverrides(sets('class.tough.stats.dex=12'))).toThrow(/spends 9 points/);
+    expect(() => loadWithOverrides(sets('class.tough.stats.dex=12'))).toThrow(/spends 8 points/);
   });
 
   it('--weapon best keeps the weapon with more victories; a class without a weapon of its own keeps the pistol', () => {
@@ -127,7 +129,7 @@ describe('sim:grid-duel --set and --weapon best', () => {
     const pistol = bench.run({ ...config, weapon: 'start' });
     const hatchet = bench.run({ ...config, weapon: 'class' });
     const best = bench.run({ ...config, weapon: 'best' });
-    expect(best.weapon).toBe(hatchet.wins > pistol.wins ? 'hatchet' : 'pistol_worn');
+    expect(best.weapon).toBe(hatchet.wins > pistol.wins ? 'worn_hatchet' : 'pistol_worn');
     expect(best.wins).toBe(Math.max(pistol.wins, hatchet.wins));
     expect(best.config.weapon).toBe('best');
     const coward = bench.run({ ...config, classId: 'coward', weapon: 'best' });

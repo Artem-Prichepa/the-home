@@ -93,6 +93,7 @@
     "rifle_long": { "name": "Rifle \"Faraway\"", "desc": "Long barrel, clean optics. A conversation at a distance." },
     "knife": { "name": "Knife", "desc": "Cuts bread, ropes and arguments." },
     "hatchet": { "name": "Axe \"Joiner\"", "desc": "Homes were built with it. Now homes are held with it." },
+    "worn_hatchet": { "name": "Rusty hatchet", "desc": "Old and chipped, but it still cuts. Better than bare hands." },
     "jacket": { "name": "Canvas jacket", "desc": "Good against rain. Against the rest, depends on luck." },
     "vest": { "name": "Armored vest", "desc": "Heavy, sweaty, and one day you will thank it." },
     "coverall": { "name": "Rubberized coverall", "desc": "Keeps out dirt and, a little, the warps." },

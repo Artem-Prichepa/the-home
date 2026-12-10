@@ -85,7 +85,7 @@
     "coupons": 50,
     "weapon": "pistol_worn",
     "armor": "jacket",
-    "items": { "ammo_light": 20, "bandage": 3, "camp_kit": 1 }
+    "items": { "ammo_light": 20, "bandage": 1, "camp_kit": 1 }
   },
   "hero": {
     "baseStat": 10,

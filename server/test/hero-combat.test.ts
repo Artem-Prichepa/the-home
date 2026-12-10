@@ -347,6 +347,7 @@ describe('combat', () => {
     const run = makeRun({ empty: true });
     placeAt(run, 'depot');
     run.hero.hp = 5;
+    run.inventory.bandage = 2;
     const bandages = run.inventory.bandage;
     const { ctx, act } = fight(run, dummy({ hp: 1 }), new ScriptedRng().d20(2).d20(19));
     act('item', 'bandage');

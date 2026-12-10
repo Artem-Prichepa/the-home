@@ -39,7 +39,7 @@ describe('grid battle content', () => {
         expect([w.ammo, w.ammoPerShot, w.magazine]).toEqual([null, 0, undefined]);
       }
     }
-    expect([...grid.weapons.values()].filter((w) => w.tags.includes('melee')).map((w) => w.id)).toEqual(['knife', 'hatchet']);
+    expect([...grid.weapons.values()].filter((w) => w.tags.includes('melee')).map((w) => w.id)).toEqual(['knife', 'hatchet', 'worn_hatchet']);
   });
 
   it('gives every enemy a behaviour, a speed, Dexterity and an attack; all three behaviours are used', () => {
@@ -197,10 +197,11 @@ describe('grid battle: attacks', () => {
     const open = shoot(['..S..', '.....', '.....', '..E..']);
     const half = shoot(['..S..', '.....', '..c..', '..E..']);
     const full = shoot(['..S..', '.....', '.....', '..E..'], null, { x: 2, y: 3, cover: 'full' });
+    const hp = content.enemies.find((e) => e.id === 'gnasher')!.hp;
     expect(open).toMatchObject({ cover: 'none', total: 12, target: 12, degree: 'success' });
-    expect(open.hp).toBeLessThan(8);
-    expect(half).toMatchObject({ cover: 'half', total: 12, target: 14, degree: 'failure', hp: 8 });
-    expect(full).toMatchObject({ cover: 'full', total: 12, target: 16, degree: 'failure', hp: 8 });
+    expect(open.hp).toBeLessThan(hp);
+    expect(half).toMatchObject({ cover: 'half', total: 12, target: 14, degree: 'failure', hp });
+    expect(full).toMatchObject({ cover: 'full', total: 12, target: 16, degree: 'failure', hp });
   });
 
   it('the maximum range holds, the distance penalty grows every `step` cells, and attacks in one turn get worse', () => {
@@ -266,6 +267,7 @@ describe('grid battle: items and objects', () => {
   it('useItem heals with an item from the bag through the usual HP rules', () => {
     const run = makeRun({ empty: true });
     run.hero.hp = 3;
+    run.inventory.bandage = 3;
     const { env, battle } = battleOn(mapOf(['S...E', '.....']), ['gnasher'], {}, run);
     turnOf(env, battle, 'hero');
     act(env, battle, 'hero', { type: 'useItem', item: 'bandage' });

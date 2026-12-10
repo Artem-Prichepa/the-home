@@ -143,6 +143,26 @@ describe('classes: a new run', () => {
     expect(engine.createRun(1, 7, { str: 0 }, 'melee').hero.stats).toEqual(classOf('melee').stats);
   });
 
+  it('the melee class starts with the rusty hatchet; the shop hatchet keeps its numbers and its price', () => {
+    expect(classOf('melee').startItems.map((i) => i.id)).toContain('worn_hatchet');
+    expect(classOf('melee').startItems.map((i) => i.id)).not.toContain('hatchet');
+    const weapons = JSON.parse(fs.readFileSync(path.join(CONTENT_DIR, 'weapons.json'), 'utf8')) as { id: string; damageDice: string; potency: number; price: number; icon: string }[];
+    const worn = weapons.find((w) => w.id === 'worn_hatchet')!;
+    const shop = weapons.find((w) => w.id === 'hatchet')!;
+    expect(worn).toMatchObject({ damageDice: '1d6', potency: 0, price: 30, icon: shop.icon });
+    expect(shop).toMatchObject({ damageDice: '1d10', potency: 1, price: 120 });
+    expect(content.items.get('worn_hatchet')!.weapon).toMatchObject({ cls: 'melee', damageDice: '1d6', potency: 0 });
+    expect(engine.createRun(1, 7, undefined, 'melee').inventory.worn_hatchet).toBe(1);
+  });
+
+  it('the Bruiser: dexterity 10 and perception 11, still the most health and the slowest of the classes', () => {
+    expect(classOf('tough').stats).toEqual({ str: 13, dex: 10, con: 13, per: 11, cha: 9 });
+    expect(validateClasses([classOf('tough')], content)).toEqual([]);
+    const hp = (id: string) => heroSheet(engine.createRun(1, 7, undefined, id), content).maxHp;
+    for (const c of classes) if (c.id !== 'tough') expect(hp('tough'), c.id).toBeGreaterThan(hp(c.id));
+    for (const c of classes) if (c.id !== 'tough') expect(classOf('tough').stats.dex, c.id).toBeLessThan(c.stats.dex);
+  });
+
   it('the class shows in the run view', async () => {
     const { buildRunView } = await import('../src/engine/view');
     expect(buildRunView(engine.createRun(1, 7, undefined, 'tough'), content).hero.classId).toBe('tough');

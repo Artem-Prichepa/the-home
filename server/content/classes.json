@@ -5,14 +5,14 @@
       "id": "melee",
       "label": { "uk": "Боєць ближнього бою", "en": "Brawler" },
       "description": {
-        "uk": "Сила й здоров'я: б'є сокирою точно й важко, носить важку броню без штрафу. Харизма слабка: торг і перемовини даються гірше.",
-        "en": "Strength and health: hits hard and true with a hatchet, wears heavy armour without a penalty. Weak charisma: trading and talking go worse."
+        "uk": "Сила й здоров'я: зблизька б'є точно й важко, носить важку броню без штрафу. Харизма слабка: торг і перемовини даються гірше.",
+        "en": "Strength and health: strikes hard and true up close, wears heavy armour without a penalty. Weak charisma: trading and talking go worse."
       },
       "nickname": { "uk": "Кувалда", "en": "Sledge" },
       "tagline": { "uk": "Б'є важко й стоїть міцно", "en": "Hits hard and stands firm" },
       "summary": {
-        "uk": "Той, хто вирішує все впритул. Сила й здоров'я дають перевагу, коли вороги підходять близько, а сокира робить кожне влучання відчутним. Торгуватися й домовлятися йому важче.",
-        "en": "The one who settles everything up close. Strength and health pay off when enemies come near, and the hatchet makes every hit count. Trading and talking come harder."
+        "uk": "Той, хто вирішує все впритул. Сила й здоров'я дають перевагу, коли вороги підходять близько: Сила додається і до влучання, і до шкоди. Починає зі старою сокирою. Торгуватися й домовлятися йому важче.",
+        "en": "The one who settles everything up close. Strength and health pay off when enemies come near: strength adds to both the hit and the damage. Starts with an old hatchet. Trading and talking come harder."
       },
       "strengths": [
         { "uk": "Точний і важкий ближній бій", "en": "Accurate, heavy melee" },
@@ -24,7 +24,7 @@
       ],
       "stats": { "str": 13, "dex": 12, "con": 12, "per": 10, "cha": 9 },
       "startItems": [
-        { "id": "hatchet", "qty": 1 },
+        { "id": "worn_hatchet", "qty": 1 },
         { "id": "bandage", "qty": 1 }
       ],
       "portrait": "/art/classes/melee.webp"
@@ -91,14 +91,14 @@
       "id": "tough",
       "label": { "uk": "Здоровило", "en": "Bruiser" },
       "description": {
-        "uk": "Статура й сила: найбільше здоров'я, витримує удари й важку броню. Спритність слабка: пізно ходить у бою, легше влучити, важче втекти.",
-        "en": "Constitution and strength: the most health, takes hits and heavy armour. Weak dexterity: acts late in a fight, easier to hit, harder to get away."
+        "uk": "Статура й сила: найбільше здоров'я, витримує удари й важку броню. Спритність без бонусу, найнижча серед класів: ходить у бою пізніше за інших, легше влучити, важче втекти. Харизма слабка.",
+        "en": "Constitution and strength: the most health, takes hits and heavy armour. Plain dexterity, the lowest of the classes: acts later than others in a fight, easier to hit, harder to get away. Weak charisma."
       },
       "nickname": { "uk": "Глиба", "en": "Hulk" },
       "tagline": { "uk": "Витримує все, що на нього кинуть", "en": "Takes whatever is thrown at him" },
       "summary": {
-        "uk": "Найвитриваліший: найбільше здоров'я, витримує більше за інших і носить важку броню. Зате повільний: пізно ходить у бою, у нього легше влучити, від бою важче втекти.",
-        "en": "The sturdiest: the most health, endures more than others and wears heavy armour. But slow: acts late in a fight, is easier to hit and harder to flee with."
+        "uk": "Найвитриваліший: найбільше здоров'я, витримує більше за інших і носить важку броню. Зате повільніший за інших: пізніше ходить у бою, у нього легше влучити, від бою важче втекти.",
+        "en": "The sturdiest: the most health, endures more than others and wears heavy armour. But slower than the others: acts later in a fight, is easier to hit and harder to flee with."
       },
       "strengths": [
         { "uk": "Найбільше здоров'я", "en": "The most health" },
@@ -106,11 +106,11 @@
         { "uk": "Важка броня", "en": "Heavy armour" }
       ],
       "weaknesses": [
-        { "uk": "Пізно ходить у бою", "en": "Acts late in a fight" },
-        { "uk": "Легше влучити", "en": "Easier to hit" },
-        { "uk": "Важче втекти", "en": "Harder to flee" }
+        { "uk": "Ходить у бою пізніше за інших", "en": "Acts later than others in a fight" },
+        { "uk": "Легше влучити, важче втекти", "en": "Easier to hit, harder to flee" },
+        { "uk": "Слабка харизма: торг гірший", "en": "Weak charisma: trading goes worse" }
       ],
-      "stats": { "str": 13, "dex": 9, "con": 13, "per": 12, "cha": 9 },
+      "stats": { "str": 13, "dex": 10, "con": 13, "per": 11, "cha": 9 },
       "startItems": [
         { "id": "canned", "qty": 2 },
         { "id": "medkit", "qty": 1 }
