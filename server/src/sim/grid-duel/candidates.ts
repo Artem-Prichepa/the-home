@@ -176,7 +176,11 @@ export const PACKAGES: Variant[] = [
 export const BASE: Variant = { id: 'base', label: 'поточні дані', sets: [] };
 
 const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
-const pp = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(100 * x).toFixed(1)}`;
+/** A change in percentage points with its sign; a change that rounds to zero is `±0.0`. */
+const pp = (x: number) => {
+  const v = Math.abs(100 * x).toFixed(1);
+  return v === '0.0' ? '±0.0' : `${x > 0 ? '+' : '−'}${v}`;
+};
 const row = (cells: (string | number)[]) => `| ${cells.join(' | ')} |`;
 
 /** 🟢 within the range, 🟠 above it, 🔵 below it. */
