@@ -5,37 +5,57 @@
  * Usage: npm run sim:grid-duel -- [--class melee|quick|coward|tough|sensitive|charismatic|all]
  *   [--enemy gnasher|lock_scout|blindling|lock_gunner|mixed|scaled|<id>,<id>] [--count 1|2]
  *   [--map open|cover|corridor|all] [--fights N] [--seed N] [--policy attack|smart|retreat|all|<a>,<b>]
- *   [--healing on|off] [--weapon start|class] [--json] [--baseline]
+ *   [--healing on|off] [--weapon start|class|best] [--level N] [--danger N] [--set path=value]... [--json] [--baseline]
+ *   [--evaluate [--level 1,2,3]] [--candidates [--only id,id] [--out file.json] [--from file.json]] [--jobs N]
+ *
+ * `--weapon best` plays the start pistol and the class's own start weapon and keeps the one with more victories.
+ * `--level N` is the hero's level (max HP, AC, attack of that level), against enemies of the lowest danger whose levels
+ * include N (`--danger` picks another). `--set` changes a number of the content for this run only, never in the files
+ * (see grid-duel/overrides.ts): `--set balance.start.items.bandage=1 --set enemy.gnasher.hp+=1`.
  *
  * `mixed` is gnasher + lock_scout and `scaled` is blindling + lock_gunner (both pairs: --count does not apply);
  * at danger 1 EnemyFactory scales the level-2 blindling and the level-3 lock_gunner down to level 1.
  * `--baseline` runs the whole base matrix and prints it as Markdown (docs/BALANCE_BASELINE.md).
+ * `--evaluate` measures the scenarios of docs/BALANCE_CANDIDATES.md (1 enemy, 2 on open, 2 with tactics, best weapon,
+ * smart) for the classes, with the `--set` overrides, against the targets. `--candidates` does it for the base, every
+ * lever and every package of grid-duel/candidates.ts (packages and base also at levels 2 and 3) and prints the tables
+ * of the report; `--out` keeps the raw numbers, `--from` prints the tables again from them. Both run `--jobs` child
+ * processes in parallel (default: CPUs − 1), one class of one variant each.
  */
+import { fork } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import { execSync } from 'node:child_process';
-import { loadContentFromFiles, loadGridContent } from '../content/loader';
+import { BASE, CLASSES as CANDIDATE_CLASSES, LEVERS, PACKAGES, evaluateClass, fits, leverTable, metricsTable, type ClassMetrics, type Variant } from './grid-duel/candidates';
 import { MAP_IDS, type SimMapId } from './grid-duel/fixtures';
+import { loadWithOverrides, parseOverride } from './grid-duel/overrides';
 import { POLICIES, type PolicyId } from './grid-duel/policies';
-import { DuelBench, summarize, type DuelConfig, type DuelSummary } from './grid-duel/simulate';
+import { DuelBench, summarize, type DuelConfig, type DuelSummary, type WeaponChoice, dangerForLevel } from './grid-duel/simulate';
 
 const CLASSES = ['melee', 'quick', 'coward', 'tough', 'sensitive', 'charismatic'];
 /** Classes built to fight (their targets are higher) and the others. */
 const COMBAT_CLASSES = new Set(['melee', 'quick', 'tough']);
 const PAIRS: Record<string, string[]> = { mixed: ['gnasher', 'lock_scout'], scaled: ['blindling', 'lock_gunner'] };
 
-function args(argv: string[]): Map<string, string> {
-  const out = new Map<string, string>();
+/** The flags; `--set` may be given many times, so its values are collected in `sets`. */
+function args(argv: string[]): { flags: Map<string, string>; sets: string[] } {
+  const flags = new Map<string, string>();
+  const sets: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (!a.startsWith('--')) throw new Error(`unexpected argument ${a}`);
     const next = argv[i + 1];
-    if (next === undefined || next.startsWith('--')) out.set(a.slice(2), 'on');
-    else {
-      out.set(a.slice(2), next);
-      i++;
-    }
+    const value = next === undefined || next.startsWith('--') ? 'on' : next;
+    if (value !== 'on') i++;
+    if (a === '--set') {
+      if (value === 'on') throw new Error('--set needs path=value');
+      sets.push(value);
+    } else flags.set(a.slice(2), value);
   }
-  return out;
+  return { flags, sets };
 }
+
+const WEAPONS: readonly WeaponChoice[] = ['start', 'class', 'best'];
 
 function choose<T extends string>(value: string, all: readonly T[], what: string): T[] {
   if (value === 'all') return [...all];
@@ -77,9 +97,10 @@ function summaryCells(classId: string, policy: string, s: DuelSummary): (string 
   ];
 }
 
-function table(results: { classId: string; policy: PolicyId; s: DuelSummary }[]): string[] {
+/** The table of a set of runs; `weapon`, when given, is shown next to the class (with `--weapon best`). */
+function table(results: { classId: string; policy: PolicyId; s: DuelSummary; weapon?: string | null }[]): string[] {
   const lines = [row(HEADER), row(HEADER.map(() => '---'))];
-  for (const r of results) lines.push(row(summaryCells(r.classId, r.policy, r.s)));
+  for (const r of results) lines.push(row(summaryCells(r.weapon ? `${r.classId} (${r.weapon})` : r.classId, r.policy, r.s)));
   const classes = [...new Set(results.map((r) => r.classId))];
   for (const c of classes) {
     const attack = results.find((r) => r.classId === c && r.policy === 'attack');
@@ -97,18 +118,159 @@ function gitCommit(): string {
   }
 }
 
+/** One measurement of `--evaluate` / `--candidates`: a class of a variant at a level, in a child process. */
+interface Job {
+  variant: string;
+  sets: string[];
+  classId: string;
+  level: number;
+  fights: number;
+  seed: number;
+}
+
+/** Runs the jobs in `parallel` child processes of this script; the results come back in the order of the jobs. */
+function runJobs(jobs: Job[], parallel: number): Promise<ClassMetrics[]> {
+  const results: ClassMetrics[] = new Array(jobs.length);
+  let next = 0;
+  let done = 0;
+  return new Promise((resolve, reject) => {
+    const launch = (): void => {
+      if (next >= jobs.length) return;
+      const index = next++;
+      const job = jobs[index];
+      const child = fork(process.argv[1], ['--job', Buffer.from(JSON.stringify(job)).toString('base64')], { stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+      let got = false;
+      child.on('message', (m) => {
+        results[index] = m as ClassMetrics;
+        got = true;
+      });
+      child.on('exit', (code) => {
+        if (!got || code !== 0) return reject(new Error(`job ${job.variant}/${job.classId}/level ${job.level} failed (exit ${code})`));
+        done++;
+        process.stderr.write(`[${done}/${jobs.length}] ${job.variant} ${job.classId} level ${job.level}\n`);
+        if (done === jobs.length) resolve(results);
+        else launch();
+      });
+    };
+    for (let i = 0; i < Math.min(parallel, jobs.length); i++) launch();
+  });
+}
+
+/** The child side of runJobs. */
+function job(encoded: string): void {
+  const j = JSON.parse(Buffer.from(encoded, 'base64').toString('utf8')) as Job;
+  const { content, grid } = loadWithOverrides(j.sets.map(parseOverride));
+  const metrics = evaluateClass(new DuelBench(content, grid), j.classId, j.fights, j.seed, j.level);
+  process.send!(metrics, () => process.exit(0));
+}
+
+interface CandidateResults {
+  commit: string;
+  fights: number;
+  seed: number;
+  variants: { variant: Variant; level: number; metrics: ClassMetrics[] }[];
+}
+
+async function measure(variants: Variant[], levels: (v: Variant) => number[], classes: string[], fights: number, seed: number, parallel: number): Promise<CandidateResults> {
+  const plan = variants.flatMap((variant) => levels(variant).map((level) => ({ variant, level })));
+  const jobs = plan.flatMap(({ variant, level }) => classes.map((classId) => ({ variant: variant.id, sets: variant.sets, classId, level, fights, seed })));
+  // Validate every override before launching: a typo fails here, not in the fifteenth child.
+  for (const v of variants) loadWithOverrides(v.sets.map(parseOverride));
+  const metrics = await runJobs(jobs, parallel);
+  return {
+    commit: gitCommit(),
+    fights,
+    seed,
+    variants: plan.map((p, i) => ({ ...p, metrics: metrics.slice(i * classes.length, (i + 1) * classes.length) })),
+  };
+}
+
+/** The tables of docs/BALANCE_CANDIDATES.md from measured results. */
+function candidatesReport(r: CandidateResults): string[] {
+  const at = (id: string, level = 1) => r.variants.find((v) => v.variant.id === id && v.level === level);
+  const lines: string[] = [`Коміт: \`${r.commit}\`. Сід: ${r.seed}. Боїв на клітинку: ${r.fights}.`];
+  const base = at(BASE.id);
+  if (base) {
+    lines.push('', '## База', '', ...metricsTable(base.metrics));
+    const levers = LEVERS.map((v) => at(v.id)).filter((x) => x !== undefined);
+    if (levers.length) {
+      const titles = { one: '1 ворог (smart, open)', twoOpen: '2 вороги, open (smart)', twoTactic: '2 вороги, краща з cover/corridor (smart)', gain: 'TacticalGain (smart − attack, 2 вороги, open)', twoOpenAttack: '2 вороги, open, attack (поріг ≥ 8%)' } as const;
+      for (const scenario of ['one', 'twoOpen', 'twoTactic', 'gain', 'twoOpenAttack'] as const) {
+        lines.push('', `### Важелі поодинці: ${titles[scenario]}`, '', ...leverTable(scenario, base.metrics, levers));
+      }
+    }
+  }
+  for (const v of [BASE, ...PACKAGES]) {
+    for (const level of [1, 2, 3]) {
+      const m = at(v.id, level);
+      if (!m || (v.id === BASE.id && level === 1)) continue;
+      lines.push('', `## ${v.id === BASE.id ? 'База' : `Пакет \`${v.id}\``}, рівень ${level}`, '');
+      if (level === 1 && v.sets.length) lines.push(`${v.label}. Перевизначення: ${v.sets.map((x) => `\`${x}\``).join(', ')}.`, '');
+      lines.push(...metricsTable(m.metrics));
+      if (level === 1) lines.push('', `У всіх цілях: ${m.metrics.filter(fits).map((x) => x.classId).join(', ') || 'жоден клас'}.`);
+    }
+  }
+  return lines;
+}
+
+async function evaluateMode(a: Map<string, string>, sets: string[]): Promise<void> {
+  const fights = Number(a.get('fights') ?? 2000);
+  const seed = Number(a.get('seed') ?? 2026);
+  const parallel = Number(a.get('jobs') ?? Math.max(1, os.cpus().length - 1));
+  const classes = choose(a.get('class') ?? 'all', [...CANDIDATE_CLASSES], 'class');
+  const levels = (a.get('level') ?? '1').split(',').map(Number);
+  const variant: Variant = { id: 'evaluate', label: sets.join(', ') || 'поточні дані', sets };
+  const r = await measure([variant], () => levels, classes, fights, seed, parallel);
+  if (a.has('json')) return console.log(JSON.stringify(r, null, 2));
+  for (const v of r.variants) {
+    console.log(`\nlevel ${v.level}, ${fights} fights, seed ${seed}${sets.length ? `, overrides: ${sets.join(' ')}` : ''}`);
+    console.log(metricsTable(v.metrics).join('\n'));
+    console.log(`all targets: ${v.metrics.filter(fits).map((m) => m.classId).join(', ') || 'none'}`);
+  }
+}
+
+async function candidatesMode(a: Map<string, string>): Promise<void> {
+  let r: CandidateResults;
+  if (a.has('from')) r = JSON.parse(fs.readFileSync(a.get('from')!, 'utf8')) as CandidateResults;
+  else {
+    const fights = Number(a.get('fights') ?? 2000);
+    const seed = Number(a.get('seed') ?? 2026);
+    const parallel = Number(a.get('jobs') ?? Math.max(1, os.cpus().length - 1));
+    const only = a.get('only')?.split(',');
+    const variants = [BASE, ...LEVERS, ...PACKAGES].filter((v) => !only || only.includes(v.id));
+    const levels = (v: Variant) => (v.id === BASE.id || PACKAGES.includes(v) ? [1, 2, 3] : [1]);
+    r = await measure(variants, levels, [...CANDIDATE_CLASSES], fights, seed, parallel);
+    if (a.has('out')) fs.writeFileSync(a.get('out')!, JSON.stringify(r, null, 2));
+  }
+  console.log(candidatesReport(r).join('\n'));
+}
+
 function main(): void {
-  const a = args(process.argv.slice(2));
-  const content = loadContentFromFiles();
-  const bench = new DuelBench(content, loadGridContent());
+  const { flags: a, sets } = args(process.argv.slice(2));
+  if (a.has('job')) return job(a.get('job')!);
+  if (a.has('evaluate')) return void evaluateMode(a, sets).catch(fail);
+  if (a.has('candidates')) {
+    if (sets.length) throw new Error('--candidates measures the variants of grid-duel/candidates.ts; use --evaluate with --set');
+    return void candidatesMode(a).catch(fail);
+  }
+  const overrides = sets.map(parseOverride);
+  const { content, grid } = loadWithOverrides(overrides);
+  const bench = new DuelBench(content, grid);
   const fights = Number(a.get('fights') ?? 1000);
   const seed = Number(a.get('seed') ?? 2026);
   if (!Number.isInteger(fights) || fights < 1) throw new Error('--fights must be a positive integer');
   if (!Number.isInteger(seed)) throw new Error('--seed must be an integer');
   const healing = (a.get('healing') ?? 'on') !== 'off';
-  const weapon = a.get('weapon') === 'class' ? 'class' : 'start';
+  const weapon = choose(a.get('weapon') ?? 'start', WEAPONS, 'weapon')[0];
+  const level = Number(a.get('level') ?? 1);
+  if (!Number.isInteger(level) || level < 1) throw new Error('--level must be a positive integer');
+  const danger = a.has('danger') ? Number(a.get('danger')) : undefined;
+  if (danger !== undefined && (!Number.isInteger(danger) || danger < 1)) throw new Error('--danger must be a positive integer');
 
-  if (a.has('baseline')) return baseline(bench, fights, seed, healing, weapon);
+  if (a.has('baseline')) {
+    if (weapon === 'best' || level !== 1 || danger !== undefined) throw new Error('--baseline is the level-1 matrix with --weapon start or class');
+    return baseline(bench, fights, seed, healing, weapon);
+  }
 
   const classes = choose(a.get('class') ?? 'all', CLASSES, 'class');
   const policies = choose<PolicyId>(a.get('policy') ?? 'attack,smart', POLICIES, 'policy');
@@ -118,19 +280,22 @@ function main(): void {
   const enemies = enemiesOf(a.get('enemy') ?? 'gnasher', count);
   for (const e of enemies) if (!content.enemies.some((t) => t.id === e)) throw new Error(`--enemy: unknown enemy ${e}`);
 
-  const out: { config: DuelConfig; summary: DuelSummary }[] = [];
+  const out: { config: DuelConfig; weapon: string | null; summary: DuelSummary }[] = [];
   for (const map of maps) {
-    const results: { classId: string; policy: PolicyId; s: DuelSummary }[] = [];
+    const results: { classId: string; policy: PolicyId; s: DuelSummary; weapon?: string | null }[] = [];
     for (const classId of classes) {
       for (const policy of policies) {
-        const config: DuelConfig = { classId, enemies, map, fights, seed, policy, healing, weapon };
-        const s = summarize(bench.run(config));
-        results.push({ classId, policy, s });
-        out.push({ config, summary: s });
+        const config: DuelConfig = { classId, enemies, map, fights, seed, policy, healing, weapon, level, danger };
+        const r = bench.run(config);
+        const s = summarize(r);
+        results.push({ classId, policy, s, weapon: weapon === 'best' ? r.weapon : undefined });
+        out.push({ config, weapon: r.weapon, summary: s });
       }
     }
     if (!a.has('json')) {
-      console.log(`\n${enemies.join(' + ')} on ${map}, ${fights} fights, seed ${seed}, healing ${healing ? 'on' : 'off'}, weapon ${weapon}`);
+      const where = `hero level ${level}, danger ${danger ?? dangerForLevel(content, level)}`;
+      console.log(`\n${enemies.join(' + ')} on ${map}, ${fights} fights, seed ${seed}, ${where}, healing ${healing ? 'on' : 'off'}, weapon ${weapon}`);
+      if (overrides.length) console.log(`overrides: ${overrides.map((o) => o.spec).join(', ')}`);
       for (const line of table(results)) console.log(line);
     }
   }
@@ -237,6 +402,11 @@ function baseline(bench: DuelBench, fights: number, seed: number, healing: boole
     }
   }
   console.log(lines.join('\n'));
+}
+
+function fail(e: unknown): void {
+  console.error(e instanceof Error ? e.message : e);
+  process.exitCode = 1;
 }
 
 main();

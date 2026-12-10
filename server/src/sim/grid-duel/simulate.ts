@@ -23,8 +23,12 @@ import { decide, DEFAULT_POLICY_OPTIONS, freshMemory, type PolicyId, type Policy
 
 /** A battle that is still going after this many rounds counts as a draw (`timeout`): nobody gets anywhere. */
 export const ROUND_CAP = 60;
-/** The danger the enemies are made for: level-1 enemies (balance.enemy.levelByDanger["1"]). */
-export const SIM_DANGER = 1;
+/** The lowest danger whose enemy levels (balance.enemy.levelByDanger) include `level`; the highest one past them. */
+export function dangerForLevel(content: Content, level: number): number {
+  const table = content.balance.enemy.levelByDanger as Record<string, number[]>;
+  const dangers = Object.keys(table).map(Number).sort((a, b) => a - b);
+  return dangers.find((d) => table[String(d)][0] <= level && level <= table[String(d)][1]) ?? dangers.find((d) => table[String(d)][0] > level) ?? dangers[dangers.length - 1];
+}
 
 export interface DuelConfig {
   classId: string;
@@ -35,12 +39,23 @@ export interface DuelConfig {
   seed: number;
   policy: PolicyId;
   healing: boolean;
-  /** `start`: the start pistol in hand; `class`: the class's own start weapon in hand when it has one. */
-  weapon?: 'start' | 'class';
+  /**
+   * `start`: the start pistol in hand; `class`: the class's own start weapon in hand when it has one; `best`: both are
+   * played and the one with more victories is kept (the same as `start` for a class without a weapon of its own).
+   */
+  weapon?: WeaponChoice;
+  /** The hero's level (default 1): max HP, AC and attack of that level, the same characteristics and kit. */
+  level?: number;
+  /** The danger the enemies are made for (default: the lowest danger whose enemy levels include the hero's level). */
+  danger?: number;
 }
+
+export type WeaponChoice = 'start' | 'class' | 'best';
 
 export interface DuelResult {
   config: DuelConfig;
+  /** The weapon in the hero's hand (with `best`: the one kept). */
+  weapon: string | null;
   fights: number;
   wins: number;
   flees: number;
@@ -106,12 +121,14 @@ export class DuelBench {
   }
 
   /** A fresh start of the class: the engine's run, full HP; `class` weapon: the class's own weapon put in hand. */
-  startOf(classId: string, weapon: 'start' | 'class' = 'start'): RunState {
-    const key = `${classId}:${weapon}`;
+  startOf(classId: string, weapon: 'start' | 'class' = 'start', level = 1): RunState {
+    const key = `${classId}:${weapon}:${level}`;
     let start = this.starts.get(key);
     if (!start) {
       start = this.engine.createRun(1, 1, undefined, classId);
       start.mode = 'combat';
+      // A hero who has grown to this level (no new characteristic points before level 4: balance.hero.statLevels).
+      start.hero.level = level;
       if (weapon === 'class') {
         const own = this.content.classes?.find((c) => c.id === classId)?.startItems.find((i) => this.content.items.get(i.id)?.type === 'weapon');
         if (own) {
@@ -129,10 +146,13 @@ export class DuelBench {
     return structuredClone(start);
   }
 
-  /** Plays one fight; returns the battle at its end and the run after it. */
+  /** Plays one fight; returns the battle at its end and the run after it. `best` plays the start weapon here. */
   fight(config: DuelConfig, index: number): { battle: BattleState; run: RunState; firstTurn: boolean; timeout: boolean } {
     const { content, grid } = this;
-    const run = this.startOf(config.classId, config.weapon);
+    const weapon = config.weapon === 'class' ? 'class' : 'start';
+    const level = config.level ?? 1;
+    const danger = config.danger ?? dangerForLevel(content, level);
+    const run = this.startOf(config.classId, weapon, level);
     const ctx = createCtx(run, content);
     const sim = SIM_MAPS[config.map];
     // lootInCorpses: a victory rolls no kill loot into the bag, so what the bag lost is what the fight spent.
@@ -143,7 +163,7 @@ export class DuelBench {
     const enemies = config.enemies.map((id, i) => {
       const template = content.enemies.find((e) => e.id === id);
       if (!template) throw new Error(`unknown enemy ${id}`);
-      const enemy = factory.create({ kind: template.kind, danger: SIM_DANGER, night: false, enemyId: id }, statsRng);
+      const enemy = factory.create({ kind: template.kind, danger, night: false, enemyId: id }, statsRng);
       return { enemy, at: cells[i] };
     });
     const seed = deriveRng(config.seed, index).int(1, 2 ** 31 - 2);
@@ -170,8 +190,16 @@ export class DuelBench {
   }
 
   run(config: DuelConfig): DuelResult {
+    if (config.weapon === 'best') {
+      const pistol = this.run({ ...config, weapon: 'start' });
+      const own = this.run({ ...config, weapon: 'class' });
+      const kept = own.weapon !== pistol.weapon && own.wins > pistol.wins ? own : pistol;
+      return { ...kept, config };
+    }
+    const before = this.startOf(config.classId, config.weapon === 'class' ? 'class' : 'start', config.level ?? 1);
     const result: DuelResult = {
       config,
+      weapon: before.equipment.weapon,
       fights: 0,
       wins: 0,
       flees: 0,
@@ -186,7 +214,6 @@ export class DuelBench {
       hpLeftOnWin: 0,
       hpShareOnWin: 0,
     };
-    const before = this.startOf(config.classId, config.weapon);
     for (let i = 0; i < config.fights; i++) {
       const { battle, run, firstTurn, timeout } = this.fight(config, i);
       result.fights += 1;
