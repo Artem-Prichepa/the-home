@@ -37,13 +37,13 @@
         "en": "Dexterity: first in initiative, shoots true, hard to hit, quick to get away. Weak strength: melee and heavy armour are not for them."
       },
       "nickname": { "uk": "Стриба", "en": "Dash" },
-      "tagline": { "uk": "Першим б'є й першим тікає", "en": "First to strike, first to run" },
+      "tagline": { "uk": "Б'є одним із перших і легко тікає", "en": "Among the first to strike, quick to run" },
       "summary": {
-        "uk": "Спритний стрілець, якого важко зачепити. Ходить першим, влучно стріляє й легко відходить з бою. Ближній бій і важка броня йому не підходять.",
-        "en": "A nimble shooter who is hard to hit. Acts first, shoots true and slips out of a fight easily. Melee and heavy armour are not for him."
+        "uk": "Спритний стрілець, якого важко зачепити. Ходить серед перших, влучно стріляє й легко відходить з бою. Ближній бій і важка броня йому не підходять.",
+        "en": "A nimble shooter who is hard to hit. Acts among the first, shoots true and slips out of a fight easily. Melee and heavy armour are not for him."
       },
       "strengths": [
-        { "uk": "Перший у ініціативі", "en": "First in the initiative order" },
+        { "uk": "Серед перших у ініціативі", "en": "Among the first in initiative" },
         { "uk": "Влучна стрільба", "en": "Accurate shooting" },
         { "uk": "Важко влучити, легко втекти", "en": "Hard to hit, easy to flee" }
       ],
@@ -97,12 +97,12 @@
       "nickname": { "uk": "Глиба", "en": "Hulk" },
       "tagline": { "uk": "Витримує все, що на нього кинуть", "en": "Takes whatever is thrown at him" },
       "summary": {
-        "uk": "Найвитриваліший: найбільше здоров'я, витримує удари й носить важку броню. Зате повільний: пізно ходить у бою, у нього легше влучити, від бою важче втекти.",
-        "en": "The sturdiest: the most health, takes hits and wears heavy armour. But slow: acts late in a fight, is easier to hit and harder to flee with."
+        "uk": "Найвитриваліший: найбільше здоров'я, витримує більше за інших і носить важку броню. Зате повільний: пізно ходить у бою, у нього легше влучити, від бою важче втекти.",
+        "en": "The sturdiest: the most health, endures more than others and wears heavy armour. But slow: acts late in a fight, is easier to hit and harder to flee with."
       },
       "strengths": [
         { "uk": "Найбільше здоров'я", "en": "The most health" },
-        { "uk": "Витримує удари", "en": "Takes hits" },
+        { "uk": "Витривалий у випробуваннях", "en": "Enduring in trials" },
         { "uk": "Важка броня", "en": "Heavy armour" }
       ],
       "weaknesses": [
@@ -127,12 +127,12 @@
       "nickname": { "uk": "Чуйка", "en": "Sixth Sense" },
       "tagline": { "uk": "Відчуває небезпеку раніше за інших", "en": "Feels danger before anyone else" },
       "summary": {
-        "uk": "Чуття веде його там, де інші ходять наосліп: помічає засідки й небезпеку раніше, краще оглядає й шукає. З інструментами відкриває замки. Сила слабка.",
-        "en": "Instinct guides him where others walk blind: spots ambushes and danger early, searches better. With tools he opens locks. Strength is weak."
+        "uk": "Чуття веде його там, де інші ходять наосліп: помічає засідки й небезпеку раніше, краще оглядає й шукає в локаціях. З інструментами відкриває замки. Сила слабка.",
+        "en": "Instinct guides him where others walk blind: spots ambushes and danger early, searches locations better. With tools he opens locks. Strength is weak."
       },
       "strengths": [
         { "uk": "Раніше помічає засідки й небезпеку", "en": "Spots ambushes and danger early" },
-        { "uk": "Краще оглядає й шукає", "en": "Searches better" },
+        { "uk": "Краще оглядає й шукає в локаціях", "en": "Inspects and searches locations better" },
         { "uk": "З інструментами відкриває замки", "en": "Opens locks with tools" }
       ],
       "weaknesses": [

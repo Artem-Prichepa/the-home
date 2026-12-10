@@ -1,21 +1,61 @@
 {
   "version": 1,
   "textures": [
-    { "id": "asphalt", "sprite": "/art/textures/asphalt.webp", "difficult": false },
-    { "id": "cobble", "sprite": "/art/textures/cobble.webp", "difficult": false },
-    { "id": "cracked-concrete", "sprite": "/art/textures/cracked-concrete.webp", "difficult": false },
-    { "id": "grass", "sprite": "/art/textures/grass.webp", "difficult": false },
-    { "id": "mud", "sprite": "/art/textures/mud.webp", "difficult": true },
-    { "id": "planks", "sprite": "/art/textures/planks.webp", "difficult": false },
-    { "id": "rust-roof", "sprite": "/art/textures/rust-roof.webp", "difficult": false },
-    { "id": "swamp", "sprite": "/art/textures/swamp.webp", "difficult": true }
+    {
+      "id": "asphalt",
+      "sprite": "/art/textures/asphalt.webp",
+      "difficult": false
+    },
+    {
+      "id": "cobble",
+      "sprite": "/art/textures/cobble.webp",
+      "difficult": false
+    },
+    {
+      "id": "cracked-concrete",
+      "sprite": "/art/textures/cracked-concrete.webp",
+      "difficult": false
+    },
+    {
+      "id": "grass",
+      "sprite": "/art/textures/grass.webp",
+      "difficult": false
+    },
+    {
+      "id": "mud",
+      "sprite": "/art/textures/mud.webp",
+      "difficult": true
+    },
+    {
+      "id": "planks",
+      "sprite": "/art/textures/planks.webp",
+      "difficult": false
+    },
+    {
+      "id": "rust-roof",
+      "sprite": "/art/textures/rust-roof.webp",
+      "difficult": false
+    },
+    {
+      "id": "swamp",
+      "sprite": "/art/textures/swamp.webp",
+      "difficult": true
+    },
+    {
+      "id": "shallow-water",
+      "sprite": "/art/textures/shallow-water.webp",
+      "difficult": true
+    }
   ],
   "objects": [
     {
       "id": "rock-large-1",
       "folder": "nature/rocks",
       "label": "Великий камінь",
-      "footprint": { "w": 2, "h": 2 },
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
       "passable": false,
       "blocksLos": true,
       "cover": "full",
@@ -25,7 +65,10 @@
       "id": "crate-wood",
       "folder": "props/containers",
       "label": "Дерев'яний ящик",
-      "footprint": { "w": 1, "h": 1 },
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
       "passable": false,
       "blocksLos": false,
       "cover": "half",
@@ -35,7 +78,10 @@
       "id": "car-wreck",
       "folder": "props/vehicles",
       "label": "Остов машини",
-      "footprint": { "w": 3, "h": 2 },
+      "footprint": {
+        "w": 3,
+        "h": 2
+      },
       "passable": false,
       "blocksLos": true,
       "cover": "full",
@@ -45,7 +91,10 @@
       "id": "door-wood",
       "folder": "buildings/doors",
       "label": "Дерев'яні двері",
-      "footprint": { "w": 1, "h": 1 },
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
       "passable": false,
       "blocksLos": true,
       "cover": "full",
@@ -60,7 +109,10 @@
       "id": "gate-metal",
       "folder": "barriers/fences",
       "label": "Металеві ворота",
-      "footprint": { "w": 2, "h": 1 },
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
       "passable": false,
       "blocksLos": false,
       "cover": "half",
@@ -75,7 +127,10 @@
       "id": "window-frame",
       "folder": "buildings/windows",
       "label": "Віконна рама",
-      "footprint": { "w": 1, "h": 1 },
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
       "passable": false,
       "blocksLos": true,
       "cover": "full",
@@ -85,6 +140,2294 @@
       "openBlocksLos": false,
       "openCover": "half",
       "openSprite": "/art/battle/objects/window-frame-open.webp"
+    },
+    {
+      "id": "armchair-brown",
+      "folder": "interior/living",
+      "label": "Крісло (коричневе)",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/armchair-brown.webp"
+    },
+    {
+      "id": "armchair-green",
+      "folder": "interior/living",
+      "label": "Крісло (зелене)",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/armchair-green.webp"
+    },
+    {
+      "id": "sofa-3",
+      "folder": "interior/living",
+      "label": "Диван",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/sofa-3.webp"
+    },
+    {
+      "id": "coffee-table",
+      "folder": "interior/living",
+      "label": "Журнальний столик",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/coffee-table.webp"
+    },
+    {
+      "id": "tv-stand",
+      "folder": "interior/living",
+      "label": "Тумба з телевізором",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/topdown/tv-stand.webp"
+    },
+    {
+      "id": "piano",
+      "folder": "interior/living",
+      "label": "Піаніно",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/piano.webp"
+    },
+    {
+      "id": "dining-set",
+      "folder": "interior/living",
+      "label": "Обідній стіл зі стільцями",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/dining-set.webp"
+    },
+    {
+      "id": "floor-lamp",
+      "folder": "interior/living",
+      "label": "Торшер",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/floor-lamp.webp"
+    },
+    {
+      "id": "plant-dead",
+      "folder": "interior/living",
+      "label": "Мертва рослина",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/plant-dead.webp"
+    },
+    {
+      "id": "phone-table",
+      "folder": "interior/living",
+      "label": "Тумба з телефоном",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/phone-table.webp"
+    },
+    {
+      "id": "coat-rack",
+      "folder": "interior/living",
+      "label": "Вішалка",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/coat-rack.webp"
+    },
+    {
+      "id": "chair-wood",
+      "folder": "interior/chairs",
+      "label": "Стілець дерев'яний",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/chair-wood.webp"
+    },
+    {
+      "id": "chair-upholstered",
+      "folder": "interior/chairs",
+      "label": "Стілець м'який",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/chair-upholstered.webp"
+    },
+    {
+      "id": "chair-office",
+      "folder": "interior/chairs",
+      "label": "Офісне крісло",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/chair-office.webp"
+    },
+    {
+      "id": "chair-tipped",
+      "folder": "interior/chairs",
+      "label": "Перекинутий стілець",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/chair-tipped.webp"
+    },
+    {
+      "id": "stool-round",
+      "folder": "interior/chairs",
+      "label": "Табурет круглий",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/stool-round.webp"
+    },
+    {
+      "id": "stool-square",
+      "folder": "interior/chairs",
+      "label": "Табурет квадратний",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/stool-square.webp"
+    },
+    {
+      "id": "bed-double",
+      "folder": "interior/bedroom",
+      "label": "Двоспальне ліжко",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/bed-double.webp"
+    },
+    {
+      "id": "bed-single-green",
+      "folder": "interior/bedroom",
+      "label": "Ліжко (зелене)",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/bed-single-green.webp"
+    },
+    {
+      "id": "bed-single-striped",
+      "folder": "interior/bedroom",
+      "label": "Ліжко (смугасте)",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/bed-single-striped.webp"
+    },
+    {
+      "id": "bed-bunk",
+      "folder": "interior/bedroom",
+      "label": "Двоярусне ліжко",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/bed-bunk.webp"
+    },
+    {
+      "id": "crib",
+      "folder": "interior/bedroom",
+      "label": "Дитяче ліжечко",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/crib.webp"
+    },
+    {
+      "id": "vanity",
+      "folder": "interior/bedroom",
+      "label": "Трюмо",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/topdown/vanity.webp"
+    },
+    {
+      "id": "mattress",
+      "folder": "interior/bedroom",
+      "label": "Матрац",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/mattress.webp"
+    },
+    {
+      "id": "stove",
+      "folder": "interior/kitchen",
+      "label": "Газова плита",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/stove.webp"
+    },
+    {
+      "id": "counter-1",
+      "folder": "interior/kitchen",
+      "label": "Кухонна тумба",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/counter-1.webp"
+    },
+    {
+      "id": "counter-2",
+      "folder": "interior/kitchen",
+      "label": "Кухонна тумба (2)",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/counter-2.webp"
+    },
+    {
+      "id": "counter-corner",
+      "folder": "interior/kitchen",
+      "label": "Кутова тумба",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/counter-corner.webp"
+    },
+    {
+      "id": "counter-sink",
+      "folder": "interior/kitchen",
+      "label": "Тумба з раковиною",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/counter-sink.webp"
+    },
+    {
+      "id": "kitchen-table",
+      "folder": "interior/kitchen",
+      "label": "Кухонний стіл",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/kitchen-table.webp"
+    },
+    {
+      "id": "washing-machine",
+      "folder": "interior/kitchen",
+      "label": "Пральна машина",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/topdown/washing-machine.webp"
+    },
+    {
+      "id": "pots-pile",
+      "folder": "interior/kitchen",
+      "label": "Купка каструль",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/pots-pile.webp"
+    },
+    {
+      "id": "bucket",
+      "folder": "interior/kitchen",
+      "label": "Відро",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/bucket.webp"
+    },
+    {
+      "id": "bucket-water",
+      "folder": "interior/kitchen",
+      "label": "Відро з водою",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/bucket-water.webp"
+    },
+    {
+      "id": "bathtub",
+      "folder": "interior/bathroom",
+      "label": "Ванна",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/bathtub.webp"
+    },
+    {
+      "id": "toilet",
+      "folder": "interior/bathroom",
+      "label": "Унітаз",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/toilet.webp"
+    },
+    {
+      "id": "washbasin",
+      "folder": "interior/bathroom",
+      "label": "Умивальник",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/washbasin.webp"
+    },
+    {
+      "id": "shower-tray",
+      "folder": "interior/bathroom",
+      "label": "Душовий піддон",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/shower-tray.webp"
+    },
+    {
+      "id": "boiler",
+      "folder": "interior/bathroom",
+      "label": "Бойлер",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/boiler.webp"
+    },
+    {
+      "id": "towels-mat",
+      "folder": "interior/bathroom",
+      "label": "Рушники й килимок",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/towels-mat.webp"
+    },
+    {
+      "id": "desk",
+      "folder": "interior/office",
+      "label": "Письмовий стіл",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/desk.webp"
+    },
+    {
+      "id": "workbench",
+      "folder": "interior/office",
+      "label": "Верстак",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/workbench.webp"
+    },
+    {
+      "id": "gas-cylinder-blue",
+      "folder": "interior/office",
+      "label": "Газовий балон (синій)",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/gas-cylinder-blue.webp"
+    },
+    {
+      "id": "gas-cylinder-red",
+      "folder": "interior/office",
+      "label": "Газовий балон (червоний)",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/gas-cylinder-red.webp"
+    },
+    {
+      "id": "carpet-large",
+      "folder": "interior/floor",
+      "label": "Великий килим",
+      "footprint": {
+        "w": 3,
+        "h": 2
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/carpet-large.webp"
+    },
+    {
+      "id": "rug-small",
+      "folder": "interior/floor",
+      "label": "Килимок",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/rug-small.webp"
+    },
+    {
+      "id": "decal-dirt",
+      "folder": "interior/floor",
+      "label": "Бруд на підлозі",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/decal-dirt.webp"
+    },
+    {
+      "id": "decal-glass",
+      "folder": "interior/floor",
+      "label": "Розбите скло",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/decal-glass.webp"
+    },
+    {
+      "id": "decal-leak",
+      "folder": "interior/floor",
+      "label": "Калюжа від протікання",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/decal-leak.webp"
+    },
+    {
+      "id": "decal-papers",
+      "folder": "interior/floor",
+      "label": "Розсипані папери",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/decal-papers.webp"
+    },
+    {
+      "id": "decal-rubble",
+      "folder": "interior/floor",
+      "label": "Штукатурка й уламки",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/decal-rubble.webp"
+    },
+    {
+      "id": "decal-tiles",
+      "folder": "interior/floor",
+      "label": "Розбита плитка",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/decal-tiles.webp"
+    },
+    {
+      "id": "stairs-up",
+      "folder": "interior/stairs",
+      "label": "Сходи вгору",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/stairs-up.webp"
+    },
+    {
+      "id": "stairs-down",
+      "folder": "interior/stairs",
+      "label": "Сходи вниз",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/stairs-down.webp"
+    },
+    {
+      "id": "hatch",
+      "folder": "interior/stairs",
+      "label": "Люк у підлозі",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/hatch.webp",
+      "openable": true,
+      "openPassable": false,
+      "openBlocksLos": false,
+      "openCover": "none",
+      "openSprite": "/art/battle/objects/interior/hatch-open.webp"
+    },
+    {
+      "id": "wall-unit",
+      "folder": "interior/living",
+      "label": "Стінка-сервант",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/interior/wall-unit.webp",
+      "openable": true,
+      "openPassable": false,
+      "openBlocksLos": true,
+      "openCover": "full",
+      "openSprite": "/art/battle/objects/interior/wall-unit-open.webp"
+    },
+    {
+      "id": "lab-table",
+      "folder": "interior/lab",
+      "label": "Лабораторний стіл",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/lab-table.webp"
+    },
+    {
+      "id": "sample-tank",
+      "folder": "interior/lab",
+      "label": "Резервуар із пробами",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/sample-tank.webp"
+    },
+    {
+      "id": "control-console",
+      "folder": "interior/lab",
+      "label": "Пульт керування",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/control-console.webp"
+    },
+    {
+      "id": "anomaly-cage",
+      "folder": "interior/lab",
+      "label": "Аномалія в клітці",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/anomaly-cage.webp"
+    },
+    {
+      "id": "lathe",
+      "folder": "interior/industrial",
+      "label": "Токарний верстат",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/lathe.webp"
+    },
+    {
+      "id": "cement-pallet",
+      "folder": "interior/industrial",
+      "label": "Піддон із цементом",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/cement-pallet.webp"
+    },
+    {
+      "id": "cement-pallet-torn",
+      "folder": "interior/industrial",
+      "label": "Рваний піддон із цементом",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/cement-pallet-torn.webp"
+    },
+    {
+      "id": "barrel-rust",
+      "folder": "interior/industrial",
+      "label": "Іржава бочка",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/barrel-rust.webp"
+    },
+    {
+      "id": "barrel-toxic",
+      "folder": "interior/industrial",
+      "label": "Токсична бочка",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/barrel-toxic.webp"
+    },
+    {
+      "id": "conveyor",
+      "folder": "interior/industrial",
+      "label": "Конвеєр",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/conveyor.webp"
+    },
+    {
+      "id": "crane-beam",
+      "folder": "interior/industrial",
+      "label": "Балка крана",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/crane-beam.webp"
+    },
+    {
+      "id": "oil-trough-empty",
+      "folder": "interior/industrial",
+      "label": "Порожнє корито",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/oil-trough-empty.webp"
+    },
+    {
+      "id": "oil-trough",
+      "folder": "interior/industrial",
+      "label": "Корито з мастилом",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/oil-trough.webp"
+    },
+    {
+      "id": "pipe-stack",
+      "folder": "interior/industrial",
+      "label": "Стос труб",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/pipe-stack.webp"
+    },
+    {
+      "id": "campfire-cold",
+      "folder": "interior/camp",
+      "label": "Згасле багаття",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/campfire-cold.webp"
+    },
+    {
+      "id": "campfire-lit",
+      "folder": "interior/camp",
+      "label": "Багаття",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/campfire-lit.webp"
+    },
+    {
+      "id": "camp-table",
+      "folder": "interior/camp",
+      "label": "Табірний стіл",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/camp-table.webp"
+    },
+    {
+      "id": "animal-skeleton",
+      "folder": "interior/camp",
+      "label": "Скелет тварини",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/animal-skeleton.webp"
+    },
+    {
+      "id": "tarp-shelter",
+      "folder": "interior/camp",
+      "label": "Навіс із брезенту",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/tarp-shelter.webp"
+    },
+    {
+      "id": "radio-crate",
+      "folder": "interior/camp",
+      "label": "Ящик із рацією",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/radio-crate.webp"
+    },
+    {
+      "id": "hospital-bed",
+      "folder": "interior/hospital",
+      "label": "Лікарняне ліжко",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/hospital-bed.webp"
+    },
+    {
+      "id": "folding-screen",
+      "folder": "interior/hospital",
+      "label": "Складана ширма",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/folding-screen.webp"
+    },
+    {
+      "id": "gurney",
+      "folder": "interior/hospital",
+      "label": "Каталка",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/gurney.webp"
+    },
+    {
+      "id": "gurney-sheet",
+      "folder": "interior/hospital",
+      "label": "Каталка з простирадлом",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/gurney-sheet.webp"
+    },
+    {
+      "id": "exam-chair",
+      "folder": "interior/hospital",
+      "label": "Оглядове крісло",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/exam-chair.webp"
+    },
+    {
+      "id": "school-desk",
+      "folder": "interior/hospital",
+      "label": "Шкільна парта",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/school-desk.webp"
+    },
+    {
+      "id": "blackboard",
+      "folder": "interior/hospital",
+      "label": "Дошка на підставці",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/blackboard.webp"
+    },
+    {
+      "id": "globe",
+      "folder": "interior/hospital",
+      "label": "Глобус",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/interior/globe.webp"
+    },
+    {
+      "id": "hospital-washbasin",
+      "folder": "interior/hospital",
+      "label": "Умивальник (лікарня)",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/hospital-washbasin.webp"
+    },
+    {
+      "id": "instrument-table",
+      "folder": "interior/hospital",
+      "label": "Стіл з інструментами",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/instrument-table.webp"
+    },
+    {
+      "id": "centrifuge",
+      "folder": "interior/lab",
+      "label": "Центрифуга",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/centrifuge.webp",
+      "openable": true,
+      "openPassable": false,
+      "openBlocksLos": false,
+      "openCover": "half",
+      "openSprite": "/art/battle/objects/interior/centrifuge-open.webp"
+    },
+    {
+      "id": "generator",
+      "folder": "interior/industrial",
+      "label": "Генератор",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/interior/generator.webp",
+      "openable": true,
+      "openPassable": false,
+      "openBlocksLos": false,
+      "openCover": "half",
+      "openSprite": "/art/battle/objects/interior/generator-open.webp"
+    },
+    {
+      "id": "tent",
+      "folder": "interior/camp",
+      "label": "Намет",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/interior/tent.webp",
+      "openable": true,
+      "openPassable": true,
+      "openBlocksLos": false,
+      "openCover": "none",
+      "openSprite": "/art/battle/objects/interior/tent-open.webp"
+    },
+    {
+      "id": "wall-brick-h",
+      "folder": "buildings/walls",
+      "label": "Цегляна стіна (гориз.)",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/wall-brick-h.webp"
+    },
+    {
+      "id": "wall-brick-v",
+      "folder": "buildings/walls",
+      "label": "Цегляна стіна (верт.)",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/wall-brick-v.webp"
+    },
+    {
+      "id": "wall-brick-1x1-a",
+      "folder": "buildings/walls",
+      "label": "Цегляний блок A",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/wall-brick-1x1-a.webp"
+    },
+    {
+      "id": "wall-brick-1x1-b",
+      "folder": "buildings/walls",
+      "label": "Цегляний блок B",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/wall-brick-1x1-b.webp"
+    },
+    {
+      "id": "wall-brick-1x1-c",
+      "folder": "buildings/walls",
+      "label": "Цегляний блок C",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/wall-brick-1x1-c.webp"
+    },
+    {
+      "id": "wall-brick-1x1-d",
+      "folder": "buildings/walls",
+      "label": "Цегляний блок D",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/wall-brick-1x1-d.webp"
+    },
+    {
+      "id": "wall-brick-breach-h",
+      "folder": "buildings/walls",
+      "label": "Пролом у стіні (гориз.)",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/wall-brick-breach-h.webp"
+    },
+    {
+      "id": "wall-brick-breach-v",
+      "folder": "buildings/walls",
+      "label": "Пролом у стіні (верт.)",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/wall-brick-breach-v.webp"
+    },
+    {
+      "id": "wall-concrete-h",
+      "folder": "buildings/walls",
+      "label": "Бетонна стіна (гориз.)",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/wall-concrete-h.webp"
+    },
+    {
+      "id": "wall-concrete-v",
+      "folder": "buildings/walls",
+      "label": "Бетонна стіна (верт.)",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/wall-concrete-v.webp"
+    },
+    {
+      "id": "wall-concrete-1x1-a",
+      "folder": "buildings/walls",
+      "label": "Бетонний блок A",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/wall-concrete-1x1-a.webp"
+    },
+    {
+      "id": "wall-concrete-1x1-b",
+      "folder": "buildings/walls",
+      "label": "Бетонний блок B",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/wall-concrete-1x1-b.webp"
+    },
+    {
+      "id": "wall-concrete-1x1-c",
+      "folder": "buildings/walls",
+      "label": "Бетонний блок C",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/wall-concrete-1x1-c.webp"
+    },
+    {
+      "id": "wall-concrete-1x1-d",
+      "folder": "buildings/walls",
+      "label": "Бетонний блок D",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/wall-concrete-1x1-d.webp"
+    },
+    {
+      "id": "pillar-stone",
+      "folder": "buildings/walls",
+      "label": "Кам'яний стовп",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/pillar-stone.webp"
+    },
+    {
+      "id": "wall-doorway-h",
+      "folder": "buildings/walls",
+      "label": "Дверний проріз (гориз.)",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/walls/wall-doorway-h.webp"
+    },
+    {
+      "id": "wall-doorway-v",
+      "folder": "buildings/walls",
+      "label": "Дверний проріз (верт.)",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/walls/wall-doorway-v.webp"
+    },
+    {
+      "id": "door-oak-h",
+      "folder": "buildings/doors",
+      "label": "Дубові двері (гориз.)",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/door-oak-h.webp",
+      "openable": true,
+      "openPassable": true,
+      "openBlocksLos": false,
+      "openCover": "none",
+      "openSprite": "/art/battle/objects/walls/door-oak-h-open.webp"
+    },
+    {
+      "id": "door-oak-v",
+      "folder": "buildings/doors",
+      "label": "Дубові двері (верт.)",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/door-oak-v.webp",
+      "openable": true,
+      "openPassable": true,
+      "openBlocksLos": false,
+      "openCover": "none",
+      "openSprite": "/art/battle/objects/walls/door-oak-v-open.webp"
+    },
+    {
+      "id": "door-steel-h",
+      "folder": "buildings/doors",
+      "label": "Сталеві двері (гориз.)",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/door-steel-h.webp",
+      "openable": true,
+      "openPassable": true,
+      "openBlocksLos": false,
+      "openCover": "none",
+      "openSprite": "/art/battle/objects/walls/door-steel-h-open.webp"
+    },
+    {
+      "id": "door-steel-v",
+      "folder": "buildings/doors",
+      "label": "Сталеві двері (верт.)",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/door-steel-v.webp",
+      "openable": true,
+      "openPassable": true,
+      "openBlocksLos": false,
+      "openCover": "none",
+      "openSprite": "/art/battle/objects/walls/door-steel-v-open.webp"
+    },
+    {
+      "id": "window-glass-h",
+      "folder": "buildings/windows",
+      "label": "Вікно (гориз.)",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/window-glass-h.webp",
+      "openable": true,
+      "openPassable": false,
+      "openBlocksLos": false,
+      "openCover": "half",
+      "openSprite": "/art/battle/objects/walls/window-glass-h-open.webp"
+    },
+    {
+      "id": "window-glass-v",
+      "folder": "buildings/windows",
+      "label": "Вікно (верт.)",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/window-glass-v.webp",
+      "openable": true,
+      "openPassable": false,
+      "openBlocksLos": false,
+      "openCover": "half",
+      "openSprite": "/art/battle/objects/walls/window-glass-v-open.webp"
+    },
+    {
+      "id": "window-broken-h",
+      "folder": "buildings/windows",
+      "label": "Розбите вікно",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/walls/window-broken-h.webp"
+    },
+    {
+      "id": "stairs-wall-up",
+      "folder": "interior/stairs",
+      "label": "Сходи вгору (стіна)",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/walls/stairs-wall-up.webp"
+    },
+    {
+      "id": "stairs-wall-down",
+      "folder": "interior/stairs",
+      "label": "Сходи вниз (стіна)",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/walls/stairs-wall-down.webp"
+    },
+    {
+      "id": "hatch-round",
+      "folder": "interior/stairs",
+      "label": "Круглий люк",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/walls/hatch-round.webp",
+      "openable": true,
+      "openPassable": false,
+      "openBlocksLos": false,
+      "openCover": "none",
+      "openSprite": "/art/battle/objects/walls/hatch-round-open.webp"
+    },
+    {
+      "id": "tyres-pile",
+      "folder": "props/junk",
+      "label": "Купа шин",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/tyres-pile.webp"
+    },
+    {
+      "id": "engine-block",
+      "folder": "props/junk",
+      "label": "Блок двигуна",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/engine-block.webp"
+    },
+    {
+      "id": "pipes-pile",
+      "folder": "props/junk",
+      "label": "Купа іржавих труб",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/pipes-pile.webp"
+    },
+    {
+      "id": "sheet-metal-pile",
+      "folder": "props/junk",
+      "label": "Купа листового металу",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/sheet-metal-pile.webp"
+    },
+    {
+      "id": "barrel-burnt",
+      "folder": "props/junk",
+      "label": "Обпалена бочка",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/barrel-burnt.webp"
+    },
+    {
+      "id": "rebar-bundle",
+      "folder": "props/junk",
+      "label": "В'язка арматури",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/rebar-bundle.webp"
+    },
+    {
+      "id": "chains-pile",
+      "folder": "props/junk",
+      "label": "Купа ланцюгів",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/chains-pile.webp"
+    },
+    {
+      "id": "car-burnt",
+      "folder": "props/junk",
+      "label": "Вигорілий кузов",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/car-burnt.webp"
+    },
+    {
+      "id": "ladder-fallen",
+      "folder": "props/junk",
+      "label": "Повалена драбина",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/ladder-fallen.webp"
+    },
+    {
+      "id": "beams-crossed",
+      "folder": "props/junk",
+      "label": "Перехрещені балки",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/beams-crossed.webp"
+    },
+    {
+      "id": "cable-reel",
+      "folder": "props/junk",
+      "label": "Котушка кабелю",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/cable-reel.webp"
+    },
+    {
+      "id": "barrel-leaking",
+      "folder": "props/junk",
+      "label": "Бочка, що тече",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/barrel-leaking.webp"
+    },
+    {
+      "id": "shopping-cart",
+      "folder": "props/junk",
+      "label": "Торговельний візок",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/shopping-cart.webp"
+    },
+    {
+      "id": "radiator",
+      "folder": "props/junk",
+      "label": "Радіатор",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/radiator.webp"
+    },
+    {
+      "id": "ac-unit",
+      "folder": "props/junk",
+      "label": "Блок кондиціонера",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/ac-unit.webp"
+    },
+    {
+      "id": "bikes-pile",
+      "folder": "props/junk",
+      "label": "Купа велосипедів",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/bikes-pile.webp"
+    },
+    {
+      "id": "puddle-black-1",
+      "folder": "nature/water",
+      "label": "Чорна калюжа 1",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/puddle-black-1.webp"
+    },
+    {
+      "id": "puddle-black-2",
+      "folder": "nature/water",
+      "label": "Чорна калюжа 2",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/puddle-black-2.webp"
+    },
+    {
+      "id": "puddle-black-4",
+      "folder": "nature/water",
+      "label": "Чорна калюжа 4",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/puddle-black-4.webp"
+    },
+    {
+      "id": "puddle-toxic-2",
+      "folder": "nature/water",
+      "label": "Токсична калюжа 2",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/puddle-toxic-2.webp"
+    },
+    {
+      "id": "puddle-toxic-4",
+      "folder": "nature/water",
+      "label": "Токсична калюжа 4",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/puddle-toxic-4.webp"
+    },
+    {
+      "id": "puddle-mud",
+      "folder": "nature/water",
+      "label": "Багнюка",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/puddle-mud.webp"
+    },
+    {
+      "id": "oil-stain",
+      "folder": "nature/water",
+      "label": "Нафтова пляма",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/oil-stain.webp"
+    },
+    {
+      "id": "pond",
+      "folder": "nature/water",
+      "label": "Ставок",
+      "footprint": {
+        "w": 3,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/pond.webp"
+    },
+    {
+      "id": "swamp",
+      "folder": "nature/water",
+      "label": "Болото",
+      "footprint": {
+        "w": 3,
+        "h": 3
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/swamp.webp"
+    },
+    {
+      "id": "puddle-rain",
+      "folder": "nature/water",
+      "label": "Дощова калюжа",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/puddle-rain.webp"
+    },
+    {
+      "id": "stream-straight",
+      "folder": "nature/water",
+      "label": "Струмок",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/stream-straight.webp"
+    },
+    {
+      "id": "stream-corner",
+      "folder": "nature/water",
+      "label": "Струмок (кут)",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/stream-corner.webp"
+    },
+    {
+      "id": "stream-source",
+      "folder": "nature/water",
+      "label": "Витік струмка",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/stream-source.webp"
+    },
+    {
+      "id": "plank-bridge-a",
+      "folder": "nature/water",
+      "label": "Місток A",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/plank-bridge-a.webp"
+    },
+    {
+      "id": "plank-bridge-b",
+      "folder": "nature/water",
+      "label": "Місток B",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/plank-bridge-b.webp"
+    },
+    {
+      "id": "plank-bridge-c",
+      "folder": "nature/water",
+      "label": "Місток C",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/plank-bridge-c.webp"
+    },
+    {
+      "id": "water-pit",
+      "folder": "nature/water",
+      "label": "Яма з водою",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "none",
+      "sprite": "/art/battle/objects/outdoor/water-pit.webp"
+    },
+    {
+      "id": "crate-plank",
+      "folder": "props/crates",
+      "label": "Дерев'яний ящик",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/crate-plank.webp"
+    },
+    {
+      "id": "crate-broken",
+      "folder": "props/crates",
+      "label": "Зламаний ящик",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/crate-broken.webp"
+    },
+    {
+      "id": "crate-open",
+      "folder": "props/crates",
+      "label": "Ящик із піднятою кришкою",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/crate-open.webp"
+    },
+    {
+      "id": "crate-striped",
+      "folder": "props/crates",
+      "label": "Ящик із жовтими смугами",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/crate-striped.webp"
+    },
+    {
+      "id": "pallet-boxes",
+      "folder": "props/crates",
+      "label": "Піддон із коробками",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/pallet-boxes.webp"
+    },
+    {
+      "id": "crate-stack",
+      "folder": "props/crates",
+      "label": "Стос ящиків",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/outdoor/crate-stack.webp"
+    },
+    {
+      "id": "shipping-container",
+      "folder": "props/crates",
+      "label": "Вантажний контейнер",
+      "footprint": {
+        "w": 4,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/outdoor/shipping-container.webp",
+      "openable": true,
+      "openPassable": true,
+      "openBlocksLos": false,
+      "openCover": "half",
+      "openSprite": "/art/battle/objects/outdoor/shipping-container-open.webp"
+    },
+    {
+      "id": "cardboard-pile",
+      "folder": "props/crates",
+      "label": "Купа коробок",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/cardboard-pile.webp"
+    },
+    {
+      "id": "grain-sacks",
+      "folder": "props/crates",
+      "label": "Мішки із зерном",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/grain-sacks.webp"
+    },
+    {
+      "id": "barrel-wood",
+      "folder": "props/crates",
+      "label": "Дерев'яна діжка",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/barrel-wood.webp"
+    },
+    {
+      "id": "fence-concrete",
+      "folder": "barriers/fences",
+      "label": "Бетонний паркан",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/outdoor/fence-concrete.webp"
+    },
+    {
+      "id": "fence-concrete-broken",
+      "folder": "barriers/fences",
+      "label": "Зламаний бетонний паркан",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/fence-concrete-broken.webp"
+    },
+    {
+      "id": "fence-corrugated",
+      "folder": "barriers/fences",
+      "label": "Паркан із профнастилу",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/outdoor/fence-corrugated.webp"
+    },
+    {
+      "id": "fence-corrugated-broken",
+      "folder": "barriers/fences",
+      "label": "Зламаний профнастил",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/fence-corrugated-broken.webp"
+    },
+    {
+      "id": "fence-chainlink",
+      "folder": "barriers/fences",
+      "label": "Рабиця",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/fence-chainlink.webp"
+    },
+    {
+      "id": "fence-chainlink-gate",
+      "folder": "barriers/fences",
+      "label": "Рабиця з хвірткою",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/fence-chainlink-gate.webp"
+    },
+    {
+      "id": "fence-picket",
+      "folder": "barriers/fences",
+      "label": "Штахетник",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/fence-picket.webp"
+    },
+    {
+      "id": "fence-picket-broken",
+      "folder": "barriers/fences",
+      "label": "Зламаний штахетник",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": true,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/fence-picket-broken.webp"
+    },
+    {
+      "id": "wall-stone-low",
+      "folder": "barriers/fences",
+      "label": "Низький мур",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/wall-stone-low.webp"
+    },
+    {
+      "id": "hedge-dead",
+      "folder": "barriers/fences",
+      "label": "Мертва живопліть",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/hedge-dead.webp"
+    },
+    {
+      "id": "railing-metal",
+      "folder": "barriers/fences",
+      "label": "Металеві перила",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/railing-metal.webp"
+    },
+    {
+      "id": "barbed-blocks",
+      "folder": "barriers/fences",
+      "label": "Блоки з колючим дротом",
+      "footprint": {
+        "w": 3,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/outdoor/barbed-blocks.webp"
     }
   ]
 }

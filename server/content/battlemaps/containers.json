@@ -1,11 +1,1052 @@
 {
   "version": 1,
   "containers": [
-    { "id": "box-small", "label": "Скринька", "folder": "household", "footprint": { "w": 1, "h": 1 }, "rarity": "common", "capacity": 0.5, "lootTable": "household", "sprite": "/art/battle/objects/box-small.webp", "openSprite": "/art/battle/objects/box-small-open.webp", "blocksLos": false, "passable": false, "cover": "none" },
-    { "id": "nightstand", "label": "Тумбочка з шухлядою", "folder": "household", "footprint": { "w": 1, "h": 1 }, "rarity": "common", "capacity": 1, "lootTable": "household", "sprite": "/art/battle/objects/nightstand.webp", "openSprite": "/art/battle/objects/nightstand-open.webp", "blocksLos": false, "passable": false, "cover": "half" },
-    { "id": "wardrobe", "label": "Шафа", "folder": "household", "footprint": { "w": 2, "h": 1 }, "rarity": "uncommon", "capacity": 1.5, "lootTable": "household", "sprite": "/art/battle/objects/wardrobe.webp", "openSprite": "/art/battle/objects/wardrobe-open.webp", "blocksLos": true, "passable": false, "cover": "full", "lockDefault": { "dc": 15, "methods": ["lockpick", "knife", "force", "hands"] } },
-    { "id": "crate-supplies", "label": "Ящик із припасами", "folder": "storage", "footprint": { "w": 2, "h": 1 }, "rarity": "uncommon", "capacity": 2, "lootTable": "supplies", "sprite": "/art/battle/objects/crate-supplies.webp", "openSprite": "/art/battle/objects/crate-supplies-open.webp", "blocksLos": false, "passable": false, "cover": "half", "lockDefault": { "dc": 18, "methods": ["lockpick", "force"] } },
-    { "id": "corpse", "label": "Труп", "folder": "remains", "footprint": { "w": 1, "h": 2 }, "rarity": "common", "capacity": 1, "lootTable": "supplies", "sprite": "/art/battle/objects/corpse.webp", "openSprite": "/art/battle/objects/corpse-open.webp", "blocksLos": false, "passable": true, "cover": "none" },
-    { "id": "safe", "label": "Сейф", "folder": "storage", "footprint": { "w": 1, "h": 1 }, "rarity": "rare", "capacity": 1, "lootTable": "valuables", "sprite": "/art/battle/objects/safe.webp", "openSprite": "/art/battle/objects/safe-open.webp", "blocksLos": false, "passable": false, "cover": "full", "lockDefault": { "dc": 25, "methods": ["lockpick", "force"] } }
+    {
+      "id": "box-small",
+      "label": "Скринька",
+      "folder": "household",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 0.5,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/box-small.webp",
+      "openSprite": "/art/battle/objects/box-small-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "none"
+    },
+    {
+      "id": "nightstand",
+      "label": "Тумбочка з шухлядою",
+      "folder": "household",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/topdown/nightstand.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/nightstand-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "wardrobe",
+      "label": "Шафа",
+      "folder": "household",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "rarity": "uncommon",
+      "capacity": 1.5,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/topdown/wardrobe.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/wardrobe-open.webp",
+      "blocksLos": true,
+      "passable": false,
+      "cover": "full",
+      "lockDefault": {
+        "dc": 15,
+        "methods": [
+          "lockpick",
+          "knife",
+          "force",
+          "hands"
+        ]
+      }
+    },
+    {
+      "id": "crate-supplies",
+      "label": "Ящик із припасами",
+      "folder": "storage",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "rarity": "uncommon",
+      "capacity": 2,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/crate-supplies.webp",
+      "openSprite": "/art/battle/objects/crate-supplies-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half",
+      "lockDefault": {
+        "dc": 18,
+        "methods": [
+          "lockpick",
+          "force"
+        ]
+      }
+    },
+    {
+      "id": "corpse",
+      "label": "Труп",
+      "folder": "remains",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/corpse.webp",
+      "openSprite": "/art/battle/objects/corpse-open.webp",
+      "blocksLos": false,
+      "passable": true,
+      "cover": "none"
+    },
+    {
+      "id": "safe",
+      "label": "Сейф",
+      "folder": "storage",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "rare",
+      "capacity": 1,
+      "lootTable": "valuables",
+      "sprite": "/art/battle/objects/interior/topdown/safe.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/safe-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "full",
+      "lockDefault": {
+        "dc": 25,
+        "methods": [
+          "lockpick",
+          "force"
+        ]
+      }
+    },
+    {
+      "id": "ammo-crate-big",
+      "label": "Великий ящик з патронами",
+      "folder": "storage",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "uncommon",
+      "capacity": 1.5,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/topdown/ammo-crate-big.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/ammo-crate-big-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half",
+      "lockDefault": {
+        "dc": 16,
+        "methods": [
+          "lockpick",
+          "force"
+        ]
+      }
+    },
+    {
+      "id": "bath-cabinet",
+      "label": "Шафка у ванній",
+      "folder": "household",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 0.5,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/topdown/bath-cabinet.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/bath-cabinet-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "bookshelf",
+      "label": "Книжкова шафа",
+      "folder": "household",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1.5,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/topdown/bookshelf.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/bookshelf-open.webp",
+      "blocksLos": true,
+      "passable": false,
+      "cover": "full"
+    },
+    {
+      "id": "box-stack",
+      "label": "Стос коробок",
+      "folder": "storage",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/topdown/box-stack.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/box-stack-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "dresser",
+      "label": "Комод",
+      "folder": "household",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1.5,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/topdown/dresser.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/dresser-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "filing-cabinet",
+      "label": "Шафа-картотека",
+      "folder": "storage",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/topdown/filing-cabinet.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/filing-cabinet-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half",
+      "lockDefault": {
+        "dc": 14,
+        "methods": [
+          "lockpick",
+          "knife",
+          "force",
+          "hands"
+        ]
+      }
+    },
+    {
+      "id": "food-crate",
+      "label": "Ящик з консервами",
+      "folder": "storage",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/topdown/food-crate.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/food-crate-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "fridge",
+      "label": "Холодильник",
+      "folder": "household",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/topdown/fridge.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/fridge-open.webp",
+      "blocksLos": true,
+      "passable": false,
+      "cover": "full"
+    },
+    {
+      "id": "hall-cabinet",
+      "label": "Шафа в коридорі",
+      "folder": "household",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/topdown/hall-cabinet.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/hall-cabinet-open.webp",
+      "blocksLos": true,
+      "passable": false,
+      "cover": "full"
+    },
+    {
+      "id": "kitchen-cabinet",
+      "label": "Кухонна тумба",
+      "folder": "household",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/topdown/kitchen-cabinet.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/kitchen-cabinet-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "laundry-basket",
+      "label": "Кошик для білизни",
+      "folder": "household",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 0.5,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/topdown/laundry-basket.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/laundry-basket-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "none"
+    },
+    {
+      "id": "med-cabinet",
+      "label": "Шафа з медикаментами",
+      "folder": "household",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "uncommon",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/topdown/med-cabinet.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/med-cabinet-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half",
+      "lockDefault": {
+        "dc": 14,
+        "methods": [
+          "lockpick",
+          "knife",
+          "force",
+          "hands"
+        ]
+      }
+    },
+    {
+      "id": "radio-cabinet",
+      "label": "Тумба з радіо",
+      "folder": "household",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/topdown/radio-cabinet.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/radio-cabinet-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "shelf-metal",
+      "label": "Металевий стелаж",
+      "folder": "storage",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "rarity": "uncommon",
+      "capacity": 2,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/topdown/shelf-metal.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/shelf-metal-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "shoe-rack",
+      "label": "Взуттєва шафа",
+      "folder": "household",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 0.5,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/topdown/shoe-rack.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/shoe-rack-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "suitcase",
+      "label": "Валіза",
+      "folder": "household",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/topdown/suitcase.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/suitcase-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "none"
+    },
+    {
+      "id": "toolbox",
+      "label": "Скринька з інструментами",
+      "folder": "storage",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "uncommon",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/topdown/toolbox.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/toolbox-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "none"
+    },
+    {
+      "id": "toy-chest",
+      "label": "Скриня з іграшками",
+      "folder": "household",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 0.5,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/topdown/toy-chest.webp",
+      "openSprite": "/art/battle/objects/interior/topdown/toy-chest-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "lab-terminal",
+      "label": "Лабораторний термінал",
+      "folder": "interior/lab",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "uncommon",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/lab-terminal.webp",
+      "openSprite": "/art/battle/objects/interior/lab-terminal-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "server-rack",
+      "label": "Серверна шафа",
+      "folder": "interior/lab",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "rare",
+      "capacity": 1.5,
+      "lootTable": "valuables",
+      "sprite": "/art/battle/objects/interior/server-rack.webp",
+      "openSprite": "/art/battle/objects/interior/server-rack-open.webp",
+      "blocksLos": true,
+      "passable": false,
+      "cover": "full",
+      "lockDefault": {
+        "dc": 20,
+        "methods": [
+          "lockpick",
+          "force"
+        ]
+      }
+    },
+    {
+      "id": "radio-station",
+      "label": "Радіостанція",
+      "folder": "interior/lab",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "uncommon",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/radio-station.webp",
+      "openSprite": "/art/battle/objects/interior/radio-station-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "doc-cabinet",
+      "label": "Шафа з документами",
+      "folder": "interior/lab",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/doc-cabinet.webp",
+      "openSprite": "/art/battle/objects/interior/doc-cabinet-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half",
+      "lockDefault": {
+        "dc": 14,
+        "methods": [
+          "lockpick",
+          "knife",
+          "force",
+          "hands"
+        ]
+      }
+    },
+    {
+      "id": "wall-safe-cell",
+      "label": "Сейфова комірка",
+      "folder": "interior/lab",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "rare",
+      "capacity": 1,
+      "lootTable": "valuables",
+      "sprite": "/art/battle/objects/interior/wall-safe-cell.webp",
+      "openSprite": "/art/battle/objects/interior/wall-safe-cell-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "full",
+      "lockDefault": {
+        "dc": 24,
+        "methods": [
+          "lockpick",
+          "force"
+        ]
+      }
+    },
+    {
+      "id": "locker-green",
+      "label": "Шафка (зелена)",
+      "folder": "interior/industrial",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/locker-green.webp",
+      "openSprite": "/art/battle/objects/interior/locker-green-open.webp",
+      "blocksLos": true,
+      "passable": false,
+      "cover": "full"
+    },
+    {
+      "id": "locker-grey",
+      "label": "Шафка (сіра)",
+      "folder": "interior/industrial",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/locker-grey.webp",
+      "openSprite": "/art/battle/objects/interior/locker-grey-open.webp",
+      "blocksLos": true,
+      "passable": false,
+      "cover": "full",
+      "lockDefault": {
+        "dc": 14,
+        "methods": [
+          "lockpick",
+          "knife",
+          "force",
+          "hands"
+        ]
+      }
+    },
+    {
+      "id": "locker-blue",
+      "label": "Шафка (синя)",
+      "folder": "interior/industrial",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/locker-blue.webp",
+      "openSprite": "/art/battle/objects/interior/locker-blue-open.webp",
+      "blocksLos": true,
+      "passable": false,
+      "cover": "full"
+    },
+    {
+      "id": "warehouse-rack",
+      "label": "Складський стелаж",
+      "folder": "interior/industrial",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "rarity": "uncommon",
+      "capacity": 2,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/warehouse-rack.webp",
+      "openSprite": "/art/battle/objects/interior/warehouse-rack-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "power-panel",
+      "label": "Електрощит",
+      "folder": "interior/industrial",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 0.5,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/power-panel.webp",
+      "openSprite": "/art/battle/objects/interior/power-panel-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "tool-chest",
+      "label": "Скриня з інструментами",
+      "folder": "interior/industrial",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "uncommon",
+      "capacity": 1.5,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/tool-chest.webp",
+      "openSprite": "/art/battle/objects/interior/tool-chest-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half",
+      "lockDefault": {
+        "dc": 14,
+        "methods": [
+          "lockpick",
+          "knife",
+          "force",
+          "hands"
+        ]
+      }
+    },
+    {
+      "id": "camp-backpack",
+      "label": "Наплічник",
+      "folder": "interior/camp",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 0.5,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/camp-backpack.webp",
+      "openSprite": "/art/battle/objects/interior/camp-backpack-open.webp",
+      "blocksLos": false,
+      "passable": true,
+      "cover": "none"
+    },
+    {
+      "id": "camp-crate",
+      "label": "Табірний ящик",
+      "folder": "interior/camp",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/camp-crate.webp",
+      "openSprite": "/art/battle/objects/interior/camp-crate-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half"
+    },
+    {
+      "id": "sleeping-bag",
+      "label": "Спальник",
+      "folder": "interior/camp",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "rarity": "common",
+      "capacity": 0.5,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/sleeping-bag.webp",
+      "openSprite": "/art/battle/objects/interior/sleeping-bag-open.webp",
+      "blocksLos": false,
+      "passable": true,
+      "cover": "none"
+    },
+    {
+      "id": "corpse-armor",
+      "label": "Тіло в броні",
+      "folder": "interior/remains",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "rarity": "uncommon",
+      "capacity": 1.5,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/corpse-armor.webp",
+      "openSprite": "/art/battle/objects/interior/corpse-armor-open.webp",
+      "blocksLos": false,
+      "passable": true,
+      "cover": "none"
+    },
+    {
+      "id": "corpse-side",
+      "label": "Тіло збоку",
+      "folder": "interior/remains",
+      "footprint": {
+        "w": 1,
+        "h": 2
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/corpse-side.webp",
+      "openSprite": "/art/battle/objects/interior/corpse-side-open.webp",
+      "blocksLos": false,
+      "passable": true,
+      "cover": "none"
+    },
+    {
+      "id": "hospital-cabinet",
+      "label": "Лікарняна шафка",
+      "folder": "interior/hospital",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "uncommon",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/hospital-cabinet.webp",
+      "openSprite": "/art/battle/objects/interior/hospital-cabinet-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half",
+      "lockDefault": {
+        "dc": 14,
+        "methods": [
+          "lockpick",
+          "knife",
+          "force",
+          "hands"
+        ]
+      }
+    },
+    {
+      "id": "textbook-cabinet",
+      "label": "Шафа з підручниками",
+      "folder": "interior/hospital",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/textbook-cabinet.webp",
+      "openSprite": "/art/battle/objects/interior/textbook-cabinet-open.webp",
+      "blocksLos": true,
+      "passable": false,
+      "cover": "full"
+    },
+    {
+      "id": "glass-cabinet",
+      "label": "Скляна шафа",
+      "folder": "interior/hospital",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "rarity": "uncommon",
+      "capacity": 1.5,
+      "lootTable": "household",
+      "sprite": "/art/battle/objects/interior/glass-cabinet.webp",
+      "openSprite": "/art/battle/objects/interior/glass-cabinet-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half",
+      "lockDefault": {
+        "dc": 13,
+        "methods": [
+          "lockpick",
+          "knife",
+          "force",
+          "hands"
+        ]
+      }
+    },
+    {
+      "id": "strongbox",
+      "label": "Броньована скринька",
+      "folder": "interior/rare",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "rare",
+      "capacity": 1,
+      "lootTable": "valuables",
+      "sprite": "/art/battle/objects/interior/strongbox.webp",
+      "openSprite": "/art/battle/objects/interior/strongbox-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half",
+      "lockDefault": {
+        "dc": 22,
+        "methods": [
+          "lockpick",
+          "force"
+        ]
+      }
+    },
+    {
+      "id": "ornate-chest",
+      "label": "Ошатна скриня",
+      "folder": "interior/rare",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "rarity": "epic",
+      "capacity": 2,
+      "lootTable": "valuables",
+      "sprite": "/art/battle/objects/interior/ornate-chest.webp",
+      "openSprite": "/art/battle/objects/interior/ornate-chest-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half",
+      "lockDefault": {
+        "dc": 26,
+        "methods": [
+          "lockpick",
+          "force"
+        ]
+      }
+    },
+    {
+      "id": "hard-case",
+      "label": "Військовий кейс",
+      "folder": "interior/rare",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "rarity": "rare",
+      "capacity": 1.5,
+      "lootTable": "valuables",
+      "sprite": "/art/battle/objects/interior/hard-case.webp",
+      "openSprite": "/art/battle/objects/interior/hard-case-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half",
+      "lockDefault": {
+        "dc": 20,
+        "methods": [
+          "lockpick",
+          "force"
+        ]
+      }
+    },
+    {
+      "id": "steel-locker",
+      "label": "Сталева шафа",
+      "folder": "interior/rare",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "rarity": "rare",
+      "capacity": 2,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/interior/steel-locker.webp",
+      "openSprite": "/art/battle/objects/interior/steel-locker-open.webp",
+      "blocksLos": true,
+      "passable": false,
+      "cover": "full",
+      "lockDefault": {
+        "dc": 22,
+        "methods": [
+          "lockpick",
+          "force"
+        ]
+      }
+    },
+    {
+      "id": "wall-safe-small",
+      "label": "Малий сейф",
+      "folder": "interior/rare",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "epic",
+      "capacity": 1,
+      "lootTable": "valuables",
+      "sprite": "/art/battle/objects/interior/wall-safe-small.webp",
+      "openSprite": "/art/battle/objects/interior/wall-safe-small-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "full",
+      "lockDefault": {
+        "dc": 28,
+        "methods": [
+          "lockpick",
+          "force"
+        ]
+      }
+    },
+    {
+      "id": "briefcase",
+      "label": "Портфель",
+      "folder": "interior/rare",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "rarity": "uncommon",
+      "capacity": 1,
+      "lootTable": "valuables",
+      "sprite": "/art/battle/objects/interior/briefcase.webp",
+      "openSprite": "/art/battle/objects/interior/briefcase-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "none",
+      "lockDefault": {
+        "dc": 18,
+        "methods": [
+          "lockpick",
+          "force"
+        ]
+      }
+    },
+    {
+      "id": "ammo-box",
+      "label": "Металевий ящик для патронів",
+      "folder": "storage",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "uncommon",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/outdoor/ammo-box.webp",
+      "openSprite": "/art/battle/objects/outdoor/ammo-box-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half",
+      "lockDefault": {
+        "dc": 15,
+        "methods": [
+          "lockpick",
+          "force"
+        ]
+      }
+    },
+    {
+      "id": "toolbox-red",
+      "label": "Червона скринька з інструментами",
+      "folder": "storage",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "rarity": "common",
+      "capacity": 1,
+      "lootTable": "supplies",
+      "sprite": "/art/battle/objects/outdoor/toolbox-red.webp",
+      "openSprite": "/art/battle/objects/outdoor/toolbox-red-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "none"
+    },
+    {
+      "id": "military-crate",
+      "label": "Військовий ящик",
+      "folder": "storage",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "rarity": "rare",
+      "capacity": 2,
+      "lootTable": "valuables",
+      "sprite": "/art/battle/objects/outdoor/military-crate.webp",
+      "openSprite": "/art/battle/objects/outdoor/military-crate-open.webp",
+      "blocksLos": false,
+      "passable": false,
+      "cover": "half",
+      "lockDefault": {
+        "dc": 20,
+        "methods": [
+          "lockpick",
+          "force"
+        ]
+      }
+    }
   ]
 }
