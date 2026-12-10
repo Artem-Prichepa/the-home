@@ -1,6 +1,7 @@
 import type { Ctx } from '../events';
 import type { Rng } from '../rng';
-import { GameError, type Content, type EventContext, type EventDef, type Kind, type PointState, type SpotState } from '../types';
+import { GameError, type Content, type EventContext, type EventDef, type Kind, type PointState, type RunState, type SpotState } from '../types';
+import { isLegacy, worldRng } from '../worldSeed';
 
 /**
  * Factory: builds the content of a point for one refresh cycle. One spot hides the main scenario,
@@ -79,8 +80,21 @@ function startRecovery(point: PointState, ctx: Ctx, cleared: boolean): void {
   point.refreshAt = ctx.run.elapsedMinutes + ctx.content.balance.points.clearedRefreshHours * 60;
 }
 
+/**
+ * The stream a point is rolled from. In the shared world: f(worldSeed, 'point', point, refresh cycle, the scenario it
+ * had), the cycle being the absolute time / refreshHours, so every player who sees the point rolled in that cycle
+ * after the same scenario finds the same content. Legacy runs: the run's world step stream, as before.
+ */
+export function pointRng(run: RunState, content: Content, locationId: string, now: number, previousScenarioId: string | null, legacy?: Rng): Rng {
+  if (legacy && isLegacy(run)) return legacy;
+  const cycle = Math.floor(now / (content.balance.points.refreshHours * 60));
+  return worldRng(run, 'point', locationId, cycle, previousScenarioId ?? '-');
+}
+
 function reroll(point: PointState, ctx: Ctx, rng: Rng): void {
-  const next = new ScenarioFactory(ctx.content).roll(point.locationId, rng, ctx.run.elapsedMinutes, point.scenarioId);
+  const { run, content } = ctx;
+  const stream = pointRng(run, content, point.locationId, run.elapsedMinutes, point.scenarioId, rng);
+  const next = new ScenarioFactory(content).roll(point.locationId, stream, run.elapsedMinutes, point.scenarioId);
   ctx.run.points[point.locationId] = next;
   ctx.emit('ScenarioRefreshed', { locationId: point.locationId });
 }

@@ -20,9 +20,10 @@ import { deriveRng, nextRng, type Rng } from './rng';
 import { die, syncAutoPause } from './run/lifecycle';
 import type { NpcParams } from './run/npc';
 import { modeStateFor, type BattleParams, type PlayerOps } from './run/states';
-import { ScenarioFactory } from './scenes/points';
+import { pointRng, ScenarioFactory } from './scenes/points';
 import { CUSTOM_CLASS, GameError, type Content, type DomainEvent, type RunState, type Slot, type Stat } from './types';
 import { placeInitialCamps } from './world/placement';
+import { isLegacy, LEGACY_SEASON, worldRng, type WorldConfig } from './worldSeed';
 
 export interface OpResult {
   run: RunState;
@@ -46,8 +47,10 @@ export class GameEngine {
    * Builds a brand new run (id 0 until a repository stores it). Without a class (or with `custom`) the characteristics
    * come from the player's own allocation; a class fills the same allocation from its preset (so the same start rules
    * hold) and adds its start items on top of the common ones. A class and an own allocation together are refused.
+   * `world`: the shared world of the season (engine/worldSeed); without it the run is `legacy`, every random stream
+   * from its own seed, as before the shared world.
    */
-  createRun(userId: number, seed: number, alloc?: Partial<Record<Stat, number>>, classId?: string): RunState {
+  createRun(userId: number, seed: number, alloc?: Partial<Record<Stat, number>>, classId?: string, world?: WorldConfig): RunState {
     const { content } = this;
     const b = content.balance;
     const classDef = classId === undefined || classId === CUSTOM_CLASS ? null : content.classes?.find((c) => c.id === classId);
@@ -65,6 +68,8 @@ export class GameEngine {
       speed: 1,
       autoPause: null,
       rngSeed: seed >>> 0,
+      worldSeed: world ? world.seed : seed >>> 0,
+      season: world ? world.season : LEGACY_SEASON,
       tickCounter: 0,
       hero: { stats, level: 1, xp: 0, hp: 1, pendingLevelUps: 0, statPoints: 0 },
       food: b.start.food,
@@ -113,12 +118,14 @@ export class GameEngine {
     for (const item of classDef?.startItems ?? []) addItem(run, content, item.id, item.qty);
     run.hero.hp = heroSheet(run, content).maxHp;
 
-    // World setup uses its own stream so it never collides with gameplay rolls.
-    const rng = deriveRng(run.rngSeed ^ 0x5eed, 0);
+    // World setup uses its own stream so it never collides with gameplay rolls: the shared world's in a season,
+    // the run's own in a legacy run.
+    const legacy = isLegacy(run);
+    const rng = legacy ? deriveRng(run.rngSeed ^ 0x5eed, 0) : worldRng(run, 'setup');
     placeInitialCamps(run, content, graphOf(content), rng);
     const factory = new ScenarioFactory(content);
     for (const l of content.locationList) {
-      if (l.kind === 'point') run.points[l.id] = factory.roll(l.id, rng, start, null);
+      if (l.kind === 'point') run.points[l.id] = factory.roll(l.id, legacy ? rng : pointRng(run, content, l.id, start, null), start, null);
     }
     return run;
   }

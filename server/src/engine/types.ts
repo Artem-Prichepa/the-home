@@ -452,6 +452,10 @@ export interface RunState {
   speed: Speed;
   autoPause: string | null;
   rngSeed: number;
+  /** The shared world this run was made in (engine/worldSeed); never sent to the client. */
+  worldSeed: number;
+  /** Season label of that world (`legacy`: made before the shared world, every stream from rngSeed). */
+  season: string;
   tickCounter: number;
   hero: HeroState;
   food: number;

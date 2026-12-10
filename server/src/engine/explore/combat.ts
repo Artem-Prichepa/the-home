@@ -22,7 +22,7 @@ import { GameError, type CombatEnemy, type Content, type RunState } from '../typ
 import { effectiveDanger } from '../world/common';
 import { ensureContents, findContainer } from './containers';
 import { activeExploration, lookAround, type Exploring } from './explore';
-import { keyedRng } from './seed';
+import { keyedRng, mapWorldRng } from './seed';
 import { setObjectOpen, withCorpses, type CombatTrigger, type MapRunState, type PendingCombat } from './state';
 import { liveMap } from './vision';
 
@@ -43,7 +43,8 @@ function statsOf(ctx: Ctx, locationId: string, mapId: string, group: number, ind
   if (kept) return structuredClone(kept);
   const { run, content } = ctx;
   const template = content.enemies.find((e) => e.id === type);
-  const rng = keyedRng(run, `enemy:${mapId}:${group}:${index}`);
+  // The enemy's stat block belongs to the world; the dice of the fight below are the run's own.
+  const rng = mapWorldRng(run, `enemy:${mapId}:${group}:${index}`, 'enemy', mapId, group, index);
   const night = isNight(run.elapsedMinutes, content.balance);
   return new EnemyFactory(content).create({ kind: template?.kind ?? 'mutants', danger: effectiveDanger(run, content, locationId), night, enemyId: type }, rng);
 }

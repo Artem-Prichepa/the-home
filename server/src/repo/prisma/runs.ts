@@ -36,6 +36,8 @@ function runData(s: RunState): Omit<Prisma.RunUncheckedCreateInput, 'id' | 'crea
     speed: s.speed,
     autoPause: s.autoPause,
     rngSeed: s.rngSeed,
+    worldSeed: s.worldSeed,
+    season: s.season,
     tickCounter: s.tickCounter,
     level: s.hero.level,
     xp: s.hero.xp,
@@ -251,6 +253,8 @@ function hydrate(r: RunRow): RunState {
     speed: r.speed as RunState['speed'],
     autoPause: r.autoPause,
     rngSeed: r.rngSeed,
+    worldSeed: r.worldSeed,
+    season: r.season,
     tickCounter: r.tickCounter,
     hero: {
       stats: { str: r.str, dex: r.dex, con: r.con, per: r.per, cha: r.cha },

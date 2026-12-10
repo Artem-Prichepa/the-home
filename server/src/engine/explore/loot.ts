@@ -8,7 +8,7 @@ import { RARITIES, type ContainerRarity } from '../../battlemap/core';
 import { LOOT_CATEGORIES, type LootCategory, type LootTable } from '../../battlemap/loot';
 import type { Rng } from '../rng';
 import type { Content, ItemDef, ItemType, RunState } from '../types';
-import { keyedRng } from './seed';
+import { mapWorldRng } from './seed';
 
 export interface LootItem {
   itemId: string;
@@ -80,4 +80,6 @@ export function generateLoot(container: { capacity: number }, table: LootTable, 
 }
 
 /** The stream of the loot of one container of one map (see ./seed). */
-export const lootRng = (run: Pick<RunState, 'rngSeed'>, mapId: string, containerId: string): Rng => keyedRng(run, `loot:${mapId}/${containerId}`);
+/** The loot of a container: the shared world's (the same in every run of a season), keyed by the map and the container. */
+export const lootRng = (run: Pick<RunState, 'rngSeed' | 'worldSeed' | 'season'>, mapId: string, containerId: string): Rng =>
+  mapWorldRng(run, `loot:${mapId}/${containerId}`, 'loot', mapId, containerId);

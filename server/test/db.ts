@@ -3,6 +3,7 @@ import path from 'node:path';
 import pg from 'pg';
 import { SERVER_ROOT } from '../src/config';
 import { createPrismaClient, type Db } from '../src/db/prisma';
+import type { RunState } from '../src/engine/types';
 
 /**
  * Tests of the Prisma repositories need a PostgreSQL database: set TEST_DATABASE_URL (in .env or the shell),
@@ -18,6 +19,8 @@ const MIGRATIONS = path.join(SERVER_ROOT, 'prisma', 'migrations');
 
 export interface TestDatabase {
   db: Db;
+  /** The schema of this test file (raw SQL must name it: the client's search path does not reach raw queries). */
+  schema: string;
   /** Empties players' tables (users, runs and their child rows); the catalog stays. */
   clearPlayers(): Promise<void>;
   /** Applies the migrations left out by `until`. */
@@ -60,6 +63,7 @@ export async function createTestDatabase(name: string, options: { until?: string
   const db = createPrismaClient(TEST_DATABASE_URL, { schema });
   return {
     db,
+    schema,
     migrateRest: async () => {
       if (cut >= 0) await migrate(all.slice(cut));
     },
@@ -74,4 +78,28 @@ export async function createTestDatabase(name: string, options: { until?: string
       await c.end();
     },
   };
+}
+
+/**
+ * Inserts a run row the way the schema before the world seed migration had it (no world_seed, no season): the
+ * Prisma client of today cannot write such a row any more. Only the run row; child rows are empty. Returns its id.
+ */
+export async function insertOldRunRow(test: TestDatabase, userId: number, run: RunState, status: 'active' | 'dead' = 'active'): Promise<number> {
+  const rows = await test.db.$queryRawUnsafe<{ id: number }[]>(
+    `INSERT INTO "${test.schema}"."runs" ("user_id", "status", "mode", "elapsed_minutes", "paused", "speed", "rng_seed", "tick_counter", "level", "xp", "hp",
+       "pending_level_ups", "str", "dex", "con", "per", "cha", "food", "coupons", "coupons_earned_total", "kills", "clears", "clear_score",
+       "location_id", "visited_json", "misc_json")
+     VALUES ($1, '${status}', $2, $3, true, 1, $4, 0, 1, 0, $5, 0, 0, 0, 0, 0, 0, $6, $7, 0, 0, 0, 0, $8, $9, $10) RETURNING "id"`,
+    userId,
+    run.mode,
+    run.elapsedMinutes,
+    run.rngSeed,
+    run.hero.hp,
+    run.food,
+    run.coupons,
+    run.locationId,
+    JSON.stringify(run.visited),
+    JSON.stringify({ ...run.misc, encounter: null }),
+  );
+  return rows[0]!.id;
 }

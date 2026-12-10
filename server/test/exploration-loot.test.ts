@@ -88,7 +88,7 @@ describe('generateLoot', () => {
     const run = makeRun({ engine: exploreEngine, seed: 3 });
     expect(lootRng(run, 'test-hall-1', CRATE).next()).toBe(lootRng(run, 'test-hall-1', CRATE).next());
     expect(lootRng(run, 'test-hall-1', CRATE).next()).not.toBe(lootRng(run, 'test-hall-1', SAFE).next());
-    expect(lootRng(run, 'test-hall-1', CRATE).next()).not.toBe(lootRng({ rngSeed: 4 }, 'test-hall-1', CRATE).next());
+    expect(lootRng(run, 'test-hall-1', CRATE).next()).not.toBe(lootRng({ ...run, rngSeed: 4, worldSeed: 4 }, 'test-hall-1', CRATE).next());
   });
 });
 

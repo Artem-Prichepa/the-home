@@ -8,6 +8,7 @@ import { changeHp } from './scenes/effects';
 import { tickPoints } from './scenes/points';
 import { playerWorldChecks } from './world/encounters';
 import { worldStep } from './world/world';
+import { isLegacy, worldRng } from './worldSeed';
 
 /** Food goes down continuously; at zero the hero starts losing health. */
 function hunger(ctx: Ctx): void {
@@ -79,8 +80,11 @@ export function advanceCore(ctx: Ctx, minutes: number, opts: { ignorePause?: boo
     dayNight(ctx);
     if (run.elapsedMinutes % step === 0) {
       const rng = nextRng(run);
-      worldStep(ctx, rng);
-      tickPoints(ctx, rng);
+      // The world's own step (camps, groups, points) is the shared world's, keyed by the step's time, so the player's
+      // actions never shift it; what meets the player (road events, attacks) stays on the run's stream.
+      const world = isLegacy(run) ? rng : worldRng(run, 'step', run.elapsedMinutes);
+      worldStep(ctx, world);
+      tickPoints(ctx, world);
       playerWorldChecks(ctx, rng);
     }
   }

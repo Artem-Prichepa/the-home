@@ -269,6 +269,10 @@ model Run {
   speed              Int
   autoPause          String?   @map("auto_pause")
   rngSeed            Int       @map("rng_seed")
+  /// Seed of the shared world of the run's season (never sent to clients); legacy runs: their own rng_seed.
+  worldSeed          Int       @map("world_seed")
+  /// Season label of that world; `legacy` = made before the shared world.
+  season             String    @default("legacy")
   tickCounter        Int       @map("tick_counter")
   level              Int
   xp                 Int
@@ -313,6 +317,7 @@ model Run {
   mapStates RunMapState[]
 
   @@index([userId, status], map: "idx_runs_user")
+  @@index([season, status], map: "idx_runs_season")
   @@index([status, elapsedMinutes(sort: Desc)], map: "idx_runs_board_days")
   @@index([status, couponsEarnedTotal(sort: Desc)], map: "idx_runs_board_coupons")
   @@index([status, kills(sort: Desc)], map: "idx_runs_board_kills")

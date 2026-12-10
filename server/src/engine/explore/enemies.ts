@@ -2,7 +2,8 @@
  * Enemies of a battle map in exploration: placed once, at the first visit, on the spawn cells of `zones.enemySpawn`.
  * Who they are comes from the same code as the fights on the Zone map: `localKind` (who holds or lives at the
  * location) and `EnemyFactory` (a template by day / night weights near the level of the location's danger). The rolls
- * use an Rng of their own, derived from the run seed and the map id, so they never shift the world's random stream.
+ * use an Rng of their own, derived from the shared world's seed and the map id (the run seed in legacy runs), so they
+ * never shift the run's random stream.
  * They do not move or attack yet.
  */
 import type { BattleMap, Point } from '../../battlemap/core';
@@ -10,7 +11,7 @@ import { isNight } from '../clock';
 import { EnemyFactory, localKind } from '../combat/enemyFactory';
 import type { Content, LocationDef, RunState } from '../types';
 import { effectiveDanger } from '../world/common';
-import { keyedRng } from './seed';
+import { mapWorldRng } from './seed';
 import type { EnemyGroupRunState, MapRunState } from './state';
 
 /** Enemy groups of a map at the first visit, by group number (spawns without a group form group 0). */
@@ -18,7 +19,8 @@ export function placeEnemies(run: RunState, content: Content, location: Location
   const spawns = map.zones.enemySpawn;
   if (!spawns.length) return {};
   const cfg = content.balance.exploration;
-  const rng = keyedRng(run, map.id);
+  // Who stands on the map is the shared world's: the same in every run of a season (for the same danger and time).
+  const rng = mapWorldRng(run, map.id, 'enemies', map.id);
   const factory = new EnemyFactory(content);
   const danger = effectiveDanger(run, content, location.id);
   const night = isNight(run.elapsedMinutes, content.balance);

@@ -11,7 +11,7 @@ import type { Repositories } from '../src/repo/interfaces';
 import { createMemoryRepositories } from '../src/repo/memory';
 import { createPrismaRepositories } from '../src/repo/prisma';
 import { createServer } from '../src/server';
-import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from './db';
+import { createTestDatabase, insertOldRunRow, TEST_DATABASE_URL, type TestDatabase } from './db';
 import { exploreEngine, HALL1, HALL1_CONTAINERS, inHall1, mapModeRaw, placePlayer, TEST_LOCATION, YARD } from './explore-fixture';
 import { makeRun, placeAt } from './helpers';
 
@@ -104,44 +104,17 @@ describe.skipIf(!TEST_DATABASE_URL)('run_map_states in PostgreSQL', () => {
 
   vitestIt('the migration keeps the runs saved before it; broken rows are dropped; deleting a run deletes its map states', async () => {
     const plain = makeRun();
-    const legacy = await db.db.run.create({
-      data: {
-        userId: (await db.db.user.create({ data: { login: 'old-timer', loginKey: 'old-timer', passwordHash: 'x' } })).id,
-        status: 'active',
-        mode: plain.mode,
-        elapsedMinutes: plain.elapsedMinutes,
-        paused: true,
-        speed: 1,
-        rngSeed: plain.rngSeed,
-        tickCounter: 0,
-        level: 1,
-        xp: 0,
-        hp: plain.hero.hp,
-        pendingLevelUps: 0,
-        str: 0,
-        dex: 0,
-        con: 0,
-        per: 0,
-        cha: 0,
-        food: plain.food,
-        coupons: plain.coupons,
-        couponsEarnedTotal: 0,
-        kills: 0,
-        clears: 0,
-        clearScore: 0,
-        locationId: plain.locationId,
-        visitedJson: JSON.stringify(plain.visited),
-        // misc_json as it was before this step: no `exploration`.
-        miscJson: JSON.stringify({ ...plain.misc, encounter: null }),
-      },
-      select: { id: true },
-    });
+    // A run row of that time (str..cha 0, misc_json without `exploration`), written in plain SQL.
+    const userId = (await db.db.user.create({ data: { login: 'old-timer', loginKey: 'old-timer', passwordHash: 'x' } })).id;
+    const legacy = { id: await insertOldRunRow(db, userId, plain) };
     await db.migrateRest();
     const repos = createPrismaRepositories(db.db);
     const loaded = (await repos.runs.findById(legacy.id))!;
     expect(loaded.exploration).toBeNull();
     expect(loaded.mapStates).toEqual({});
     expect(loaded.locationId).toBe(plain.locationId);
+    // The world seed migration: a run made before it is `legacy`, its world seed is its own seed.
+    expect([loaded.season, loaded.worldSeed]).toEqual(['legacy', plain.rngSeed]);
     // It plays on (and a save writes the new table).
     await repos.runs.save(loaded);
 
