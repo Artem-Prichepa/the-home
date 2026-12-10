@@ -299,3 +299,10 @@
   - Повернення після бою: трупи-контейнери, уцілілі насторожені, втеча на безпечну клітинку, смерть — кінець забігу.
   - `POST …/exploration/engage`, `in_combat`, `combatStarted`.
   - Тести: `exploration-combat.test.ts` (з PostgreSQL), patrol у `battlemap.test.ts`.
+- [x] Підлокації, крок 7 (`agent-task-sublocations-7.md`): лише сервер, дані й тести; клієнт, каталоги й спрайти не змінювались.
+  - Тест цілісності арту з `KNOWN_MISMATCHES` (23).
+  - Перевірка палітри.
+  - Склад (`depot`) — перша справжня локація `map` з трьома картами (`depot-yard`, `depot-hall`, `depot-office`).
+  - Закладені предмети контейнерів (`containers[].items`).
+  - e2e виходить із `map`-локації порталом.
+  - Тести: `art-integrity`, `depot-location`, `depot-run`.
