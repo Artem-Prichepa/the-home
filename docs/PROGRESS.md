@@ -338,3 +338,7 @@
   - тексти звірено з ефектами в коді (таблиця в `DECISIONS.md`).
 
   Клієнтська робота чату (`ClassPicker`, `BestiaryTab` тощо) проходить lint, typecheck, test і build без змін. Тесту `ClassPicker` немає, бо в клієнті нема Testing Library і jsdom. e2e: до 25 забігів замість 10.
+- [x] Симулятор тактичного бою `sim:grid-duel` (`agent-task-balance-1.md`), лише вимірювання, баланс не змінено.
+  - Герой 1-го рівня зі стартом класу проти 1–2 ворогів небезпеки 1 на справжньому рушії сітки.
+  - Три карти-фікстури, політики `attack`, `smart`, `retreat`; `--json`, `--baseline`; тест детермінізму.
+  - Базові цифри — у `docs/BALANCE_BASELINE.md`, перевірки ініціативи, `maxLevelShift` і пістолета — у `DECISIONS.md`.
