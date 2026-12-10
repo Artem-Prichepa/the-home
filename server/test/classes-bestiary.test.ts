@@ -143,6 +143,20 @@ describe('classes: a new run', () => {
     expect(engine.createRun(1, 7, { str: 0 }, 'melee').hero.stats).toEqual(classOf('melee').stats);
   });
 
+  it('every hero, a class or the own allocation, starts with a firearm in hand and one knife in the bag', () => {
+    expect((content.balance.start.items as Record<string, number>).knife).toBe(1);
+    for (const id of [...classes.map((c) => c.id), CUSTOM_CLASS]) {
+      const run = engine.createRun(1, 7, id === CUSTOM_CLASS ? { str: 3, dex: 3 } : undefined, id);
+      expect(content.items.get(run.equipment.weapon!)!.weapon!.cls, id).toBe('ranged');
+      expect(run.inventory.knife, id).toBe(1);
+    }
+    // The knife is in the common kit only: no class adds a second one.
+    for (const c of classes) expect(c.startItems.some((i) => i.id === 'knife'), c.id).toBe(false);
+    // Only the melee class has a melee weapon of its own on top of it.
+    const own = classes.filter((c) => c.startItems.some((i) => content.items.get(i.id)?.weapon?.cls === 'melee')).map((c) => c.id);
+    expect(own).toEqual(['melee']);
+  });
+
   it('the melee class starts with the rusty hatchet; the shop hatchet keeps its numbers and its price', () => {
     expect(classOf('melee').startItems.map((i) => i.id)).toContain('worn_hatchet');
     expect(classOf('melee').startItems.map((i) => i.id)).not.toContain('hatchet');
@@ -259,7 +273,8 @@ describe('equipment: on pause and compared', () => {
 
   it('the same refusals as before on pause', () => {
     const run = paused();
-    expect(codeOf(() => engine.equip(run, 'weapon', 'knife'))).toBe('not_enough_items');
+    // Every hero starts with a knife (balance.start.items), not with a hatchet.
+    expect(codeOf(() => engine.equip(run, 'weapon', 'hatchet'))).toBe('not_enough_items');
     expect(codeOf(() => engine.equip(run, 'artifact2', 'echo_ember'))).toBe('slot_locked');
     expect(codeOf(() => engine.equip(run, 'armor', 'knife'))).toBe('wrong_slot');
     expect(codeOf(() => engine.equip(run, 'artifact1', null))).toBe('slot_empty');

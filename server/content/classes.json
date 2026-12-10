@@ -53,7 +53,6 @@
       ],
       "stats": { "str": 9, "dex": 13, "con": 11, "per": 12, "cha": 11 },
       "startItems": [
-        { "id": "knife", "qty": 1 },
         { "id": "ammo_light", "qty": 10 }
       ],
       "portrait": "/art/classes/quick.webp"

@@ -105,6 +105,9 @@ describe('a lockpick', () => {
 describe('a knife', () => {
   it('needs a knife (in the bag or in hand) and a higher dc; a critical failure breaks it', () => {
     const run = inHall1(AT_SAFE);
+    // Every hero starts with a knife in the bag (balance.start.items): without it there is no tool.
+    expect(run.inventory.knife).toBe(1);
+    delete run.inventory.knife;
     expect(codeOf(() => exploreEngine.unlock(run, SAFE, 'knife'))).toBe('no_tool');
     run.equipment.weapon = 'knife';
     const fail = attempt(run, SAFE, 'knife', 'failure');
