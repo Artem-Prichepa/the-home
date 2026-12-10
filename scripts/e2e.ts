@@ -122,6 +122,9 @@ function checkRoll(r: RollRecord): void {
   assert(['crit_success', 'success', 'failure', 'crit_failure'].includes(r.degree), `roll degree ${r.degree}`);
 }
 
+/** Runs the bot may start before it gives up on the milestones still missing. */
+const MAX_RUNS = 25;
+
 async function main(): Promise<void> {
   if (!base) await startLocalServer();
   console.log(`E2E against ${base} (${storage})`);
@@ -146,7 +149,9 @@ async function main(): Promise<void> {
     content.links.flatMap((l) => (l.a === from ? [l.b] : l.b === from ? [l.a] : []));
   const isHub = (id: string): boolean => locs.get(id)?.kind === 'hub';
 
-  for (let attempt = 1; attempt <= 10 && done.size < MILESTONES.length; attempt++) {
+  // A run often ends on day 1-2, and a group encounter comes in about one run of three. All runs share the season's
+  // world, so misses come in streaks: 25 short runs keep a false failure very unlikely.
+  for (let attempt = 1; attempt <= MAX_RUNS && done.size < MILESTONES.length; attempt++) {
     const created = await call('POST', '/runs', { stats: { dex: 2, con: 1 } });
     assert(created.status === 201, `create run: ${JSON.stringify(created.body)}`);
     let run: RunView = created.body.run;
