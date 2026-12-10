@@ -87,7 +87,9 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
     expect(back).toEqual(run);
     expect(back.mapStates['test-hall-1'].containers[HALL1_CONTAINERS.crate]).toMatchObject({ searched: 'quick', opened: true });
     expect(back.mapStates['test-hall-1'].containers[HALL1_CONTAINERS.safe]).toMatchObject({ unlocked: true, unlockedBy: 'key', searched: 'normal', items: [] });
-    expect(back.mapStates['test-hall-1'].enemies['2'].enemies[0]).toMatchObject({ alerted: true, heard: { x: 11, y: 2 } });
+    // The noise woke the sleeper; behind the locked door it could not get to it, searched where it stood and calmed
+    // down (step 6: enemies act), and that too comes back from storage.
+    expect(back.mapStates['test-hall-1'].enemies['2'].enemies[0].mode).toBe('idle');
   });
 });
 
