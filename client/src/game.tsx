@@ -97,8 +97,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const prev = runRef.current;
       dispatch({ type: 'run', run: res.run });
       pushToasts(res.events.filter(worthToast).map((event) => ({ id: toastSeq++, event })));
-      // Bring the player to the screen where something now demands attention.
-      if (res.run && (res.run.scene || res.run.combat || res.run.encounter) && !(prev?.scene || prev?.combat || prev?.encounter)) goTo('journal');
+      // Bring the player to the screen where something now demands attention: the hero tab opens on its Info sub-tab
+      // (the journal with the scene, the fight or the standoff).
+      if (res.run && (res.run.scene || res.run.combat || res.run.encounter) && !(prev?.scene || prev?.combat || prev?.encounter)) goTo('hero');
       if (res.run && res.run.mode === 'plan' && prev?.mode === 'travel') goTo('place');
     },
     [pushToasts, goTo],
@@ -109,7 +110,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     try {
       const [c, r] = await Promise.all([api<ContentView>('GET', '/content'), api<RunResponse>('GET', '/runs/current')]);
       dispatch({ type: 'loaded', content: c, run: r.run });
-      if (r.run?.scene || r.run?.combat || r.run?.encounter) goTo('journal');
+      if (r.run?.scene || r.run?.combat || r.run?.encounter) goTo('hero');
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) signOut();
       else dispatch({ type: 'loadFailed', code: e instanceof ApiError ? e.code : 'internal_error' });
