@@ -39,6 +39,8 @@ export function placeEnemies(run: RunState, content: Content, location: Location
 }
 
 export interface SeenEnemy {
+  /** `g<group>-<index>`: what POST …/exploration/engage names. */
+  uid: string;
   group: number;
   /** Index in its group. */
   index: number;
@@ -55,7 +57,7 @@ export function enemiesOn(state: MapRunState, cells: ReadonlySet<number>, width:
   for (const g of Object.values(state.enemies)) {
     g.enemies.forEach((e, index) => {
       if (e.alive && cells.has(e.y * width + e.x)) {
-        out.push({ group: g.group, index, type: e.type, x: e.x, y: e.y, behavior: g.behavior, alerted: g.alerted || !!e.alerted });
+        out.push({ uid: `g${g.group}-${index}`, group: g.group, index, type: e.type, x: e.x, y: e.y, behavior: g.behavior, alerted: g.alerted || !!e.alerted });
       }
     });
   }

@@ -14,6 +14,8 @@
     "visionRadius": 8,
     "defaultBehavior": "guard",
     "defaultAlertRadius": 5,
+    "enemies": { "visionRadius": 6, "minutesPerStep": 1, "searchMinutes": 5 },
+    "combat": { "joinRadius": 8, "escapeRadius": 6, "corpseType": "corpse" },
     "search": {
       "quick": { "minutes": 2, "noiseRadius": 6, "findFraction": 0.6 },
       "normal": { "minutes": 6, "noiseRadius": 0, "findFraction": 1 },

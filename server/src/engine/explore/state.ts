@@ -1,10 +1,13 @@
 /**
  * The state of one battle map of a `map` location in a run (MapRunState): plain JSON, one per visited map.
  * Only what differs from the map file is stored (a door that stands as drawn is not written); the rest is read from
- * the map. Enemies are placed at the first visit (they do not move yet); the contents of a container are rolled at its
- * first search and kept here (never rolled again).
+ * the map. Enemies are placed at the first visit and then move by the simple rules of ./ai; the contents of a container
+ * are rolled at its first search and kept here (never rolled again). The fallen of a fight lie here as corpse
+ * containers, and a fight in progress is kept whole in `pendingCombat` (the exploration is frozen meanwhile).
  */
 import { z } from 'zod';
+import type { BattleState } from '../battle/types';
+import type { CombatEnemy } from '../types';
 import {
   LOCK_METHODS,
   MAP_ID_RE,
@@ -12,6 +15,7 @@ import {
   SPAWN_BEHAVIORS,
   type BattleMap,
   type ContainerRarity,
+  type MapContainer,
   type LockMethod,
   type MapEntry,
   type Point,
@@ -55,16 +59,46 @@ export interface ContainerRunState extends LockRunState {
   opened?: boolean;
 }
 
+/**
+ * What an enemy on the map is doing (./ai): asleep, standing (`idle`), walking its patrol route, going to a noise it
+ * heard (`investigate`), or looking around where the noise was (`search`). Absent: what its group's behaviour says.
+ */
+export const ENEMY_MODES = ['sleep', 'idle', 'patrol', 'investigate', 'search'] as const;
+export type EnemyMode = (typeof ENEMY_MODES)[number];
+
 export interface MapEnemyRunState {
   /** Template id from enemies.json. */
   type: string;
   x: number;
   y: number;
   alive: boolean;
-  /** Heard a noise while out of the hero's sight (see ./noise); nothing moves yet. */
+  /** Heard a noise while out of the hero's sight (see ./noise), or the hero got away from it in a fight. */
   alerted?: boolean;
-  /** Where the last noise it heard came from. */
+  /** Where the last noise it heard came from (where it goes to look). */
   heard?: Point;
+  mode?: EnemyMode;
+  /** Minutes of searching left (mode `search`). */
+  searchLeft?: number;
+  /** The patrol point it walks to now (mode `patrol`). */
+  patrolIndex?: number;
+  /** Its stat block once it has fought (a wounded survivor keeps its HP for the next fight). */
+  stats?: CombatEnemy;
+}
+
+/** What made a fight start in exploration: an enemy saw the hero, the hero attacked, an enemy came to a noise. */
+export const COMBAT_TRIGGERS = ['spotted', 'engage', 'noise'] as const;
+export type CombatTrigger = (typeof COMBAT_TRIGGERS)[number];
+
+/**
+ * A grid battle that started on this map (the battle engine's own state, ../battle) and who of the map's enemies
+ * fights in it: combatant `e<n>` is `participants[n - 1]`.
+ */
+export interface PendingCombat {
+  trigger: CombatTrigger;
+  /** Game time when it started. */
+  startedAt: number;
+  participants: { group: number; index: number }[];
+  battle: BattleState;
 }
 
 /** A group of enemies of the map (key: its group number in `zones.enemySpawn`, 0 for spawns without one). */
@@ -93,6 +127,10 @@ export interface MapRunState {
   player: Point;
   cleared: boolean;
   visited: boolean;
+  /** Corpse containers of enemies killed here (ids `corpse-<n>`), searched like the containers of the map. */
+  corpses?: MapContainer[];
+  /** A fight on this map in progress (null or absent: none). */
+  pendingCombat?: PendingCombat | null;
 }
 
 /** Where the hero is inside a `map` location; null when not exploring (on the Zone map, on a road, a `plan` location). */
@@ -114,6 +152,11 @@ export function createMapRunState(map: Pick<BattleMap, 'id'>, entry: Point): Map
     cleared: false,
     visited: true,
   };
+}
+
+/** The map with the corpses of the run added to its containers (what exploration and fights see). */
+export function withCorpses(map: BattleMap, state: Pick<MapRunState, 'corpses'>): BattleMap {
+  return state.corpses?.length ? { ...map, containers: [...(map.containers ?? []), ...state.corpses] } : map;
 }
 
 export function findEntry(map: Pick<BattleMap, 'entries'>, id: string): MapEntry | undefined {
@@ -229,6 +272,20 @@ const containerItem = z.object({
   rarity: z.enum(RARITIES),
   found: z.boolean(),
 });
+const combatEnemy = z.object({
+  templateId: z.string().min(1).max(64),
+  kind: z.string().min(1).max(32),
+  level: z.number().int(),
+  hp: z.number().int(),
+  maxHp: z.number().int(),
+  ac: z.number().int(),
+  attackBonus: z.number().int(),
+  damageDice: z.string().max(32),
+  damageBonus: z.number().int(),
+  fleeDc: z.number().int(),
+  xp: z.number(),
+  icon: z.string().max(64),
+});
 const mapEnemy = z.object({
   type: z.string().min(1).max(64),
   x: z.number().int().min(0),
@@ -236,6 +293,39 @@ const mapEnemy = z.object({
   alive: z.boolean(),
   alerted: z.boolean().optional(),
   heard: cell.optional(),
+  mode: z.enum(ENEMY_MODES).optional(),
+  searchLeft: z.number().int().min(0).max(1440).optional(),
+  patrolIndex: z.number().int().min(0).max(64).optional(),
+  stats: combatEnemy.optional().catch(undefined),
+});
+const corpse = z.object({
+  id: z.string().min(1).max(64).regex(/^[a-z0-9-]+$/),
+  type: z.string().min(1).max(64),
+  x: z.number().int().min(0),
+  y: z.number().int().min(0),
+  rot: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)]),
+});
+/**
+ * A fight in progress: the battle state is the battle engine's own JSON, checked here only in its outline (it is
+ * written by the server alone); a broken one drops the fight (see parseMapRunState).
+ */
+const pendingCombat = z.object({
+  trigger: z.enum(COMBAT_TRIGGERS),
+  startedAt: z.number().int().min(0),
+  participants: z.array(z.object({ group: z.number().int().min(0), index: z.number().int().min(0) })).max(64),
+  battle: z
+    .object({
+      mapId: z.string(),
+      seed: z.number().int(),
+      counter: z.number().int(),
+      round: z.number().int(),
+      order: z.array(z.string()),
+      turn: z.number().int(),
+      combatants: z.array(z.object({ id: z.string(), side: z.enum(['hero', 'enemy']) }).passthrough()).min(1),
+      open: z.record(z.boolean()),
+      status: z.enum(['active', 'victory', 'escaped', 'defeat']),
+    })
+    .passthrough(),
 });
 
 const mapRunStateSchema = z.object({
@@ -264,6 +354,8 @@ const mapRunStateSchema = z.object({
   explored: z.string().max(4096).regex(BASE64_RE).catch(''),
   cleared: z.boolean().catch(false),
   visited: z.boolean().catch(true),
+  corpses: z.array(corpse).max(256).optional().catch(undefined),
+  pendingCombat: pendingCombat.nullable().optional().catch(null),
 });
 
 /**
@@ -272,7 +364,8 @@ const mapRunStateSchema = z.object({
  */
 export function parseMapRunState(raw: unknown): MapRunState | null {
   const parsed = mapRunStateSchema.safeParse(raw);
-  return parsed.success ? parsed.data : null;
+  // The fight and the stat blocks are checked in outline only (the server wrote them): the cast trusts the rest.
+  return parsed.success ? (parsed.data as MapRunState) : null;
 }
 
 const explorationPosSchema = z.object({ locationId: z.string().min(1).max(64), mapId: z.string().max(64).regex(MAP_ID_RE) });
