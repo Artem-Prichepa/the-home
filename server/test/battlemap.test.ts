@@ -288,6 +288,19 @@ describe('battle map: validation', () => {
     expect(codes({ ...map, objects: [{ id: 'crate-wood', x: 2, y: 49, rot: 0 }] })).toEqual(['schema']);
   });
 
+  it('items placed in a container (a key): 1-8 lines of 1-99 pieces, kept by the serializer after the lock', () => {
+    const boxes = JSON.parse(fs.readFileSync(path.join(BATTLEMAPS_DIR, CONTAINERS_FILE), 'utf8'));
+    const withItems = (items: unknown) => ({ ...baseMap(), containers: [{ id: 'c1', type: 'box-small', x: 3, y: 3, rot: 0, items }] });
+    const issueCodes = (m: object) => validateBattleMap(m, catalog, { containers: boxes }).issues.map((i) => i.code);
+    expect(issueCodes(withItems([{ itemId: 'key_tag', qty: 1 }]))).toEqual([]);
+    for (const bad of [[], [{ itemId: 'key_tag', qty: 0 }], [{ itemId: '', qty: 1 }], [{ itemId: 'key_tag', qty: 100 }], new Array(9).fill({ itemId: 'ration', qty: 1 })]) {
+      expect(issueCodes(withItems(bad)), JSON.stringify(bad)).toContain('schema');
+    }
+    const shuffled = { ...baseMap(), containers: [{ items: [{ qty: 2, itemId: 'ration' }], lock: { dc: 15, methods: ['lockpick'] }, rot: 0, y: 3, x: 3, type: 'box-small', id: 'c1' }] } as BattleMap;
+    const text = serializeBattleMap(normalizeBattleMap(shuffled, catalog, boxes));
+    expect(text).toContain('{ "id": "c1", "type": "box-small", "x": 3, "y": 3, "rot": 0, "lock": { "dc": 15, "methods": ["lockpick"] }, "items": [{ "itemId": "ration", "qty": 2 }] }');
+  });
+
   it('a patrol route of an enemy mark: points inside the map, a warning on a blocked one, kept by the serializer', () => {
     const map = baseMap();
     const withRoute = (patrol: { x: number; y: number }[]) => ({ ...map, zones: { ...map.zones, enemySpawn: [{ x: 1, y: 1, group: 1, behavior: 'patrol' as const, patrol }] } });

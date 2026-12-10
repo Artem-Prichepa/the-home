@@ -17,6 +17,7 @@ import {
   type MapEntry,
   type MapObject,
   type MapPortal,
+  type PlacedItem,
   type Point,
   type SpawnPoint,
 } from './core';
@@ -31,7 +32,8 @@ const LOCK_KEYS: readonly (keyof Lock)[] = ['dc', 'methods', 'keyId'];
 const OBJECT_KEYS: readonly (keyof MapObject)[] = ['id', 'uid', 'x', 'y', 'rot', 'open', 'lock'];
 const ENTRY_KEYS: readonly (keyof MapEntry)[] = ['id', 'x', 'y'];
 const PORTAL_KEYS: readonly (keyof MapPortal)[] = ['id', 'x', 'y', 'w', 'h', 'to', 'label', 'lock'];
-const CONTAINER_KEYS: readonly (keyof MapContainer)[] = ['id', 'type', 'x', 'y', 'rot', 'lock'];
+const CONTAINER_KEYS: readonly (keyof MapContainer)[] = ['id', 'type', 'x', 'y', 'rot', 'lock', 'items'];
+const PLACED_KEYS: readonly (keyof PlacedItem)[] = ['itemId', 'qty'];
 const CELL_KEYS: readonly (keyof CellOverride)[] = ['x', 'y', 'passable', 'blocksLos', 'cover', 'difficult', 'hazard'];
 const POINT_KEYS: readonly (keyof Point)[] = ['x', 'y'];
 const SPAWN_KEYS: readonly (keyof SpawnPoint)[] = ['x', 'y', 'group', 'behavior', 'alertRadius', 'patrol'];
@@ -69,7 +71,7 @@ export function normalizeBattleMap(map: BattleMap, catalog: BattleCatalog, conta
     objects: assignObjectUids(map.objects).map((o) => pick(withLock(o), OBJECT_KEYS)),
     entries: (map.entries ?? []).map((e) => pick(e, ENTRY_KEYS)),
     portals: (map.portals ?? []).map((p) => pick(withLock({ ...p, w: p.w ?? 1, h: p.h ?? 1, to: { map: p.to.map, entry: p.to.entry } }), PORTAL_KEYS)),
-    containers: (map.containers ?? []).map((c) => pick(withLock(c), CONTAINER_KEYS)),
+    containers: (map.containers ?? []).map((c) => pick(withLock(c.items ? { ...c, items: c.items.map((l) => pick(l, PLACED_KEYS)) } : c), CONTAINER_KEYS)),
     cells: map.cells.map((c) => pick(c, CELL_KEYS)),
     zones: {
       playerStart: map.zones.playerStart.map((p) => pick(p, POINT_KEYS)),

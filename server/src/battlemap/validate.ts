@@ -23,6 +23,8 @@ import {
   MAP_ID_RE,
   MAP_SIZE,
   PATROL_MAX,
+  PLACED_ITEMS_MAX,
+  PLACED_QTY_MAX,
   NO_CONTAINERS,
   objectCells,
   RARITIES,
@@ -117,7 +119,23 @@ const mapSchema = z
       .max(64)
       .default([]),
     containers: z
-      .array(z.object({ id: slug, type: slug, x: coord, y: coord, rot, lock: lockSchema.optional() }).strict())
+      .array(
+        z
+          .object({
+            id: slug,
+            type: slug,
+            x: coord,
+            y: coord,
+            rot,
+            lock: lockSchema.optional(),
+            items: z
+              .array(z.object({ itemId: itemId.min(1), qty: z.number().int().min(1).max(PLACED_QTY_MAX) }).strict())
+              .min(1)
+              .max(PLACED_ITEMS_MAX)
+              .optional(),
+          })
+          .strict(),
+      )
       .max(MAP_SIZE.max * MAP_SIZE.max)
       .default([]),
     cells: z

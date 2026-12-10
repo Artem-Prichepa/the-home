@@ -62,7 +62,7 @@ function poolOf(content: Content): LootPool {
   return pool;
 }
 
-/** The contents of a container: rolled once (the first time they are needed) and then kept in the map state. */
+/** The contents of a container: its placed items and the loot rolled once (the first time they are needed), then kept in the map state. */
 export function ensureContents(run: RunState, content: Content, state: MapRunState, found: FoundContainer): ContainerItem[] {
   const cstate = (state.containers[found.container.id] ??= {});
   if (!cstate.items) {
@@ -70,7 +70,12 @@ export function ensureContents(run: RunState, content: Content, state: MapRunSta
     const rolled: LootItem[] = table
       ? generateLoot(found.def, table, lootRng(run, state.mapId, found.container.id), poolOf(content), content.balance.exploration.loot)
       : [];
-    cstate.items = rolled.map((l) => ({ ...l, found: false }));
+    // Items the map author put in (a key) come first; an id items.json does not know is left out.
+    const placed: LootItem[] = (found.container.items ?? []).flatMap((p) => {
+      const item = content.items.get(p.itemId);
+      return item ? [{ itemId: p.itemId, qty: p.qty, rarity: item.rarity }] : [];
+    });
+    cstate.items = [...placed, ...rolled].map((l) => ({ ...l, found: false }));
   }
   return cstate.items;
 }

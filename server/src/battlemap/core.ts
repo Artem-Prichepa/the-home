@@ -112,12 +112,25 @@ export interface MapPortal extends Point {
   lock?: Lock;
 }
 
+/** An item the map author put into a container (a key, say): it is there on top of the rolled loot. */
+export interface PlacedItem {
+  /** Id of an item of items.json. */
+  itemId: string;
+  qty: number;
+}
+
+/** At most this many placed lines in one container, each of at most PLACED_QTY_MAX pieces. */
+export const PLACED_ITEMS_MAX = 8;
+export const PLACED_QTY_MAX = 99;
+
 /** A searchable container on the map: a type from containers.json, placed like an object. */
 export interface MapContainer extends Point {
   id: string;
   type: string;
   rot: Rot;
   lock?: Lock;
+  /** Items always inside, before the rolled loot (found by a search like any other line). */
+  items?: PlacedItem[];
 }
 
 /** An optional override of one cell; fields left out keep the values derived from the ground and the objects. */
