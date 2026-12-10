@@ -306,3 +306,10 @@
   - Закладені предмети контейнерів (`containers[].items`).
   - e2e виходить із `map`-локації порталом.
   - Тести: `art-integrity`, `depot-location`, `depot-run`.
+- [x] Класи персонажа (`agent-task-classes-1.md`): лише сервер, дані й тести; клієнт, карти й арт не змінювались, міграцій немає.
+  - Шість класів у `classes.json` (zod, валідатор), `GET /api/classes`, `classId` у `POST /api/runs`, `hero.classId` у `RunView`.
+  - «Свій»: 6 вільних очок замість 3.
+  - Бестіарій `bestiary.json`, `GET /api/bestiary`.
+  - Заміна спорядження на паузі завершується одразу (2 хв гри).
+  - `GET /api/runs/:id/equip/compare` з `delta`.
+  - Тести: `classes-bestiary.test.ts` (з PostgreSQL), оновлено `hero-combat.test.ts`.
