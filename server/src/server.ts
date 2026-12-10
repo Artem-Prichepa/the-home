@@ -9,6 +9,7 @@ import { AuthService, authRouter } from './http/auth';
 import { battleMapRouter } from './http/battlemaps';
 import { devRouter } from './http/dev';
 import { GameService, gameRouter } from './http/game';
+import { rateLimiter, type RateLimit } from './http/limits';
 import { loopbackOnly } from './http/loopback';
 import type { Repositories } from './repo/interfaces';
 
@@ -23,24 +24,33 @@ export interface ServerOptions {
   battleMapsDir?: string | null;
   /** Folder the maps of `map` locations are read from (server/content/battlemaps when absent). */
   explorationMapsDir?: string;
+  /** See AppDeps.trustProxy. */
+  trustProxy?: number;
+  /** Request budgets per IP; balance.json `http` when absent (tests may pass their own). */
+  rateLimits?: { auth?: RateLimit; api?: RateLimit };
 }
 
 /** Composition root of the HTTP layer: wires repositories into services and routers. */
 export async function createServer(repos: Repositories, options: ServerOptions): Promise<Express> {
-  const auth = new AuthService(repos.users, options.jwtSecret);
   // The catalog comes through the repository (read once at start-up); numbers come from the single balance file.
   // Classes and the bestiary come from files only (like the battle maps below).
   const content = withFileContent(buildContent(await repos.catalog.loadAll(), loadBalance()));
+  const auth = new AuthService(repos.users, options.jwtSecret, content.balance.http.tokenTtlHours);
   // Battle maps of the `map` locations live in files, not in the database (none are read while every location is a plan).
   const exploration = await loadExplorationLibrary(new BattleMapStore(options.explorationMapsDir ?? BATTLEMAPS_DIR), content.locationList);
   for (const problem of exploration.problems) console.warn(`Exploration off (entered as a plan): ${problem}`);
   content.exploration = exploration.library;
   const game = new GameService(repos, content, options.devTools?.login ?? null);
+  const limits = { auth: options.rateLimits?.auth ?? content.balance.http.authLimit, api: options.rateLimits?.api ?? content.balance.http.apiLimit };
   return createApp({
     corsOrigins: options.corsOrigins,
     production: options.production,
+    trustProxy: options.trustProxy,
     mountApi: (api) => {
-      api.use('/auth', authRouter(auth));
+      // Sign-in and registration: a tight budget against password guessing. Everything else: a soft one, counted
+      // before the token check, so a flood of requests never reaches the database.
+      api.use('/auth', rateLimiter(limits.auth), authRouter(auth));
+      api.use(rateLimiter(limits.api));
       // Every developer route answers only requests from this machine (404 otherwise, even with ENABLE_DEV_TOOLS).
       api.use('/dev', loopbackOnly);
       // The editor works without a test user (no accounts at all), so it goes before the /dev guard below.

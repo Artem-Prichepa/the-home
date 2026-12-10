@@ -8,38 +8,50 @@ import { asyncHandler } from './async';
 
 /** bcrypt cost factor (2^10 rounds). */
 export const BCRYPT_COST = 10;
-/** Tokens expire; the client signs in again afterwards. */
-const TOKEN_TTL = '30d';
+/** Token lifetime when none is given (balance.json `http.tokenTtlHours` in the server): 7 days. */
+export const DEFAULT_TOKEN_TTL_HOURS = 168;
+/** The only signing algorithm accepted (a token in any other, `none` included, is refused). */
+const ALGORITHM = 'HS256';
+/** bcrypt reads at most 72 bytes: a longer password would be cut silently, so it is refused instead. */
+export const PASSWORD_MAX_BYTES = 72;
+export const PASSWORD_MIN_LENGTH = 8;
 
-/** Login and password rules (also checked for the dev test user from the environment). */
+const login = z
+  .string()
+  .trim()
+  .min(3)
+  .max(20)
+  .regex(/^[\p{L}\p{N}_.-]+$/u);
+/** At most 72 bytes in UTF-8 (a Cyrillic letter takes 2), whatever the number of characters. */
+const passwordBytes = (p: string) => Buffer.byteLength(p, 'utf8') <= PASSWORD_MAX_BYTES;
+
+/** Rules for a new account (also checked for the dev test user from the environment). */
 export const credentials = z.object({
-  login: z
-    .string()
-    .trim()
-    .min(3)
-    .max(20)
-    .regex(/^[\p{L}\p{N}_.-]+$/u),
-  password: z.string().min(6).max(72),
+  login,
+  password: z.string().min(PASSWORD_MIN_LENGTH).refine(passwordBytes),
 });
+
+/** Signing in: accounts made under the older 6-character rule must still get in, so only the upper bound holds. */
+const signIn = z.object({ login, password: z.string().min(1).refine(passwordBytes) });
+
+/** What a token carries (iat and exp are checked by jsonwebtoken itself). */
+const tokenPayload = z.object({ sub: z.number().int().positive(), login: z.string().min(1).max(64) });
+type TokenPayload = z.infer<typeof tokenPayload>;
 
 export interface AuthedRequest extends Request {
   userId: number;
   userLogin: string;
 }
 
-interface TokenPayload {
-  sub: number;
-  login: string;
-}
-
 export class AuthService {
   constructor(
     private readonly users: UserRepository,
     private readonly secret: string,
+    private readonly ttlHours: number = DEFAULT_TOKEN_TTL_HOURS,
   ) {}
 
   private token(id: number, login: string): string {
-    return jwt.sign({ sub: id, login } satisfies TokenPayload, this.secret, { expiresIn: TOKEN_TTL });
+    return jwt.sign({ sub: id, login } satisfies TokenPayload, this.secret, { algorithm: ALGORITHM, expiresIn: `${this.ttlHours}h` });
   }
 
   /** Only the token and the login go back: the password hash never leaves the server. */
@@ -59,7 +71,7 @@ export class AuthService {
   }
 
   async login(input: unknown): Promise<{ token: string; login: string }> {
-    const parsed = credentials.safeParse(input);
+    const parsed = signIn.safeParse(input);
     if (!parsed.success) throw new GameError('bad_login', {}, 401);
     const user = await this.users.findByLogin(parsed.data.login);
     if (!user || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) throw new GameError('bad_login', {}, 401);
@@ -67,15 +79,17 @@ export class AuthService {
   }
 
   async verify(token: string): Promise<TokenPayload> {
-    let payload: TokenPayload;
+    let decoded: unknown;
     try {
-      payload = jwt.verify(token, this.secret) as unknown as TokenPayload;
+      decoded = jwt.verify(token, this.secret, { algorithms: [ALGORITHM] });
     } catch {
       throw new GameError('unauthorized', {}, 401);
     }
-    // A valid signature is not enough: the account must still exist.
-    if (!(await this.users.findById(Number(payload.sub)))) throw new GameError('unauthorized', {}, 401);
-    return { sub: Number(payload.sub), login: payload.login };
+    // A valid signature is not enough: the claims must have the expected shape, and the account must still exist.
+    const payload = tokenPayload.safeParse(decoded);
+    if (!payload.success) throw new GameError('unauthorized', {}, 401);
+    if (!(await this.users.findById(payload.data.sub))) throw new GameError('unauthorized', {}, 401);
+    return payload.data;
   }
 
   /** Express middleware: requires `Authorization: Bearer <token>`. */

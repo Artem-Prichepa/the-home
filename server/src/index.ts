@@ -52,6 +52,7 @@ const app = await createServer(repos, {
   jwtSecret: config.jwtSecret,
   corsOrigins: config.corsOrigins,
   production: config.production,
+  trustProxy: config.trustProxy,
   devTools: config.devTools,
   battleMapsDir: config.battleMapEditor ? BATTLEMAPS_DIR : null,
 });

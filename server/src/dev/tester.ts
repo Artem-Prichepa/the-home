@@ -11,7 +11,7 @@ import { DuplicateLoginError, type UserRepository } from '../repo/interfaces';
 export async function ensureDevTester(users: UserRepository, tools: DevToolsConfig): Promise<'created' | 'exists'> {
   const parsed = credentials.safeParse({ login: tools.login, password: tools.password });
   if (!parsed.success) {
-    throw new Error('DEV_TESTER_LOGIN / DEV_TESTER_PASSWORD break the login rules (login 3-20 letters, digits or _ . -; password 6-72 characters).');
+    throw new Error('DEV_TESTER_LOGIN / DEV_TESTER_PASSWORD break the login rules (login 3-20 letters, digits or _ . -; password at least 8 characters and at most 72 bytes).');
   }
   if (await users.findByLogin(parsed.data.login)) return 'exists';
   try {

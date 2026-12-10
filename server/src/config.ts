@@ -67,6 +67,17 @@ export interface ServerConfig {
   devToolsWarning?: string;
   /** Local battle map editor: whether /api/dev/battlemaps is mounted (never in production). */
   battleMapEditor: boolean;
+  /** How many proxies in front of the server set X-Forwarded-For (TRUST_PROXY; 1 on Render); 0 = none. */
+  trustProxy: number;
+}
+
+/** TRUST_PROXY: a number of proxy hops (never `true`: the client could then pick its own IP for the rate limits). */
+export function parseTrustProxy(value: string | undefined): number {
+  const raw = value?.trim() ?? '';
+  if (!raw) return 0;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0 || n > 10) throw new Error(`TRUST_PROXY must be a number of proxies (0..10), got "${value}"`);
+  return n;
 }
 
 /** Reads the environment once, at start-up (src/index.ts). Tests pass their own options instead. */
@@ -91,5 +102,6 @@ export function loadServerConfig(): ServerConfig {
     devTools: dev.tools,
     devToolsWarning: dev.warning,
     battleMapEditor: battleMapEditorEnabled(),
+    trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   };
 }

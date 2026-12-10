@@ -18,6 +18,11 @@ export interface AppDeps {
   corsOrigins?: string[];
   /** Production: also ask browsers to upgrade http requests to https (Content-Security-Policy). */
   production?: boolean;
+  /**
+   * Proxies in front of the server (Render's load balancer: 1). Express then takes the client IP from
+   * X-Forwarded-For, counting that many hops from the right, so the rate limits count players and not the proxy.
+   */
+  trustProxy?: number;
 }
 
 /** Errors always leave as `{ error: { code, params } }`; the client translates the code. */
@@ -41,6 +46,7 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
 export function createApp(deps: AppDeps = {}): Express {
   const app = express();
   app.disable('x-powered-by');
+  if (deps.trustProxy) app.set('trust proxy', deps.trustProxy);
   // Security headers. The default Content-Security-Policy fits the client: scripts, fonts and pictures come from
   // this origin; inline styles (React style attributes, <style> in the inline SVG icons) are allowed by default.
   app.use(

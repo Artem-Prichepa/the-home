@@ -14,7 +14,7 @@
     "enter": "Sign in",
     "register": "Create account",
     "signOut": "sign out",
-    "hint": "Login: 3-20 letters, digits or _ . -; password at least 6 characters. Leaderboards show only the login."
+    "hint": "Login: 3-20 letters, digits or _ . -; password at least 8 characters. Leaderboards show only the login."
   },
   "tabs": { "label": "Sections", "journal": "Journal", "map": "Map", "place": "Place", "hero": "Hero", "bag": "Pack", "board": "Ranks" },
   "clock": {
@@ -418,13 +418,16 @@
     "generic": "Something went wrong ({{code}}).",
     "network": "The server is silent. Check the connection.",
     "internal_error": "Server error.",
+    "too_many_requests": "Too many attempts. Wait a few minutes and try again.",
+    "timeout": "The server did not answer in time. Check the connection.",
+    "bad_response": "The server sent a response that could not be read.",
     "invalid_input": "Invalid data.",
     "invalid_json": "Invalid request.",
     "not_found": "Not found.",
     "unauthorized": "You need to sign in again.",
     "bad_login": "Wrong login or password.",
     "login_taken": "This login is already taken.",
-    "invalid_credentials_format": "Login: 3-20 letters, digits or _ . -; password at least 6 characters.",
+    "invalid_credentials_format": "Login: 3-20 letters, digits or _ . -; password at least 8 characters (at most 72 bytes).",
     "run_exists": "You already have an active run.",
     "run_not_found": "Run not found.",
     "run_over": "This run is over.",
