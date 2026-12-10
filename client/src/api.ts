@@ -51,18 +51,54 @@ export function setToken(value: string): void {
 
 export const hasToken = (): boolean => token !== '';
 
-export async function api<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown): Promise<T> {
-  let res: Response;
+/** A request that gets no answer in this time fails with `timeout` (the player sees "no connection"). */
+export const REQUEST_TIMEOUT_MS = 15_000;
+
+export interface RequestOptions {
+  /** Cancels the request (signing out); it then fails with the `aborted` code, which nobody shows. */
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}
+
+/**
+ * One API call. Errors are always ApiError: `network` (no connection), `timeout`, `aborted`, `bad_response` (the
+ * body is not JSON: a proxy's error page, a cut answer), or the server's own `{ error: { code, params } }`.
+ */
+export async function api<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown, options: RequestOptions = {}): Promise<T> {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, options.timeoutMs ?? REQUEST_TIMEOUT_MS);
+  const stop = () => controller.abort();
+  if (options.signal?.aborted) controller.abort();
+  options.signal?.addEventListener('abort', stop);
   try {
-    res = await fetch(`${API_URL}${path}`, {
-      method,
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
-    });
-  } catch {
-    throw new ApiError('network', {}, 0);
+    let res: Response;
+    let text: string;
+    try {
+      res = await fetch(`${API_URL}${path}`, {
+        method,
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: method === 'GET' ? undefined : JSON.stringify(body ?? {}),
+        signal: controller.signal,
+      });
+      text = await res.text();
+    } catch {
+      throw new ApiError(timedOut ? 'timeout' : options.signal?.aborted ? 'aborted' : 'network', {}, 0);
+    }
+    let data: { error?: { code: string; params?: Record<string, unknown> } } & T;
+    try {
+      data = (text ? JSON.parse(text) : {}) as typeof data;
+    } catch {
+      // Not JSON (a proxy's HTML error page, a cut answer): say so instead of pretending it was an empty success.
+      throw new ApiError('bad_response', { status: res.status }, res.status);
+    }
+    if (!res.ok) throw new ApiError(data.error?.code ?? 'internal_error', data.error?.params ?? {}, res.status);
+    return data;
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', stop);
   }
-  const data = (await res.json().catch(() => ({}))) as { error?: { code: string; params?: Record<string, unknown> } } & T;
-  if (!res.ok) throw new ApiError(data.error?.code ?? 'internal_error', data.error?.params ?? {}, res.status);
-  return data;
 }

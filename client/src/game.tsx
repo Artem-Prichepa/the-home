@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { RequestQueue, STALE } from './net/requestQueue';
 import { api, ApiError, hasToken, setToken, type ContentView, type DomainEvent, type RunResponse, type RunView } from './api';
 import { GameContext, TAB_PATHS, type GameContextValue, type Tab, type Toast } from './gameContext';
 
@@ -72,7 +73,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
-  const inFlight = useRef(false);
+  // Every request about the run goes through one queue: in order, never overlapping, dropped on sign-out.
+  const [queue] = useState(() => new RequestQueue());
   const runRef = useRef<RunView | null>(null);
   runRef.current = run;
 
@@ -87,10 +89,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const dismissToast = useCallback((id: number) => setToasts((cur) => cur.filter((t) => t.id !== id)), []);
 
   const signOut = useCallback(() => {
+    // Cancel what is in flight; answers that still arrive belong to the old session and are ignored.
+    queue.reset();
+    setBusy(false);
     setToken('');
     localStorage.removeItem('login');
     dispatch({ type: 'signedOut' });
-  }, []);
+  }, [queue]);
 
   const applyResponse = useCallback(
     (res: RunResponse) => {
@@ -108,14 +113,18 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const load = useCallback(async () => {
     dispatch({ type: 'loading' });
     try {
-      const [c, r] = await Promise.all([api<ContentView>('GET', '/content'), api<RunResponse>('GET', '/runs/current')]);
+      const loaded = await queue.run((signal) =>
+        Promise.all([api<ContentView>('GET', '/content', undefined, { signal }), api<RunResponse>('GET', '/runs/current', undefined, { signal })]),
+      );
+      if (loaded === STALE) return;
+      const [c, r] = loaded;
       dispatch({ type: 'loaded', content: c, run: r.run });
       if (r.run?.scene || r.run?.combat || r.run?.encounter) goTo('hero');
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) signOut();
       else dispatch({ type: 'loadFailed', code: e instanceof ApiError ? e.code : 'internal_error' });
     }
-  }, [signOut, goTo]);
+  }, [signOut, goTo, queue]);
 
   // Load once on start when a token is stored; later loads happen after signing in or on "retry".
   const loadOnStart = useRef(load);
@@ -125,57 +134,62 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const act = useCallback(
     async (path: string, body?: unknown, scope: 'runs' | 'dev/runs' = 'runs'): Promise<boolean> => {
-      const current = runRef.current;
-      if (!current) return false;
-      // Wait for a running request (usually the clock tick) so actions are applied in order.
-      for (let i = 0; i < 40 && inFlight.current; i++) await new Promise((r) => setTimeout(r, 25));
-      inFlight.current = true;
+      if (!runRef.current) return false;
       setBusy(true);
       try {
-        applyResponse(await api<RunResponse>('POST', `/${scope}/${current.id}/${path}`, body));
+        // Queued behind the clock tick (or another action) already sent: actions are applied in order.
+        const res = await queue.run((signal) => {
+          const current = runRef.current;
+          return current ? api<RunResponse>('POST', `/${scope}/${current.id}/${path}`, body, { signal }) : Promise.resolve(null);
+        });
+        if (res === STALE || res === null) return false;
+        applyResponse(res);
         return true;
       } catch (e) {
         if (e instanceof ApiError) {
           if (e.status === 401) signOut();
-          else pushToasts([{ id: toastSeq++, error: { code: e.code, params: e.params } }]);
+          else if (e.code !== 'aborted') pushToasts([{ id: toastSeq++, error: { code: e.code, params: e.params } }]);
         }
         return false;
       } finally {
-        inFlight.current = false;
-        setBusy(false);
+        setBusy(queue.pending > 0);
       }
     },
-    [applyResponse, pushToasts, signOut],
+    [applyResponse, pushToasts, signOut, queue],
   );
 
-  // The game clock: while the tab is open and the run is not paused, send small batches of minutes.
+  // The game clock: while the tab is open and the run is not paused, send small batches of minutes. A tick is skipped
+  // while any request is pending, so ticks never pile up behind a slow answer.
   const secondsPerMinute = content?.config.time.realSecondsPerMinute ?? 1;
   useEffect(() => {
     const timer = window.setInterval(() => {
       const r = runRef.current;
-      if (!r || r.status !== 'active' || r.clock.paused || r.clock.autoPause || inFlight.current || document.hidden) return;
-      inFlight.current = true;
+      if (!r || r.status !== 'active' || r.clock.paused || r.clock.autoPause || queue.pending > 0 || document.hidden) return;
       const minutes = Math.max(1, Math.round(r.clock.speed / secondsPerMinute));
-      api<RunResponse>('POST', `/runs/${r.id}/advance`, { minutes })
-        .then(applyResponse)
+      queue
+        .run((signal) => api<RunResponse>('POST', `/runs/${r.id}/advance`, { minutes }, { signal }))
+        .then((res) => {
+          if (res !== STALE) applyResponse(res);
+        })
         .catch((e: unknown) => {
-          if (e instanceof ApiError && e.status === 401) signOut();
+          if (!(e instanceof ApiError) || e.code === 'aborted') return;
+          if (e.status === 401) signOut();
           // A paused or blocked clock is not an error for the player: just resync.
-          else if (e instanceof ApiError && e.status === 409) {
-            api<RunResponse>('GET', '/runs/current')
-              .then((res) => dispatch({ type: 'run', run: res.run }))
+          else if (e.status === 409) {
+            queue
+              .run((signal) => api<RunResponse>('GET', '/runs/current', undefined, { signal }))
+              .then((res) => {
+                if (res !== STALE) dispatch({ type: 'run', run: res.run });
+              })
               // If even the resync fails, the next tick of the clock tries again.
               .catch(() => undefined);
           }
-          // Lost connection or a server error: tell the player (the next tick retries).
-          else if (e instanceof ApiError) pushToasts([{ id: toastSeq++, error: { code: e.code, params: e.params } }]);
-        })
-        .finally(() => {
-          inFlight.current = false;
+          // No connection, a timeout or a server error: tell the player (the next tick retries).
+          else pushToasts([{ id: toastSeq++, error: { code: e.code, params: e.params } }]);
         });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [applyResponse, secondsPerMinute, signOut, pushToasts]);
+  }, [applyResponse, secondsPerMinute, signOut, pushToasts, queue]);
 
   const signIn = useCallback(
     async (mode: 'login' | 'register', name: string, password: string): Promise<string | null> => {
@@ -196,7 +210,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const startRun = useCallback(
     async (stats: Record<string, number>, force = false): Promise<string | null> => {
       try {
-        const res = await api<RunResponse>('POST', '/runs', { stats, force });
+        const res = await queue.run((signal) => api<RunResponse>('POST', '/runs', { stats, force }, { signal }));
+        if (res === STALE) return null;
         dispatch({ type: 'run', run: res.run });
         goTo('place');
         return null;
@@ -204,7 +219,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         return e instanceof ApiError ? e.code : 'internal_error';
       }
     },
-    [goTo],
+    [goTo, queue],
   );
 
   const reload = useCallback(() => void load(), [load]);
