@@ -10,12 +10,11 @@ import { cx } from './cx';
 import ui from './components/ui.module.css';
 
 // Each tab is its own chunk: the first screen does not download the map, the plan or the inventory code.
-const JournalTab = lazy(() => import('./tabs/JournalTab').then((m) => ({ default: m.JournalTab })));
 const MapTab = lazy(() => import('./tabs/MapTab').then((m) => ({ default: m.MapTab })));
 const PlaceTab = lazy(() => import('./tabs/PlaceTab').then((m) => ({ default: m.PlaceTab })));
 const HeroTab = lazy(() => import('./tabs/HeroBagTabs').then((m) => ({ default: m.HeroTab })));
-const BagTab = lazy(() => import('./tabs/HeroBagTabs').then((m) => ({ default: m.BagTab })));
 const BoardTab = lazy(() => import('./tabs/BoardTab').then((m) => ({ default: m.BoardTab })));
+const BestiaryTab = lazy(() => import('./tabs/BestiaryTab').then((m) => ({ default: m.BestiaryTab })));
 // A gallery of every icon for visual checks: only in `npm run dev` (a production build leaves it out, like the editor).
 const IconsPage = import.meta.env.DEV ? lazy(() => import('./dev/IconsPage').then((m) => ({ default: m.IconsPage }))) : null;
 // Developer tools of the local test user: only in `npm run dev` with VITE_ENABLE_DEV_TOOLS=true. In a production
@@ -141,11 +140,13 @@ export default function App() {
           <Route path="/new-run" element={<NewRunRoute />} />
           <Route path="/dead" element={<DeadRoute />} />
           <Route element={<GameLayout />}>
-            <Route index element={<JournalTab />} />
+            <Route index element={<HeroTab />} />
             <Route path="map" element={<MapTab />} />
             <Route path="place" element={<PlaceTab />} />
-            <Route path="hero" element={<HeroTab />} />
-            <Route path="bag" element={<BagTab />} />
+            {/* Old addresses of the tabs that moved into the hero tab. */}
+            <Route path="hero" element={<Navigate to="/?s=stats" replace />} />
+            <Route path="bag" element={<Navigate to="/?s=bag" replace />} />
+            <Route path="bestiary" element={<BestiaryTab />} />
             <Route path="board" element={<BoardTab />} />
             {DevToolsPage && <Route path="dev/tools" element={<DevToolsPage />} />}
           </Route>

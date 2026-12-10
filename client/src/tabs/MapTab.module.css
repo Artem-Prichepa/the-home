@@ -5,13 +5,17 @@
 .kvRow {
   display: contents;
 }
-.mapToolbar {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+.mapFrame {
+  position: relative;
 }
 .zoom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  padding: 3px 6px;
+  background: color-mix(in srgb, var(--bg-deep) 80%, transparent);
+  border-radius: 3px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -19,8 +23,8 @@
   font-size: 11px;
 }
 .zoom button {
-  width: 26px;
-  height: 24px;
+  width: 30px;
+  height: 28px;
   background: none;
   border: 1px solid var(--line);
   border-radius: 2px;
@@ -29,8 +33,8 @@
   border: 1px solid var(--line);
   border-radius: 4px;
   overflow: auto;
-  max-height: calc(100vh - 250px);
-  background: #18181a;
+  max-height: calc(100dvh - 188px);
+  background: var(--bg-deep);
 }
 .map {
   position: relative;
@@ -56,29 +60,6 @@
   stroke-opacity: 0.95;
   stroke-width: 0.6;
   stroke-dasharray: none;
-}
-.risk {
-  stroke-width: 1.3;
-  stroke-linecap: round;
-  stroke-opacity: 0.55;
-}
-.riskMedium {
-  stroke-width: 1.7;
-  stroke-opacity: 0.75;
-}
-.riskHigh {
-  stroke-width: 2.1;
-  stroke-opacity: 0.95;
-}
-.riskMutants {
-  stroke: var(--mutants);
-}
-.riskMercs {
-  stroke: var(--mercs);
-}
-.riskAllies {
-  stroke: var(--allies);
-  stroke-opacity: 0.4;
 }
 .zone {
   fill-opacity: 0.09;
@@ -129,6 +110,29 @@
 .unit.dotsAllies .unitRing {
   fill: var(--bg-deep);
   stroke: currentColor;
+}
+.mapSvg circle.hit {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all;
+  cursor: help;
+}
+.hint {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, calc(-100% - 12px));
+  max-width: 200px;
+  padding: 4px 8px;
+  background: var(--device);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-bright);
+  pointer-events: none;
+}
+.hintBelow {
+  transform: translate(-50%, 12px);
 }
 .fog {
   fill: var(--bg);
@@ -228,6 +232,12 @@
 .riskTextAllies {
   color: var(--allies);
 }
+@media (pointer: coarse) {
+  .zoom button {
+    width: 44px;
+    height: 44px;
+  }
+}
 @media (max-width: 860px) {
   .gridMap {
     grid-template-columns: minmax(0, 1fr);
@@ -268,9 +278,9 @@
   background-size: cover;
   background-position: center;
 }
-/* Side bands next to the square map: same painting, blurred and dimmed, so there are no black bars. */
+/* Side bands next to the square map: the same painting with the same light tint as the map, so no dark edges. */
 .mapViewport {
-  background-image: linear-gradient(color-mix(in srgb, var(--bg-deep) 70%, transparent), color-mix(in srgb, var(--bg-deep) 70%, transparent)), url('/art/maps/zone-map.webp');
+  background-image: linear-gradient(color-mix(in srgb, var(--bg-deep) 22%, transparent), color-mix(in srgb, var(--bg-deep) 22%, transparent)), url('/art/maps/zone-map.webp');
   background-size: cover;
   background-position: center;
 }

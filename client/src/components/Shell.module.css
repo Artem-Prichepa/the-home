@@ -321,3 +321,23 @@
     opacity: 0;
   }
 }
+
+/* Sign-out: a real secondary button, not a text link. */
+.signOut {
+  margin-left: 6px;
+  border-color: var(--line);
+  color: var(--text-bright);
+  background: var(--panel-2);
+}
+.signOutActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+@media (max-width: 860px), (pointer: coarse) {
+  .signOut,
+  .signOutActions button {
+    min-height: 44px;
+    padding-inline: 14px;
+  }
+}

@@ -1,22 +1,21 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { clockText, useDuration, useErrorText, useEventText } from '../format';
 import { NavLink } from 'react-router-dom';
 import { TAB_PATHS, useGame, type Tab } from '../gameContext';
 import { LANGS, setLang } from '../i18n';
 import { ItemIcon } from './ItemIcon';
-import { Bar } from './ui';
+import { Bar, Btn } from './ui';
 import { cx } from '../cx';
 import s from './Shell.module.css';
 import ui from './ui.module.css';
 
-const TABS: Tab[] = ['journal', 'map', 'place', 'hero', 'bag', 'board'];
+const TABS: Tab[] = ['hero', 'map', 'place', 'bestiary', 'board'];
 const TAB_ICONS: Record<Tab, string> = {
-  journal: 'item_docs',
   map: 'map_player',
   place: 'map_ruins',
   hero: 'stat_con',
-  bag: 'item_food',
+  bestiary: 'enemy_mutant',
   board: 'status_level',
 };
 
@@ -225,13 +224,53 @@ function Toasts() {
   );
 }
 
+/** Sign-out button with a confirmation dialog, so a stray tap does not drop the session. */
+function SignOut() {
+  const { t } = useTranslation();
+  const { signOut } = useGame();
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    if (!asking) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAsking(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [asking]);
+  return (
+    <>
+      <Btn small className={s.signOut} onClick={() => setAsking(true)}>
+        {t('auth.signOut')}
+      </Btn>
+      {asking && (
+        <div className={ui.modalBack} onClick={() => setAsking(false)}>
+          <div className={ui.modal} role="alertdialog" aria-modal="true" aria-labelledby="signout-title" onClick={(e) => e.stopPropagation()}>
+            <div className={ui.modalHead}>
+              <h1 id="signout-title">{t('auth.signOutAsk')}</h1>
+            </div>
+            <p>{t('auth.signOutHint')}</p>
+            <div className={s.signOutActions}>
+              <Btn autoFocus onClick={() => setAsking(false)}>
+                {t('common.cancel')}
+              </Btn>
+              <Btn danger onClick={signOut}>
+                {t('auth.signOutYes')}
+              </Btn>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** The PDA frame: tabs on top with the clock on the right, the resource strip below, content inside. */
 export function Shell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
-  const { run, login, signOut } = useGame();
+  const { run, login } = useGame();
   const attention: Partial<Record<Tab, boolean>> = {
-    journal: !!(run?.scene || run?.combat || run?.encounter),
-    hero: (run?.hero.pendingLevelUps ?? 0) > 0,
+    // The journal (scenes, fights, encounters) lives inside the hero tab, so a pending event lights it up.
+    hero: !!(run?.scene || run?.combat || run?.encounter) || (run?.hero.pendingLevelUps ?? 0) > 0,
   };
   return (
     <div className={ui.device}>
@@ -241,7 +280,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <NavLink
               key={id}
               to={TAB_PATHS[id]}
-              end={id === 'journal'}
+              end={id === 'hero'}
               className={({ isActive }) => cx(s.tab, isActive && s.on, attention[id] && s.alert)}
             >
               <ItemIcon id={TAB_ICONS[id]} size={18} className={s.tabIcon} />
@@ -258,9 +297,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <span className={s.brandSub}>{t('app.device')}</span>
           <span className={s.brandUser}>
             {login} · <LangSwitch /> ·{' '}
-            <button type="button" className={ui.link} onClick={signOut}>
-              {t('auth.signOut')}
-            </button>
+            <SignOut />
           </span>
         </div>
         <Resources />

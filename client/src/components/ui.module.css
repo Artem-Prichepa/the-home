@@ -468,15 +468,6 @@
   animation: die-roll 0.45s ease-out;
 }
 
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 10px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
 .swatch {
   display: inline-block;
   width: 8px;
@@ -494,21 +485,6 @@
 }
 .swatchAllies {
   background: var(--allies);
-}
-.swatchZone {
-  background: none;
-  border: 1px dashed var(--text);
-}
-.swatchRisk {
-  width: 14px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--mercs);
-  vertical-align: middle;
-}
-.swatchFog {
-  background: #05050799;
-  border: 1px solid var(--line);
 }
 .swatchQuiet {
   background: var(--good);

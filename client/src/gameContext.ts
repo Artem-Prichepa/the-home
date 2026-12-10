@@ -2,15 +2,14 @@ import { createContext, useContext } from 'react';
 import type { ContentView, DomainEvent, ItemView, RunView } from './api';
 
 /** Shared game state of the client: the context object, its shape and the hook to read it. */
-export type Tab = 'journal' | 'map' | 'place' | 'hero' | 'bag' | 'board';
+export type Tab = 'map' | 'place' | 'hero' | 'bestiary' | 'board';
 
-/** Each tab is a route; the active tab is read from the URL, not kept in state. */
+/** Each tab is a route; the active tab is read from the URL, not kept in state. The hero tab (with the journal, stats, gear and bag inside) is the start page. */
 export const TAB_PATHS: Record<Tab, string> = {
-  journal: '/',
   map: '/map',
   place: '/place',
-  hero: '/hero',
-  bag: '/bag',
+  hero: '/',
+  bestiary: '/bestiary',
   board: '/board',
 };
 
@@ -39,7 +38,8 @@ export interface GameContextValue {
   act(path: string, body?: unknown, scope?: 'runs' | 'dev/runs'): Promise<boolean>;
   signIn(mode: 'login' | 'register', login: string, password: string): Promise<string | null>;
   signOut(): void;
-  startRun(stats: Record<string, number>, force?: boolean): Promise<string | null>;
+  /** Starts a run: with a `classId` the class decides the characteristics (stats = null), otherwise the own allocation. */
+  startRun(stats: Record<string, number> | null, force?: boolean, classId?: string): Promise<string | null>;
   busy: boolean;
 }
 

@@ -1,7 +1,31 @@
 import type { ContentView, RunView } from '../../server/src/engine/view';
-import type { DomainEvent, RollRecord } from '../../server/src/engine/types';
+import type { Bestiary, ClassDef, CreatureDef, CreatureKind, DomainEvent, LocalText, RollRecord } from '../../server/src/engine/types';
 
-export type { ContentView, RunView, DomainEvent, RollRecord };
+export type { ContentView, RunView, DomainEvent, RollRecord, Bestiary, ClassDef, CreatureDef, CreatureKind, LocalText };
+
+/**
+ * A class of GET /api/classes. The card texts (nickname, tagline, summary, strengths, weaknesses) are optional here: until
+ * classes.json has them the screen falls back to the label and the description.
+ */
+export type ClassCard = ClassDef & {
+  nickname?: LocalText;
+  tagline?: LocalText;
+  summary?: LocalText;
+  strengths?: LocalText[];
+  weaknesses?: LocalText[];
+};
+
+/** GET /api/classes: the ready-made classes and the numbers of the own (`custom`) allocation. */
+export interface ClassesResponse {
+  classes: ClassCard[];
+  custom: { id: string; freePoints: number; baseStat: number; minStartStat: number; maxStartStat: number };
+}
+
+/** GET /api/bestiary: what the three kinds are and who lives in the Zone. */
+export interface BestiaryResponse {
+  kinds: Bestiary['kinds'] | null;
+  creatures: CreatureDef[];
+}
 export type ItemView = ContentView['items'][number];
 export type Kind = 'mutants' | 'mercs' | 'allies';
 export type Stat = 'str' | 'dex' | 'con' | 'per' | 'cha';

@@ -208,9 +208,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
 
   const startRun = useCallback(
-    async (stats: Record<string, number>, force = false): Promise<string | null> => {
+    async (stats: Record<string, number> | null, force = false, classId?: string): Promise<string | null> => {
       try {
-        const res = await queue.run((signal) => api<RunResponse>('POST', '/runs', { stats, force }, { signal }));
+        // A class and a manual allocation exclude each other (the server answers stats_with_class).
+        const body = classId ? { classId, force } : { stats, force };
+        const res = await queue.run((signal) => api<RunResponse>('POST', '/runs', body, { signal }));
         if (res === STALE) return null;
         dispatch({ type: 'run', run: res.run });
         goTo('place');

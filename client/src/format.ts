@@ -114,3 +114,10 @@ export function findRoute(content: ContentView, from: string, to: string): Route
 }
 
 export const roadKey = (a: string, b: string): string => [a, b].sort().join('~');
+
+/** Picks the text of the current language from a `{ uk, en }` pair of the server content (classes, bestiary). */
+export function useLocalText(): (text: { uk: string; en: string } | undefined) => string {
+  const { i18n } = useTranslation();
+  const lang = i18n.language.startsWith('uk') ? 'uk' : 'en';
+  return useCallback((text) => (text ? text[lang] : ''), [lang]);
+}

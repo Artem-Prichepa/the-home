@@ -1,13 +1,18 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { STATS, type ItemView } from '../api';
 import { ItemIcon } from '../components/ItemIcon';
 import { Bar, Btn, Panel } from '../components/ui';
 import { classOf, rarityTextClass } from '../components/classMaps';
+import { useSearchParams } from 'react-router-dom';
 import { useGame } from '../gameContext';
+import { CompareDialog } from './ItemCompare';
 import { cx } from '../cx';
 import s from './HeroBagTabs.module.css';
 import ui from '../components/ui.module.css';
+
+// Journal code is its own chunk: it loads only when the Info sub-tab is open.
+const JournalTab = lazy(() => import('./JournalTab').then((m) => ({ default: m.JournalTab })));
 
 const SLOTS = ['weapon', 'armor', 'artifact1', 'artifact2', 'artifact3'] as const;
 type Slot = (typeof SLOTS)[number];
@@ -41,12 +46,58 @@ export function ItemEffects({ item }: { item: ItemView }) {
   );
 }
 
+const SUBS = ['info', 'stats', 'gear', 'bag'] as const;
+type Sub = (typeof SUBS)[number];
+const SLOT_TYPE: Record<Slot, string> = { weapon: 'weapon', armor: 'armor', artifact1: 'artifact', artifact2: 'artifact', artifact3: 'artifact' };
+const slotLabel = (slot: Slot): string => `slot.${slot.replace(/\d/, '')}`;
+
+/** One "Hero" tab with four sub-tabs; the chosen one lives in the address (?s=...), so reload and Back keep it. */
 export function HeroTab() {
   const { t } = useTranslation();
-  const { run, items, act, goTo } = useGame();
+  const { run } = useGame();
+  const [params, setParams] = useSearchParams();
+  if (!run) return null;
+  const raw = params.get('s');
+  const sub: Sub = SUBS.find((x) => x === raw) ?? 'info';
+  const open = (next: Sub) => setParams(next === 'info' ? {} : { s: next });
+  const needsAttention = !!(run.scene || run.combat || run.encounter);
+  return (
+    <div className={s.heroRoot}>
+      <div className={s.subTabs} role="tablist" aria-label={t('hero.sub.label')}>
+        {SUBS.map((id) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`hero-tab-${id}`}
+            aria-selected={sub === id}
+            aria-controls="hero-panel"
+            className={cx(s.subTab, sub === id && s.subOn, id === 'info' && needsAttention && s.subAlert)}
+            onClick={() => open(id)}
+          >
+            {t(`hero.sub.${id}`)}
+          </button>
+        ))}
+      </div>
+      <div id="hero-panel" role="tabpanel" aria-labelledby={`hero-tab-${sub}`}>
+        {sub === 'info' && (
+          <Suspense fallback={<div className={ui.dim} role="status">{t('common.loading')}</div>}>
+            <JournalTab />
+          </Suspense>
+        )}
+        {sub === 'stats' && <StatsPane />}
+        {sub === 'gear' && <GearPane />}
+        {sub === 'bag' && <BagPane />}
+      </div>
+    </div>
+  );
+}
+
+function StatsPane() {
+  const { t } = useTranslation();
+  const { run } = useGame();
   if (!run) return null;
   const { hero } = run;
-  const canChange = run.mode === 'plan' || run.mode === 'map';
   return (
     <div className={ui.gridMain}>
       <div className={ui.col}>
@@ -117,32 +168,6 @@ export function HeroTab() {
         </Panel>
       </div>
       <div className={ui.col}>
-        <Panel title={t('hero.gear')}>
-          <div className={s.slots}>
-            {SLOTS.map((slot) => {
-              const id = run.equipment[slot];
-              const def = id ? items.get(id) : undefined;
-              const index = slot.startsWith('artifact') ? Number(slot.slice(8)) : 0;
-              const locked = index > hero.artifactSlots;
-              return (
-                <div className={cx(s.slot, locked && s.locked)} key={slot}>
-                  <ItemIcon id={def?.icon ?? 'default'} rarity={def?.rarity} size={44} malus={!!def?.malus} label={def ? t(`items.${def.id}.name`) : undefined} />
-                  <div className={s.slotBody}>
-                    <span className={cx(s.label, ui.label)}>{t(`slot.${slot.replace(/\d/, '')}`)}</span>
-                    <b>{locked ? t('hero.slotLocked', { n: index === 2 ? 4 : 8 }) : def ? t(`items.${def.id}.name`) : t('hero.slotEmpty')}</b>
-                    {def && <ItemEffects item={def} />}
-                  </div>
-                  {def && canChange && !run.action && (
-                    <Btn small onClick={() => void act('equip', { slot, itemId: null })}>
-                      {t('bag.unequip')}
-                    </Btn>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <Btn onClick={() => goTo('bag')}>{t('hero.toBag')}</Btn>
-        </Panel>
         <Panel title={t('hero.record')}>
           <dl className={ui.kv}>
             <dt>{t('board.col.days')}</dt>
@@ -160,27 +185,145 @@ export function HeroTab() {
   );
 }
 
-const TYPE_ORDER = ['weapon', 'armor', 'artifact', 'consumable', 'kit', 'ammo', 'loot', 'food'];
+/** Equipment: pick a slot, see the bag items that fit it, open the comparison, replace. */
+function GearPane() {
+  const { t } = useTranslation();
+  const { run, items, act, busy } = useGame();
+  const [slot, setSlot] = useState<Slot | null>(null);
+  const [candidate, setCandidate] = useState<ItemView | null>(null);
+  if (!run) return null;
+  const { hero } = run;
+  const canChange = (run.mode === 'plan' || run.mode === 'map') && !run.action;
+  const fits = slot
+    ? run.inventory
+        .map((i) => ({ qty: i.qty, def: items.get(i.id) }))
+        .filter((r): r is { qty: number; def: ItemView } => !!r.def && r.def.type === SLOT_TYPE[slot])
+        .sort((a, b) => a.def.id.localeCompare(b.def.id))
+    : [];
+  const currentDef = slot && run.equipment[slot] ? items.get(run.equipment[slot] as string) : undefined;
 
-export function BagTab() {
+  return (
+    <div className={ui.gridMain}>
+      <Panel title={t('hero.gear')}>
+        <div className={s.slots}>
+          {SLOTS.map((id) => {
+            const eq = run.equipment[id];
+            const def = eq ? items.get(eq) : undefined;
+            const index = id.startsWith('artifact') ? Number(id.slice(8)) : 0;
+            const locked = index > hero.artifactSlots;
+            return (
+              <div className={cx(s.slot, locked && s.locked, slot === id && s.slotOn)} key={id}>
+                <div className={s.slotCol}>
+                  <button type="button" className={s.slotMain} disabled={locked} aria-pressed={slot === id} onClick={() => setSlot(slot === id ? null : id)}>
+                    <ItemIcon id={def?.icon ?? 'default'} rarity={def?.rarity} size={44} malus={!!def?.malus} label={def ? t(`items.${def.id}.name`) : undefined} />
+                    <span className={s.slotBody}>
+                      <span className={cx(s.label, ui.label)}>{t(slotLabel(id))}</span>
+                      <b>{locked ? t('hero.slotLocked', { n: index === 2 ? 4 : 8 }) : def ? t(`items.${def.id}.name`) : t('hero.slotEmpty')}</b>
+                    </span>
+                  </button>
+                  {def && <ItemEffects item={def} />}
+                </div>
+                {def && canChange && (
+                  <Btn small className={s.touch} onClick={() => void act('equip', { slot: id, itemId: null })} disabled={busy}>
+                    {t('bag.unequip')}
+                  </Btn>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <p className={cx(ui.dim, ui.small)}>{t('bag.equipNote')}</p>
+      </Panel>
+      <div className={ui.col}>
+        <Panel title={slot ? t('gear.pick', { slot: t(slotLabel(slot)) }) : t('gear.title')}>
+          {!slot && <p className={ui.dim}>{t('gear.pickHint')}</p>}
+          {slot && fits.length === 0 && <p className={ui.dim}>{t('gear.none')}</p>}
+          {slot && fits.length > 0 && (
+            <ul className={s.fitList}>
+              {fits.map((r) => (
+                <li key={r.def.id}>
+                  <button type="button" className={s.fitRow} onClick={() => setCandidate(r.def)}>
+                    <ItemIcon id={r.def.icon} rarity={r.def.rarity} size={40} malus={!!r.def.malus} />
+                    <span className={s.fitText}>
+                      <b>{t(`items.${r.def.id}.name`)}</b>
+                      <span className={cx(ui.rarityText, classOf(rarityTextClass, r.def.rarity))}>{t(`rarity.${r.def.rarity}`)}</span>
+                    </span>
+                    <span className={s.itemQtyInline}>×{r.qty}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+      {slot && candidate && (
+        <CompareDialog
+          slotName={t(slotLabel(slot))}
+          current={currentDef}
+          next={candidate}
+          disabled={!canChange || busy}
+          onClose={() => setCandidate(null)}
+          onReplace={() => {
+            void act('equip', { slot, itemId: candidate.id }).then((ok) => {
+              if (ok) setCandidate(null);
+            });
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+const TYPE_ORDER = ['weapon', 'armor', 'artifact', 'consumable', 'kit', 'ammo', 'loot', 'food'];
+const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+
+function Chips({ label, value, options, onChange }: { label: string; value: string; options: { id: string; text: string }[]; onChange(id: string): void }) {
+  return (
+    <div className={s.chips} role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.id} type="button" className={cx(s.filterChip, value === o.id && s.filterOn)} aria-pressed={value === o.id} onClick={() => onChange(o.id)}>
+          {o.text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The bag: filters by category and rarity, search by name, details of the chosen item. */
+function BagPane() {
   const { t } = useTranslation();
   const { run, items, act } = useGame();
   const [selected, setSelected] = useState<string | null>(null);
+  const [type, setType] = useState('all');
+  const [rarity, setRarity] = useState('all');
+  const [query, setQuery] = useState('');
   if (!run) return null;
-  const rows = run.inventory
+  const all = run.inventory
     .map((i) => ({ ...i, def: items.get(i.id) }))
     .filter((r): r is { id: string; qty: number; def: ItemView } => !!r.def)
     .sort((a, b) => TYPE_ORDER.indexOf(a.def.type) - TYPE_ORDER.indexOf(b.def.type) || a.id.localeCompare(b.id));
+  const q = query.trim().toLowerCase();
+  const rows = all.filter((r) => (type === 'all' || r.def.type === type) && (rarity === 'all' || r.def.rarity === rarity) && (!q || t(`items.${r.id}.name`).toLowerCase().includes(q)));
   const current = rows.find((r) => r.id === selected) ?? rows[0];
   const canChange = (run.mode === 'plan' || run.mode === 'map') && !run.action;
-  const freeArtifactSlot = (['artifact1', 'artifact2', 'artifact3'] as const).find((s, i) => i < run.hero.artifactSlots && !run.equipment[s]);
+  const freeArtifactSlot = (['artifact1', 'artifact2', 'artifact3'] as const).find((sl, i) => i < run.hero.artifactSlots && !run.equipment[sl]);
   const slotFor = (def: ItemView): Slot | null =>
     def.type === 'weapon' ? 'weapon' : def.type === 'armor' ? 'armor' : def.type === 'artifact' ? (freeArtifactSlot ?? 'artifact1') : null;
+  const typeOptions = [{ id: 'all', text: t('bag.all') }, ...TYPE_ORDER.filter((x) => all.some((r) => r.def.type === x)).map((x) => ({ id: x, text: t(`itemType.${x}`) }))];
+  const rarityOptions = [{ id: 'all', text: t('bag.all') }, ...RARITY_ORDER.filter((x) => all.some((r) => r.def.rarity === x)).map((x) => ({ id: x, text: t(`rarity.${x}`) }))];
 
   return (
     <div className={ui.gridMain}>
       <Panel title={t('bag.title')}>
-        {rows.length === 0 && <p className={ui.dim}>{t('bag.empty')}</p>}
+        {all.length > 0 && (
+          <div className={s.filters}>
+            <input type="search" className={s.search} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('bag.search')} aria-label={t('bag.search')} />
+            <Chips label={t('bag.filterType')} value={type} options={typeOptions} onChange={setType} />
+            <Chips label={t('bag.filterRarity')} value={rarity} options={rarityOptions} onChange={setRarity} />
+          </div>
+        )}
+        {all.length === 0 && <p className={ui.dim}>{t('bag.empty')}</p>}
+        {all.length > 0 && rows.length === 0 && <p className={ui.dim}>{t('bag.noMatch')}</p>}
         <div className={s.itemGrid}>
           {rows.map((r) => (
             <button key={r.id} type="button" className={cx(s.itemCell, current?.id === r.id && s.on)} onClick={() => setSelected(r.id)}>

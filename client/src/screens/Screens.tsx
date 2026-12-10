@@ -8,6 +8,7 @@ import { Btn, Panel } from '../components/ui';
 import { useErrorText } from '../format';
 import { useGame } from '../gameContext';
 import { BoardTab } from '../tabs/BoardTab';
+import { ClassPicker } from './ClassPicker';
 import { cx } from '../cx';
 import s from './Screens.module.css';
 import ui from '../components/ui.module.css';
@@ -65,12 +66,18 @@ export function AuthScreen() {
   );
 }
 
-/** Start of a run: every characteristic is 10, six free points to spend, 16 at most. */
+/**
+ * Start of a run. First the class choice (ready-made presets, a card each, the last one is the own character); the
+ * manual allocation (every characteristic is 10, the free points to spend, 13 at most at the start) follows from that
+ * last card, or at once when the classes cannot be loaded.
+ */
 export function NewRunScreen({ force = false, onCancel }: { force?: boolean; onCancel?: () => void }) {
   const { t } = useTranslation();
   const { content, startRun, login, signOut } = useGame();
   const errorText = useErrorText();
-  const cfg = content?.config.hero ?? { baseStat: 10, minStartStat: 8, freePoints: 3, maxStartStat: 13 };
+  const cfg = content?.config.hero ?? { baseStat: 10, minStartStat: 8, freePoints: 6, maxStartStat: 13 };
+  const [step, setStep] = useState<'classes' | 'custom'>('classes');
+  const [classesFailed, setClassesFailed] = useState(false);
   const [alloc, setAlloc] = useState<Record<Stat, number>>({ str: 0, dex: 0, con: 0, per: 0, cha: 0 });
   const [error, setError] = useState<string | null>(null);
   const spent = STATS.reduce((n, s) => n + alloc[s], 0);
@@ -95,8 +102,20 @@ export function NewRunScreen({ force = false, onCancel }: { force?: boolean; onC
       <div className={s.cornerRight}>
         <LangSwitch />
       </div>
+      {step === 'classes' && !classesFailed ? (
+        <Panel className={s.newrunWide} title={t('classes.title')}>
+          <p>{t('newrun.intro')}</p>
+          <ClassPicker force={force} onCustom={() => setStep('custom')} onFailed={() => setClassesFailed(true)} />
+          {onCancel && (
+            <div className={ui.row}>
+              <Btn onClick={onCancel}>{t('common.back')}</Btn>
+            </div>
+          )}
+        </Panel>
+      ) : (
       <Panel className={s.newrun} title={t('newrun.title')}>
         <p>{t('newrun.intro')}</p>
+        {classesFailed && <p className={ui.dim}>{t('classes.loadFailed')}</p>}
         <p className={ui.dim}>{t('newrun.points', { n: left })}</p>
         <div className={ui.statRows}>
           {STATS.map((statKey) => {
@@ -127,9 +146,11 @@ export function NewRunScreen({ force = false, onCancel }: { force?: boolean; onC
           <Btn primary onClick={async () => setError(await startRun(alloc, force))}>
             {t('newrun.start')}
           </Btn>
+          {!classesFailed && <Btn onClick={() => setStep('classes')}>{t('classes.back')}</Btn>}
           {onCancel && <Btn onClick={onCancel}>{t('common.back')}</Btn>}
         </div>
       </Panel>
+      )}
     </main>
   );
 }
