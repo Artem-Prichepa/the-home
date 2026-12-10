@@ -34,7 +34,7 @@ const PORTAL_KEYS: readonly (keyof MapPortal)[] = ['id', 'x', 'y', 'w', 'h', 'to
 const CONTAINER_KEYS: readonly (keyof MapContainer)[] = ['id', 'type', 'x', 'y', 'rot', 'lock'];
 const CELL_KEYS: readonly (keyof CellOverride)[] = ['x', 'y', 'passable', 'blocksLos', 'cover', 'difficult', 'hazard'];
 const POINT_KEYS: readonly (keyof Point)[] = ['x', 'y'];
-const SPAWN_KEYS: readonly (keyof SpawnPoint)[] = ['x', 'y', 'group', 'behavior', 'alertRadius'];
+const SPAWN_KEYS: readonly (keyof SpawnPoint)[] = ['x', 'y', 'group', 'behavior', 'alertRadius', 'patrol'];
 
 /** A copy with the lock (when there is one) in the file order too. */
 const withLock = <T extends { lock?: Lock }>(item: T): T => (item.lock ? { ...item, lock: pick(item.lock, LOCK_KEYS) } : item);
@@ -73,7 +73,7 @@ export function normalizeBattleMap(map: BattleMap, catalog: BattleCatalog, conta
     cells: map.cells.map((c) => pick(c, CELL_KEYS)),
     zones: {
       playerStart: map.zones.playerStart.map((p) => pick(p, POINT_KEYS)),
-      enemySpawn: map.zones.enemySpawn.map((p) => pick(p, SPAWN_KEYS)),
+      enemySpawn: map.zones.enemySpawn.map((p) => pick(p.patrol ? { ...p, patrol: p.patrol.map((q) => pick(q, POINT_KEYS)) } : p, SPAWN_KEYS)),
       exit: map.zones.exit.map((p) => pick(p, POINT_KEYS)),
     },
     sprites,

@@ -139,7 +139,15 @@ export interface SpawnPoint extends Point {
   behavior?: SpawnBehavior;
   /** Distance in cells at which they notice the hero. */
   alertRadius?: number;
+  /**
+   * Exploration: the cells a `patrol` group walks between, in order and round again (the first spawn of the group
+   * that has them gives the route). Without one a patrol stands still.
+   */
+  patrol?: Point[];
 }
+
+/** Most points of one patrol route. */
+export const PATROL_MAX = 16;
 
 export interface MapZones {
   playerStart: Point[];

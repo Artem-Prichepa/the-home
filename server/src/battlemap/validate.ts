@@ -22,6 +22,7 @@ import {
   lockProblem,
   MAP_ID_RE,
   MAP_SIZE,
+  PATROL_MAX,
   NO_CONTAINERS,
   objectCells,
   RARITIES,
@@ -148,6 +149,7 @@ const mapSchema = z
                 group: z.number().int().min(1).max(9).optional(),
                 behavior: z.enum(SPAWN_BEHAVIORS).optional(),
                 alertRadius: size.optional(),
+                patrol: z.array(point).min(1).max(PATROL_MAX).optional(),
               })
               .strict(),
           )
@@ -450,6 +452,14 @@ export function validateBattleMap(input: unknown, catalog: BattleCatalog, option
       if (grid && !grid[p.y][p.x].traversable) warn({ code: 'zone_blocked', path, params: { x: p.x, y: p.y } });
     });
   }
+  // A patrol route: every point inside the map (an error), on a cell one can stand on (a warning).
+  map.zones.enemySpawn.forEach((s, i) => {
+    (s.patrol ?? []).forEach((p, j) => {
+      const path = `zones.enemySpawn.${i}.patrol.${j}`;
+      if (!inBounds(map, p.x, p.y)) add({ code: 'out_of_bounds', path, params: { x: p.x, y: p.y } });
+      else if (grid && !grid[p.y][p.x].traversable) warn({ code: 'zone_blocked', path, params: { x: p.x, y: p.y } });
+    });
+  });
   map.zones.enemySpawn.forEach((p, i) => {
     if (p.group === undefined) warn({ code: 'enemy_no_group', path: `zones.enemySpawn.${i}`, params: { x: p.x, y: p.y } });
   });

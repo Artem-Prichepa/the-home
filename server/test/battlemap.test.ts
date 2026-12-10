@@ -288,6 +288,20 @@ describe('battle map: validation', () => {
     expect(codes({ ...map, objects: [{ id: 'crate-wood', x: 2, y: 49, rot: 0 }] })).toEqual(['schema']);
   });
 
+  it('a patrol route of an enemy mark: points inside the map, a warning on a blocked one, kept by the serializer', () => {
+    const map = baseMap();
+    const withRoute = (patrol: { x: number; y: number }[]) => ({ ...map, zones: { ...map.zones, enemySpawn: [{ x: 1, y: 1, group: 1, behavior: 'patrol' as const, patrol }] } });
+    expect(codes(withRoute([{ x: 4, y: 1 }, { x: 4, y: 4 }]))).toEqual([]);
+    expect(validateBattleMap(withRoute([{ x: 4, y: 1 }, { x: 9, y: 1 }]), catalog).issues).toEqual([
+      expect.objectContaining({ code: 'out_of_bounds', path: 'zones.enemySpawn.0.patrol.1' }),
+    ]);
+    expect(codes(withRoute([]))).toEqual(['schema']);
+    const blocked = { ...withRoute([{ x: 5, y: 5 }]), objects: [{ id: 'crate-wood', x: 5, y: 5, rot: 0 as const }] };
+    expect(warns(blocked)).toContain('zone_blocked');
+    const text = serializeBattleMap(withRoute([{ x: 4, y: 1 }, { x: 4, y: 4 }]));
+    expect(JSON.parse(text).zones.enemySpawn[0].patrol).toEqual([{ x: 4, y: 1 }, { x: 4, y: 4 }]);
+  });
+
   it('the other errors: ground size, duplicates, `open` on a plain object, reserved id, shape', () => {
     const map = baseMap();
     expect(codes({ ...map, ground: map.ground.slice(1) })).toEqual(['ground_size']);
