@@ -8,7 +8,8 @@
  *   [--healing on|off] [--weapon start|class|best] [--level N] [--danger N] [--set path=value]... [--json] [--baseline]
  *   [--evaluate [--level 1,2,3]] [--candidates [--only id,id] [--out file.json] [--from file.json]] [--jobs N]
  *
- * `--weapon best` plays the start pistol and the class's own start weapon and keeps the one with more victories.
+ * `--weapon best` plays the start pistol and the other start weapon (the class's own, else the common knife) and keeps
+ * the one with more victories.
  * `--level N` is the hero's level (max HP, AC, attack of that level), against enemies of the lowest danger whose levels
  * include N (`--danger` picks another). `--set` changes a number of the content for this run only, never in the files
  * (see grid-duel/overrides.ts): `--set balance.start.items.bandage=1 --set enemy.gnasher.hp+=1`.

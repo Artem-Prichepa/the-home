@@ -61,6 +61,9 @@ describe('sim:grid-duel', () => {
     expect(retreat.flees).toBeGreaterThan(0);
     expect(bench.startOf('melee', 'class').equipment.weapon).toBe('worn_hatchet');
     expect(bench.startOf('melee', 'class').inventory.worn_hatchet ?? 0).toBe(0);
+    // A class without a weapon of its own takes the knife of the common kit in hand.
+    expect(bench.startOf('coward', 'class').equipment.weapon).toBe('knife');
+    expect(bench.startOf('coward', 'class').inventory.knife ?? 0).toBe(0);
     const s = summarize(smart);
     expect(s.win + s.flee + s.death + s.timeout).toBeCloseTo(1);
   });
@@ -124,7 +127,7 @@ describe('sim:grid-duel --set and --weapon best', () => {
     expect(() => loadWithOverrides(sets('class.tough.stats.dex=12'))).toThrow(/spends 8 points/);
   });
 
-  it('--weapon best keeps the weapon with more victories; a class without a weapon of its own keeps the pistol', () => {
+  it('--weapon best keeps the weapon with more victories: the pistol or the other start weapon', () => {
     const config: DuelConfig = { ...base, fights: 60, policy: 'smart' };
     const pistol = bench.run({ ...config, weapon: 'start' });
     const hatchet = bench.run({ ...config, weapon: 'class' });
@@ -133,8 +136,10 @@ describe('sim:grid-duel --set and --weapon best', () => {
     expect(best.wins).toBe(Math.max(pistol.wins, hatchet.wins));
     expect(best.config.weapon).toBe('best');
     const coward = bench.run({ ...config, classId: 'coward', weapon: 'best' });
-    expect(coward.weapon).toBe('pistol_worn');
-    expect(coward.wins).toBe(bench.run({ ...config, classId: 'coward', weapon: 'start' }).wins);
+    const cowardPistol = bench.run({ ...config, classId: 'coward', weapon: 'start' });
+    const cowardKnife = bench.run({ ...config, classId: 'coward', weapon: 'class' });
+    expect(coward.weapon).toBe(cowardKnife.wins > cowardPistol.wins ? 'knife' : 'pistol_worn');
+    expect(coward.wins).toBe(Math.max(cowardPistol.wins, cowardKnife.wins));
   });
 
   it('--level: a hero of that level against enemies of the danger that holds the level', () => {

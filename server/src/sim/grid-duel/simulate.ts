@@ -40,8 +40,9 @@ export interface DuelConfig {
   policy: PolicyId;
   healing: boolean;
   /**
-   * `start`: the start pistol in hand; `class`: the class's own start weapon in hand when it has one; `best`: both are
-   * played and the one with more victories is kept (the same as `start` for a class without a weapon of its own).
+   * `start`: the start pistol in hand; `class`: the other start weapon in hand (the class's own one, else one of the
+   * common kit, like the knife every hero starts with) when there is one; `best`: both are
+   * played and the one with more victories is kept (the same as `start` when there is no other weapon).
    */
   weapon?: WeaponChoice;
   /** The hero's level (default 1): max HP, AC and attack of that level, the same characteristics and kit. */
@@ -120,7 +121,10 @@ export class DuelBench {
     this.engine = new GameEngine(content);
   }
 
-  /** A fresh start of the class: the engine's run, full HP; `class` weapon: the class's own weapon put in hand. */
+  /**
+   * A fresh start of the class: the engine's run, full HP. `class` weapon: the other start weapon put in hand (an equip
+   * before the fight; the grid battle has no command to change weapons): the class's own, else one from the bag.
+   */
   startOf(classId: string, weapon: 'start' | 'class' = 'start', level = 1): RunState {
     const key = `${classId}:${weapon}:${level}`;
     let start = this.starts.get(key);
@@ -130,7 +134,12 @@ export class DuelBench {
       // A hero who has grown to this level (no new characteristic points before level 4: balance.hero.statLevels).
       start.hero.level = level;
       if (weapon === 'class') {
-        const own = this.content.classes?.find((c) => c.id === classId)?.startItems.find((i) => this.content.items.get(i.id)?.type === 'weapon');
+        const isWeapon = (id: string) => this.content.items.get(id)?.type === 'weapon' && id !== start!.equipment.weapon;
+        const own =
+          this.content.classes?.find((c) => c.id === classId)?.startItems.find((i) => isWeapon(i.id)) ??
+          Object.keys(start.inventory)
+            .filter(isWeapon)
+            .map((id) => ({ id }))[0];
         if (own) {
           // The swap of an equip action (actions/commands.ts EquipCommand), done before the fight.
           checkGearChoice(start, this.content, 'weapon', own.id);

@@ -4,7 +4,8 @@
  * overrides (grid-duel/overrides.ts): nothing here changes the content files.
  *
  * The metric of a class takes the better of its start weapons in every cell (`--weapon best`): the start pistol or
- * the class's own weapon. All in the `smart` policy unless said otherwise.
+ * the other start weapon (the class's own, else the knife of the common kit). All in the `smart` policy unless said
+ * otherwise.
  */
 import type { SimMapId } from './fixtures';
 import type { PolicyId } from './policies';
