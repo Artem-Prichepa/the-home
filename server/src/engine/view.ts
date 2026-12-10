@@ -265,6 +265,8 @@ export function buildRunView(run: RunState, content: Content) {
       nextLevel,
       nextLevelNeedsStat: needsStatChoice(nextLevel, content),
       levelCap: b.hero.levelCap,
+      /** The class the run started with (`custom` for the own allocation; absent in runs made before classes). */
+      classId: run.misc.classId ?? null,
     },
     resources: {
       food: run.food,

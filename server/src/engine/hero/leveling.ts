@@ -1,5 +1,5 @@
 import type { Ctx } from '../events';
-import { GameError, STATS, type Content, type Deltas, type RunState, type Stat } from '../types';
+import { GameError, STATS, type ClassDef, type Content, type Deltas, type RunState, type Stat } from '../types';
 import { heroSheet } from './stats';
 
 export const xpThreshold = (level: number, content: Content): number => content.balance.hero.xpPerLevel * level;
@@ -95,7 +95,7 @@ export function applyLevelUp(ctx: Ctx, stat: Stat | undefined): void {
 
 /**
  * Validates the starting allocation: every characteristic starts at baseStat (10); one point raises it by 1 (up to
- * maxStartStat, 16), lowering it by 1 (down to minStartStat, 8) gives one point back. At most freePoints (6) may be
+ * maxStartStat, 13), lowering it by 1 (down to minStartStat, 8) gives one point back. At most freePoints (6) may be
  * spent in total; points left unspent at the start are lost, so lowered characteristics cannot be cashed in later.
  */
 export function validateStartStats(alloc: Partial<Record<Stat, number>> | undefined, content: Content): Record<Stat, number> {
@@ -111,6 +111,12 @@ export function validateStartStats(alloc: Partial<Record<Stat, number>> | undefi
   }
   if (spent > h.freePoints) throw new GameError('bad_stats', { spent }, 400);
   return stats;
+}
+
+/** The start allocation a class stands for: each characteristic relative to the base value (what POST /runs takes). */
+export function classAllocation(def: ClassDef, content: Pick<Content, 'balance'>): Record<Stat, number> {
+  const base = content.balance.hero.baseStat;
+  return Object.fromEntries(STATS.map((s) => [s, def.stats[s] - base])) as Record<Stat, number>;
 }
 
 export function hpPercent(run: RunState, content: Content): number {

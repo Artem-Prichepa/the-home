@@ -8,7 +8,8 @@ import { activeExploration, explorationView, type ExplorationView } from '../eng
 import { LOCK_TARGETS } from '../engine/explore/locks';
 import { SEARCH_DEPTHS } from '../engine/explore/state';
 import { GameEngine, type OpResult } from '../engine/game';
-import { ENCOUNTER_ACTIONS, GameError, SLOTS, STATS, type Content, type DomainEvent, type RunState } from '../engine/types';
+import { compareGear, type GearComparison } from '../engine/hero/gear';
+import { CUSTOM_CLASS, ENCOUNTER_ACTIONS, GameError, SLOTS, STATS, type Content, type DomainEvent, type RunState } from '../engine/types';
 import { buildContentView, buildRunView, type RunView } from '../engine/view';
 import type { LeaderboardType, Repositories } from '../repo/interfaces';
 import { asyncHandler } from './async';
@@ -104,20 +105,48 @@ export class GameService {
     return { exploration: explorationView(run, this.content) };
   }
 
+  /**
+   * What a slot change would do to the hero sheet (GET, changes nothing): `itemId` absent compares taking the item
+   * off. The item need not be owned, so a trader's goods can be compared too.
+   */
+  async compareGear(userId: number, runId: number, slot: string, itemId: string | null): Promise<GearComparison> {
+    return compareGear(await this.load(userId, runId), this.content, slot, itemId);
+  }
+
+  /** The class catalog for the new-run screen, with the numbers of the own (`custom`) allocation. */
+  classes() {
+    const h = this.content.balance.hero;
+    return {
+      classes: this.content.classes ?? [],
+      custom: { id: CUSTOM_CLASS, freePoints: h.freePoints, baseStat: h.baseStat, minStartStat: h.minStartStat, maxStartStat: h.maxStartStat },
+    };
+  }
+
+  /** The bestiary: who lives in the Zone, grouped by kind (monsters, neutrals, friendlies). */
+  bestiary() {
+    return this.content.bestiary ?? { kinds: null, creatures: [] };
+  }
+
   async current(userId: number): Promise<RunResponse> {
     const run = await this.repos.runs.findLatestByUser(userId);
     return run ? this.view(run) : { run: null, events: [] };
   }
 
-  create(userId: number, stats: Partial<Record<(typeof STATS)[number], number>> | undefined, force: boolean): Promise<RunResponse> {
+  create(
+    userId: number,
+    stats: Partial<Record<(typeof STATS)[number], number>> | undefined,
+    force: boolean,
+    classId?: string,
+  ): Promise<RunResponse> {
     return this.exclusive(userId, async () => {
+      // Built first (the engine is pure): a refused class or allocation leaves the current run untouched.
+      // The seed is the only randomness that comes from outside the engine.
+      let fresh = this.engine.createRun(userId, randomInt(1, 2 ** 31 - 1), stats, classId);
       const active = await this.repos.runs.findActiveByUser(userId);
       if (active) {
         if (!force) throw new GameError('run_exists', { id: active.id });
         await this.repos.runs.save(this.engine.abandon(active).run);
       }
-      // The seed is the only randomness that comes from outside the engine.
-      let fresh = this.engine.createRun(userId, randomInt(1, 2 ** 31 - 1), stats);
       if (this.devTesterLogin && (await this.repos.users.findById(userId))?.login.toLowerCase() === this.devTesterLogin.toLowerCase()) {
         fresh = this.engine.dev(fresh, new TesterKitCommand()).run;
       }
@@ -135,7 +164,7 @@ const statsSchema = z.object(Object.fromEntries(STATS.map((s) => [s, z.number().
 const id = z.string().min(1).max(64);
 
 const schemas = {
-  create: z.object({ stats: statsSchema.optional(), force: z.boolean().optional() }),
+  create: z.object({ stats: statsSchema.optional(), classId: z.string().min(1).max(32).optional(), force: z.boolean().optional() }),
   advance: z.object({ minutes: z.number().int().min(1).max(1440) }),
   clock: z.object({ paused: z.boolean().optional(), speed: z.number().int().optional() }),
   travel: z.object({ to: id }),
@@ -155,6 +184,7 @@ const schemas = {
   }),
   encounter: z.object({ action: z.enum(ENCOUNTER_ACTIONS) }),
   equip: z.object({ slot: z.enum(SLOTS as [string, ...string[]]), itemId: id.nullable() }),
+  compare: z.object({ slot: z.string().min(1).max(16), itemId: id.optional() }),
   use: z.object({ itemId: id }),
   levelup: z.object({ stat: z.enum(STATS).optional() }),
   stat: z.object({ stat: z.enum(STATS) }).strict(),
@@ -196,6 +226,14 @@ export function gameRouter(service: GameService): Router {
     res.json(buildContentView(service.content));
   });
 
+  router.get('/classes', (_req, res) => {
+    res.json(service.classes());
+  });
+
+  router.get('/bestiary', (_req, res) => {
+    res.json(service.bestiary());
+  });
+
   router.get(
     '/leaderboard',
     asyncHandler(async (req, res) => {
@@ -208,7 +246,7 @@ export function gameRouter(service: GameService): Router {
     '/runs',
     asyncHandler(async (req, res) => {
       const body = schemas.create.parse(req.body ?? {});
-      res.status(201).json(await service.create(user(req), body.stats, body.force === true));
+      res.status(201).json(await service.create(user(req), body.stats, body.force === true, body.classId));
     }),
   );
 
@@ -351,6 +389,14 @@ export function gameRouter(service: GameService): Router {
 
   // Exploration of a `map` location: the current map, walking, portals, doors, containers and locks (every other
   // location: not_in_exploration).
+  router.get(
+    '/runs/:id/equip/compare',
+    asyncHandler(async (req, res) => {
+      const q = schemas.compare.parse(req.query);
+      res.json(await service.compareGear(user(req), runId(req), q.slot, q.itemId ?? null));
+    }),
+  );
+
   router.get(
     '/runs/:id/exploration',
     asyncHandler(async (req, res) => {

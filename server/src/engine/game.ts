@@ -14,14 +14,14 @@ import type { SearchDepth } from './explore/state';
 import { cellSet } from './explore/vision';
 import { graphOf } from './graph';
 import { addItem } from './hero/inventory';
-import { applyLevelUp, spendStatPoint, validateStartStats } from './hero/leveling';
+import { applyLevelUp, classAllocation, spendStatPoint, validateStartStats } from './hero/leveling';
 import { heroSheet } from './hero/stats';
 import { deriveRng, nextRng, type Rng } from './rng';
 import { die, syncAutoPause } from './run/lifecycle';
 import type { NpcParams } from './run/npc';
 import { modeStateFor, type BattleParams, type PlayerOps } from './run/states';
 import { ScenarioFactory } from './scenes/points';
-import { GameError, type Content, type DomainEvent, type RunState, type Slot, type Stat } from './types';
+import { CUSTOM_CLASS, GameError, type Content, type DomainEvent, type RunState, type Slot, type Stat } from './types';
 import { placeInitialCamps } from './world/placement';
 
 export interface OpResult {
@@ -42,11 +42,18 @@ export interface AdvanceResult extends OpResult {
 export class GameEngine {
   constructor(readonly content: Content) {}
 
-  /** Builds a brand new run (id 0 until a repository stores it). */
-  createRun(userId: number, seed: number, alloc?: Partial<Record<Stat, number>>): RunState {
+  /**
+   * Builds a brand new run (id 0 until a repository stores it). Without a class (or with `custom`) the characteristics
+   * come from the player's own allocation; a class fills the same allocation from its preset (so the same start rules
+   * hold) and adds its start items on top of the common ones. A class and an own allocation together are refused.
+   */
+  createRun(userId: number, seed: number, alloc?: Partial<Record<Stat, number>>, classId?: string): RunState {
     const { content } = this;
     const b = content.balance;
-    const stats = validateStartStats(alloc, content);
+    const classDef = classId === undefined || classId === CUSTOM_CLASS ? null : content.classes?.find((c) => c.id === classId);
+    if (classDef === undefined) throw new GameError('unknown_class', { classId }, 400);
+    if (classDef && alloc && Object.values(alloc).some((v) => v !== 0)) throw new GameError('stats_with_class', { classId }, 400);
+    const stats = validateStartStats(classDef ? classAllocation(classDef, content) : alloc, content);
     const start = b.time.startHour * 60;
     const run: RunState = {
       id: 0,
@@ -99,9 +106,11 @@ export class GameEngine {
         scouted: [],
         lastNight: isNight(start, b),
         hungerWarned: false,
+        classId: classDef?.id ?? CUSTOM_CLASS,
       },
     };
     for (const [id, qty] of Object.entries(b.start.items)) addItem(run, content, id, qty);
+    for (const item of classDef?.startItems ?? []) addItem(run, content, item.id, item.qty);
     run.hero.hp = heroSheet(run, content).maxHp;
 
     // World setup uses its own stream so it never collides with gameplay rolls.

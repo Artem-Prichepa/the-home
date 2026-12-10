@@ -1,0 +1,374 @@
+import fs from 'node:fs';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it, it as vitestIt } from 'vitest';
+import { bestiaryFileSchema, classesFileSchema, loadBestiary, loadClasses, validateBestiary, validateClasses } from '../src/content/classes';
+import { SERVER_ROOT } from '../src/config';
+import { seedFromFiles } from '../src/db/seed';
+import { compareGear, type GearComparison } from '../src/engine/hero/gear';
+import { classAllocation } from '../src/engine/hero/leveling';
+import { heroSheet } from '../src/engine/hero/stats';
+import { CREATURE_KINDS, CUSTOM_CLASS, STATS, type Bestiary, type ClassDef, type RunState } from '../src/engine/types';
+import type { RunView } from '../src/engine/view';
+import type { Repositories } from '../src/repo/interfaces';
+import { createMemoryRepositories } from '../src/repo/memory';
+import { createPrismaRepositories } from '../src/repo/prisma';
+import { createServer } from '../src/server';
+import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from './db';
+import { codeOf, content, engine, makeRun } from './helpers';
+
+const CONTENT_DIR = path.join(SERVER_ROOT, 'content');
+const CLIENT = path.resolve(SERVER_ROOT, '..', 'client');
+const ICONS = new Set(JSON.parse(fs.readFileSync(path.join(CLIENT, 'src', 'assets', 'icons', 'manifest.json'), 'utf8')) as string[]);
+const h = content.balance.hero;
+const classes = content.classes!;
+const bestiary = content.bestiary!;
+
+const classOf = (id: string): ClassDef => classes.find((c) => c.id === id)!;
+const withClass = (patch: Partial<ClassDef>): ClassDef => ({ ...structuredClone(classOf('melee')), ...patch });
+
+describe('classes: the file and its rules', () => {
+  it('six classes, read from classes.json, all valid against the content', () => {
+    expect(classes.map((c) => c.id)).toEqual(['melee', 'quick', 'coward', 'tough', 'sensitive', 'charismatic']);
+    expect(validateClasses(classes, content)).toEqual([]);
+    expect(loadClasses(CONTENT_DIR)).toEqual(classes);
+  });
+
+  it('every class: strong and weak side, at most the own free points, start limits, known items, uk+en texts', () => {
+    expect(h.freePoints).toBe(6);
+    for (const c of classes) {
+      const alloc = classAllocation(c, content);
+      const spent = STATS.reduce((sum, s) => sum + alloc[s], 0);
+      expect(spent, c.id).toBeLessThanOrEqual(h.freePoints);
+      expect(STATS.some((s) => alloc[s] > 0), c.id).toBe(true);
+      expect(STATS.some((s) => alloc[s] < 0), c.id).toBe(true);
+      for (const s of STATS) expect(c.stats[s]).toBeGreaterThanOrEqual(h.minStartStat);
+      for (const s of STATS) expect(c.stats[s]).toBeLessThanOrEqual(h.maxStartStat);
+      for (const item of c.startItems) expect(content.items.has(item.id), `${c.id}: ${item.id}`).toBe(true);
+      expect(c.portrait).toBe(`/art/classes/${c.id}.webp`);
+      for (const t of [c.label, c.description]) {
+        expect(t.uk.trim().length).toBeGreaterThan(0);
+        expect(t.en.trim().length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('the presets differ: no two classes have the same characteristics', () => {
+    const keys = classes.map((c) => STATS.map((s) => c.stats[s]).join(','));
+    expect(new Set(keys).size).toBe(classes.length);
+  });
+
+  it('the validator names each broken rule', () => {
+    const errors = (c: ClassDef) => validateClasses([c], content).join('\n');
+    expect(errors(withClass({ id: CUSTOM_CLASS, portrait: '/art/classes/custom.webp' }))).toMatch(/own allocation/);
+    expect(errors(withClass({ stats: { str: 14, dex: 10, con: 10, per: 10, cha: 8 } }))).toMatch(/str 14 outside/);
+    expect(errors(withClass({ stats: { str: 13, dex: 13, con: 11, per: 10, cha: 10 } }))).toMatch(/spends 7 points.*no weak side/s);
+    expect(errors(withClass({ stats: { str: 9, dex: 10, con: 10, per: 10, cha: 10 } }))).toMatch(/no strong side/);
+    expect(errors(withClass({ startItems: [{ id: 'golden_spoon', qty: 1 }] }))).toMatch(/unknown start item golden_spoon/);
+    expect(errors(withClass({ portrait: '/art/melee.png' }))).toMatch(/portrait must be/);
+    expect(validateClasses([classOf('melee'), classOf('melee')], content).join()).toMatch(/listed twice/);
+  });
+
+  it('the schema refuses a broken file shape', () => {
+    const file = JSON.parse(fs.readFileSync(path.join(CONTENT_DIR, 'classes.json'), 'utf8')) as { classes: Record<string, unknown>[] };
+    expect(classesFileSchema.safeParse(file).success).toBe(true);
+    const broken = (patch: Record<string, unknown>) => ({ ...file, classes: [{ ...file.classes[0], ...patch }] });
+    expect(classesFileSchema.safeParse(broken({ id: 'Melee!' })).success).toBe(false);
+    expect(classesFileSchema.safeParse(broken({ label: { uk: 'Боєць' } })).success).toBe(false);
+    expect(classesFileSchema.safeParse(broken({ stats: { str: 12 } })).success).toBe(false);
+    expect(classesFileSchema.safeParse(broken({ luck: 3 })).success).toBe(false);
+    expect(classesFileSchema.safeParse({ version: 2, classes: file.classes }).success).toBe(false);
+  });
+});
+
+describe('classes: a new run', () => {
+  it('a class fills the same allocation as the own one, adds its items on top of the common ones', () => {
+    for (const c of classes) {
+      const run = engine.createRun(1, 7, undefined, c.id);
+      expect(run.hero.stats, c.id).toEqual(c.stats);
+      expect(run.misc.classId).toBe(c.id);
+      // The same run as the own allocation with the same numbers, apart from the class's items and id.
+      const own = engine.createRun(1, 7, classAllocation(c, content));
+      expect(run.hero.hp).toBe(own.hero.hp);
+      expect(run.hero.hp).toBe(heroSheet(run, content).maxHp);
+      // Food is not carried as an item: it goes to the food counter, like any food the hero picks up.
+      const extra: Record<string, number> = {};
+      let food = 0;
+      for (const item of c.startItems) {
+        const def = content.items.get(item.id)!;
+        if (def.type === 'food') food += (def.food ?? 1) * item.qty;
+        else extra[item.id] = (extra[item.id] ?? 0) + item.qty;
+      }
+      for (const [id, qty] of Object.entries(extra)) expect(run.inventory[id] ?? 0, `${c.id}: ${id}`).toBe((own.inventory[id] ?? 0) + qty);
+      expect(run.food, c.id).toBe(own.food + food);
+    }
+  });
+
+  it('`custom` and no class are the own allocation; errors for an unknown class and a class with stats', () => {
+    const own = engine.createRun(1, 7, { str: 3, dex: 3 }, CUSTOM_CLASS);
+    expect(own.hero.stats).toEqual({ str: 13, dex: 13, con: 10, per: 10, cha: 10 });
+    expect(own.misc.classId).toBe(CUSTOM_CLASS);
+    expect(engine.createRun(1, 7).misc.classId).toBe(CUSTOM_CLASS);
+    expect(codeOf(() => engine.createRun(1, 7, undefined, 'wizard'))).toBe('unknown_class');
+    expect(codeOf(() => engine.createRun(1, 7, { str: 1 }, 'melee'))).toBe('stats_with_class');
+    // All-zero stats are no allocation at all.
+    expect(engine.createRun(1, 7, { str: 0 }, 'melee').hero.stats).toEqual(classOf('melee').stats);
+  });
+
+  it('the class shows in the run view', async () => {
+    const { buildRunView } = await import('../src/engine/view');
+    expect(buildRunView(engine.createRun(1, 7, undefined, 'tough'), content).hero.classId).toBe('tough');
+    const old = engine.createRun(1, 7);
+    delete old.misc.classId; // a run saved before classes
+    expect(buildRunView(old, content).hero.classId).toBeNull();
+  });
+});
+
+describe('bestiary', () => {
+  it('read from bestiary.json; every enemy of the game is described with its faction and icon', () => {
+    expect(loadBestiary(CONTENT_DIR)).toEqual(bestiary);
+    expect(validateBestiary(bestiary, content)).toEqual([]);
+    for (const e of content.enemies) {
+      const c = bestiary.creatures.find((x) => x.id === e.id)!;
+      expect(c.kind).toBe(e.kind === 'mutants' ? 'monster' : e.kind === 'mercs' ? 'neutral' : 'friendly');
+      expect(c.icon).toBe(e.icon);
+    }
+  });
+
+  it('all three kinds explained and used; icons exist; all texts in uk and en', () => {
+    expect(Object.keys(bestiary.kinds).sort()).toEqual([...CREATURE_KINDS].sort());
+    for (const k of CREATURE_KINDS) expect(bestiary.creatures.some((c) => c.kind === k), k).toBe(true);
+    const texts = [
+      ...Object.values(bestiary.kinds).flatMap((k) => [k.label, k.description]),
+      ...bestiary.creatures.flatMap((c) => [c.label, c.description, c.behavior]),
+    ];
+    for (const t of texts) {
+      expect(t.uk.trim().length).toBeGreaterThan(0);
+      expect(t.en.trim().length).toBeGreaterThan(0);
+    }
+    for (const c of bestiary.creatures) expect(ICONS.has(c.icon), `${c.id}: ${c.icon}`).toBe(true);
+  });
+
+  it('the names match what the client already shows for the enemies', () => {
+    for (const lang of ['uk', 'en'] as const) {
+      const world = JSON.parse(fs.readFileSync(path.join(CLIENT, 'src', 'locales', lang, 'world.json'), 'utf8')) as {
+        enemies: Record<string, string>;
+      };
+      for (const e of content.enemies) expect(bestiary.creatures.find((c) => c.id === e.id)!.label[lang], `${lang} ${e.id}`).toBe(world.enemies[e.id]);
+    }
+  });
+
+  it('the validator and the schema refuse broken data', () => {
+    const missing: Bestiary = { ...bestiary, creatures: bestiary.creatures.filter((c) => c.id !== 'nester') };
+    expect(validateBestiary(missing, content).join()).toMatch(/enemy nester is not described/);
+    const wrong: Bestiary = {
+      ...bestiary,
+      creatures: bestiary.creatures.map((c) => (c.id === 'gnasher' ? { ...c, kind: 'friendly' as const, icon: 'enemy_merc' } : c)),
+    };
+    expect(validateBestiary(wrong, content).join('\n')).toMatch(/gnasher: kind friendly.*\n.*gnasher: icon enemy_merc/);
+    const twice: Bestiary = { ...bestiary, creatures: [...bestiary.creatures, bestiary.creatures[0]!] };
+    expect(validateBestiary(twice, content).join()).toMatch(/listed twice/);
+    const file = JSON.parse(fs.readFileSync(path.join(CONTENT_DIR, 'bestiary.json'), 'utf8')) as Record<string, unknown>;
+    expect(bestiaryFileSchema.safeParse(file).success).toBe(true);
+    expect(bestiaryFileSchema.safeParse({ ...file, kinds: { monster: (file.kinds as Record<string, unknown>).monster } }).success).toBe(false);
+    const creatures = file.creatures as Record<string, unknown>[];
+    expect(bestiaryFileSchema.safeParse({ ...file, creatures: [{ ...creatures[0], kind: 'boss' }] }).success).toBe(false);
+  });
+});
+
+describe('equipment: on pause and compared', () => {
+  const paused = (): RunState => {
+    const run = makeRun({ empty: true });
+    run.paused = true;
+    return run;
+  };
+
+  it('on pause a slot swap is done at once and takes its minutes of game time', () => {
+    let run = paused();
+    run.inventory.knife = 1;
+    const before = run.elapsedMinutes;
+    run = engine.equip(run, 'weapon', 'knife').run;
+    expect(run.action).toBeNull();
+    expect(run.equipment.weapon).toBe('knife');
+    expect(run.inventory.pistol_worn).toBe(1);
+    expect(run.inventory.knife).toBeUndefined();
+    expect(run.elapsedMinutes).toBe(before + content.balance.actions.equipMinutes);
+    expect(run.paused).toBe(true);
+    // The next change does not wait for the clock either: taking the armor off, then putting it back.
+    run = engine.equip(run, 'armor', null).run;
+    expect([run.equipment.armor, run.inventory.jacket]).toEqual([null, 1]);
+    run = engine.equip(run, 'armor', 'jacket').run;
+    expect(run.equipment.armor).toBe('jacket');
+  });
+
+  it('with the clock running nothing changed: the swap waits for its minutes', () => {
+    let run = makeRun({ empty: true });
+    run.inventory.knife = 1;
+    run = engine.equip(run, 'weapon', 'knife').run;
+    expect(run.action?.type).toBe('equip');
+    expect(run.equipment.weapon).toBe('pistol_worn');
+  });
+
+  it('the same refusals as before on pause', () => {
+    const run = paused();
+    expect(codeOf(() => engine.equip(run, 'weapon', 'knife'))).toBe('not_enough_items');
+    expect(codeOf(() => engine.equip(run, 'artifact2', 'echo_ember'))).toBe('slot_locked');
+    expect(codeOf(() => engine.equip(run, 'armor', 'knife'))).toBe('wrong_slot');
+    expect(codeOf(() => engine.equip(run, 'artifact1', null))).toBe('slot_empty');
+  });
+
+  it('compare: the delta of the sheet numbers, by the game\'s own layers; the run is not changed', () => {
+    const run = makeRun({ empty: true });
+    const copy = structuredClone(run);
+    const knot = compareGear(run, content, 'artifact1', 'echo_knot');
+    expect(knot.current).toBeNull();
+    expect(knot.candidate?.id).toBe('echo_knot');
+    expect(knot.delta.ac).toBe(2);
+    expect(knot.delta.stats.per).toBe(-1);
+    expect(knot.delta.stats.str).toBe(0);
+    expect(knot.after.ac - knot.before.ac).toBe(knot.delta.ac);
+    expect(run).toEqual(copy);
+
+    const ember = compareGear(run, content, 'artifact1', 'echo_ember');
+    expect([ember.delta.stats.con, ember.delta.hungerPct]).toEqual([1, 25]);
+    expect(ember.delta.maxHp).toBe(heroSheet({ ...run, hero: { ...run.hero, stats: { ...run.hero.stats, con: run.hero.stats.con + 1 } } }, content).maxHp - ember.before.maxHp);
+  });
+
+  it('compare: armor uses the Dex cap and the strength requirement (str 10 for a vest that needs 11)', () => {
+    const run = makeRun({ empty: true });
+    run.hero.stats.dex = 13; // mod +3: the jacket (cap 5) counts it all, the vest (cap 3) too
+    const vest = compareGear(run, content, 'armor', 'vest');
+    expect(vest.current?.id).toBe('jacket');
+    const after = heroSheet({ ...run, equipment: { ...run.equipment, armor: 'vest' } }, content);
+    const before = heroSheet(run, content);
+    expect(vest.delta.ac).toBe(after.ac - before.ac);
+    expect(vest.delta.dexPenalty).toBe(after.dexPenalty - before.dexPenalty);
+    expect(vest.delta.dexPenalty).toBeGreaterThan(0); // str 10 < 11: the vest costs Dex
+    const plated = compareGear(run, content, 'armor', 'plated');
+    expect(plated.delta.ac).toBe(heroSheet({ ...run, equipment: { ...run.equipment, armor: 'plated' } }, content).ac - before.ac);
+    // Taking the armor off.
+    const off = compareGear(run, content, 'armor', null);
+    expect(off.candidate).toBeNull();
+    expect(off.delta.ac).toBe(-1);
+  });
+
+  it('compare: unknown slot, wrong type, locked slot, unknown item', () => {
+    const run = makeRun({ empty: true });
+    expect(codeOf(() => compareGear(run, content, 'hat', 'jacket'))).toBe('bad_slot');
+    expect(codeOf(() => compareGear(run, content, 'armor', 'knife'))).toBe('wrong_slot');
+    expect(codeOf(() => compareGear(run, content, 'artifact3', 'echo_knot'))).toBe('slot_locked');
+    expect(codeOf(() => compareGear(run, content, 'weapon', 'laser'))).toBe('unknown_item');
+    // The item need not be owned: a trader's goods compare too.
+    expect(compareGear(run, content, 'weapon', 'rifle_long').candidate?.id).toBe('rifle_long');
+  });
+});
+
+// ---------- HTTP ----------
+
+interface Body {
+  token: string;
+  run: RunView;
+  error: { code: string };
+  classes: ClassDef[];
+  custom: { id: string; freePoints: number; baseStat: number; minStartStat: number; maxStartStat: number };
+  kinds: Bestiary['kinds'];
+  creatures: Bestiary['creatures'];
+}
+
+let pgDb: TestDatabase | null = null;
+
+describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean]>([
+  ['memory', async () => createMemoryRepositories(), async () => {}, true],
+  [
+    'prisma (PostgreSQL)',
+    async () => {
+      pgDb = await createTestDatabase('classes');
+      await seedFromFiles(pgDb.db);
+      return createPrismaRepositories(pgDb.db);
+    },
+    async () => pgDb?.drop(),
+    TEST_DATABASE_URL !== null,
+  ],
+])('classes, bestiary and gear compare over HTTP: %s', (_name, makeRepos, dropRepos, enabled) => {
+  const test = enabled ? vitestIt : vitestIt.skip;
+  let server: Server;
+  let base = '';
+  let token = '';
+  const call = async (method: string, p: string, body?: unknown): Promise<{ status: number; body: Body }> => {
+    const res = await fetch(`${base}/api${p}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, body: (await res.json()) as Body };
+  };
+
+  beforeAll(async () => {
+    if (!enabled) return;
+    const app = await createServer(await makeRepos(), { jwtSecret: 'test' });
+    server = await new Promise<Server>((resolve) => {
+      const s = app.listen(0, () => resolve(s));
+    });
+    base = `http://localhost:${(server.address() as AddressInfo).port}`;
+  }, 60_000);
+
+  afterAll(async () => {
+    if (!enabled) return;
+    server?.closeAllConnections();
+    server?.close();
+    await dropRepos();
+  });
+
+  test('the catalogs need a token and answer with the file data', async () => {
+    expect((await call('GET', '/classes')).status).toBe(401);
+    expect((await call('GET', '/bestiary')).status).toBe(401);
+    token = (await call('POST', '/auth/register', { login: 'classy', password: 'secret123' })).body.token;
+    const cls = await call('GET', '/classes');
+    expect(cls.status).toBe(200);
+    expect(cls.body.classes).toEqual(classes);
+    expect(cls.body.custom).toEqual({ id: 'custom', freePoints: 6, baseStat: 10, minStartStat: 8, maxStartStat: 13 });
+    const best = await call('GET', '/bestiary');
+    expect(best.body.kinds).toEqual(bestiary.kinds);
+    expect(best.body.creatures).toEqual(bestiary.creatures);
+  });
+
+  test('a run with a class; errors leave the current run alone; the own allocation still works', async () => {
+    expect((await call('POST', '/runs', { classId: 'wizard' })).body.error.code).toBe('unknown_class');
+    expect((await call('POST', '/runs', { classId: 'quick', stats: { dex: 1 } })).body.error.code).toBe('stats_with_class');
+    const quick = await call('POST', '/runs', { classId: 'quick' });
+    expect(quick.status).toBe(201);
+    expect(quick.body.run.hero.baseStats).toEqual(classOf('quick').stats);
+    expect(quick.body.run.hero.classId).toBe('quick');
+    const id = quick.body.run.id;
+    // A refused class with force does not abandon the run.
+    expect((await call('POST', '/runs', { classId: 'wizard', force: true })).body.error.code).toBe('unknown_class');
+    expect((await call('GET', '/runs/current')).body.run.id).toBe(id);
+    expect((await call('GET', '/runs/current')).body.run.hero.classId).toBe('quick');
+    const own = await call('POST', '/runs', { stats: { str: 3, dex: 3 }, force: true });
+    expect(own.status).toBe(201);
+    expect(own.body.run.hero.classId).toBe('custom');
+    expect(own.body.run.hero.baseStats.str).toBe(13);
+  });
+
+  test('gear compare and equip on pause', async () => {
+    const id = (await call('GET', '/runs/current')).body.run.id;
+    const res = await fetch(`${base}/api/runs/${id}/equip/compare?slot=armor&itemId=plated`, { headers: { Authorization: `Bearer ${token}` } });
+    expect(res.status).toBe(200);
+    const cmp = (await res.json()) as GearComparison;
+    expect(cmp.current?.id).toBe('jacket');
+    expect(cmp.candidate?.id).toBe('plated');
+    expect(cmp.delta.ac).toBe(cmp.after.ac - cmp.before.ac);
+    const off = (await (await fetch(`${base}/api/runs/${id}/equip/compare?slot=weapon`, { headers: { Authorization: `Bearer ${token}` } })).json()) as GearComparison;
+    expect(off.candidate).toBeNull();
+    const bad = await fetch(`${base}/api/runs/${id}/equip/compare?slot=armor&itemId=knife`, { headers: { Authorization: `Bearer ${token}` } });
+    expect(bad.status).toBe(409);
+    expect(((await bad.json()) as Body).error.code).toBe('wrong_slot');
+
+    // The run is paused at the start: taking the weapon off is done in the same answer.
+    const eq = await call('POST', `/runs/${id}/equip`, { slot: 'weapon', itemId: null });
+    expect(eq.status).toBe(200);
+    expect(eq.body.run.clock.paused).toBe(true);
+    expect(eq.body.run.equipment.weapon).toBeNull();
+  });
+});

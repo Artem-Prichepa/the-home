@@ -89,7 +89,7 @@
   "hero": {
     "baseStat": 10,
     "minStartStat": 8,
-    "freePoints": 3,
+    "freePoints": 6,
     "maxStartStat": 13,
     "maxStat": 15,
     "levelCap": 10,

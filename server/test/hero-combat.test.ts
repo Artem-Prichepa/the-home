@@ -66,15 +66,16 @@ describe('dice and degrees of success', () => {
 });
 
 describe('hero: characteristics, levels, gear (Decorator)', () => {
-  it('validates the starting allocation: 10 each, 1 point = +1, 3 points, 8..13 per characteristic', () => {
+  it('validates the starting allocation: 10 each, 1 point = +1, 6 points, 8..13 per characteristic', () => {
     expect(engine.createRun(1, 1, { str: 3 }).hero.stats.str).toBe(13);
     expect(engine.createRun(1, 1, { str: 1, dex: 1, con: 1 }).hero.stats).toEqual({ str: 11, dex: 11, con: 11, per: 10, cha: 10 });
+    expect(engine.createRun(1, 1, { str: 3, dex: 3 }).hero.stats).toEqual({ str: 13, dex: 13, con: 10, per: 10, cha: 10 });
     // Lowering gives the point back, 1:1: two characteristics at 8 pay for +4 elsewhere.
-    expect(engine.createRun(1, 1, { str: 3, dex: 3, cha: -2, per: -1 }).hero.stats).toEqual({ str: 13, dex: 13, con: 10, per: 9, cha: 8 });
+    expect(engine.createRun(1, 1, { str: 3, dex: 3, con: 3, cha: -2, per: -1 }).hero.stats).toEqual({ str: 13, dex: 13, con: 13, per: 9, cha: 8 });
     expect(codeOf(() => engine.createRun(1, 1, { str: 4 }))).toBe('bad_stats');
-    expect(codeOf(() => engine.createRun(1, 1, { str: 2, dex: 2 }))).toBe('bad_stats');
+    expect(codeOf(() => engine.createRun(1, 1, { str: 3, dex: 3, con: 1 }))).toBe('bad_stats');
     expect(codeOf(() => engine.createRun(1, 1, { str: -3 }))).toBe('bad_stats');
-    expect(codeOf(() => engine.createRun(1, 1, { str: 3, dex: 3, con: 3, cha: -2, per: -2 }))).toBe('bad_stats');
+    expect(codeOf(() => engine.createRun(1, 1, { str: 3, dex: 3, con: 3, per: 3, cha: -2 }))).toBe('bad_stats');
     expect(codeOf(() => engine.createRun(1, 1, { str: 0.5 }))).toBe('bad_stats');
     // Points left at the start are not kept: the pool is for level-ups only.
     expect(engine.createRun(1, 1, { cha: -2 }).hero.statPoints).toBe(0);
@@ -651,6 +652,6 @@ describe('characteristic points: 1 point = +1', () => {
     expect(view.hero.statMax).toBe(content.balance.hero.maxStat);
     expect(view.hero.baseStats).toEqual(run.hero.stats);
     const config = buildContentView(content).config.hero;
-    expect(config).toMatchObject({ baseStat: 10, minStartStat: 8, maxStartStat: 13, freePoints: 3, maxStat: 15 });
+    expect(config).toMatchObject({ baseStat: 10, minStartStat: 8, maxStartStat: 13, freePoints: 6, maxStat: 15 });
   });
 });
