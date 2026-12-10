@@ -27,7 +27,8 @@ export function syncAutoPause(run: RunState, content: Content): void {
   const flags = content.balance.autoPause;
   let reason: string | null = null;
   if (run.status === 'dead') reason = 'dead';
-  else if (run.combat) reason = 'combat';
+  // A fight that started in exploration lives in the state of its map (see explore/combat).
+  else if (run.combat || Object.values(run.mapStates ?? {}).some((s) => s.pendingCombat)) reason = 'combat';
   else if (run.encounter && flags.encounter) reason = 'encounter';
   else if (run.hero.pendingLevelUps > 0) reason = 'levelup';
   else if (run.scene && flags.scene) reason = 'scene';

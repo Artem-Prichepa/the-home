@@ -7,7 +7,9 @@ import {
   startCommand,
   TravelCommand,
 } from '../actions/commands';
+import type { CommandInput } from '../battle/types';
 import { combatAction } from '../combat/combat';
+import { explorationBattle, explorationBattleCommand } from '../explore/combat';
 import { EncounterCommand } from '../encounter/encounter';
 import type { Ctx } from '../events';
 import { activeExploration, leaveExploration } from '../explore/explore';
@@ -19,6 +21,34 @@ import { choose } from '../scenes/scenes';
 import { GameError, type RunMode, type Slot } from '../types';
 import { npcAction, type NpcParams } from './npc';
 
+/** Fields of a grid battle command besides its type (`action`) and item (`itemId`). */
+export interface BattleParams {
+  x?: number;
+  y?: number;
+  target?: string;
+  melee?: boolean;
+  object?: number;
+  open?: boolean;
+}
+
+/** A combat action of a grid battle as the battle engine takes it (it checks every field itself). */
+function battleInput(action: string, itemId: string | undefined, p: BattleParams): CommandInput {
+  switch (action) {
+    case 'move':
+      return { type: 'move', x: p.x ?? -1, y: p.y ?? -1 };
+    case 'attack':
+      return p.melee === undefined ? { type: 'attack', target: p.target ?? '' } : { type: 'attack', target: p.target ?? '', melee: p.melee };
+    case 'useItem':
+      return { type: 'useItem', item: itemId ?? '' };
+    case 'openObject':
+      return p.open === undefined ? { type: 'openObject', object: p.object ?? -1 } : { type: 'openObject', object: p.object ?? -1, open: p.open };
+    case 'endTurn':
+      return { type: 'endTurn' };
+    default:
+      throw new GameError('unknown_combat_action', { action }, 400);
+  }
+}
+
 /** Every player operation that depends on the mode of the run. */
 export interface PlayerOps {
   travel(to: string): void;
@@ -29,7 +59,7 @@ export interface PlayerOps {
   npc(npcId: string, action: string, params: NpcParams): void;
   camp(hours: number): void;
   choice(choiceId: string): void;
-  combat(action: string, itemId?: string): void;
+  combat(action: string, itemId?: string, params?: BattleParams): void;
   equip(slot: Slot, itemId: string | null): void;
   useItem(itemId: string): void;
   encounter(action: string): void;
@@ -76,7 +106,7 @@ export abstract class ModeState implements PlayerOps {
   choice(_choiceId: string): void {
     this.deny('choice');
   }
-  combat(_action: string, _itemId?: string): void {
+  combat(_action: string, _itemId?: string, _params?: BattleParams): void {
     this.deny('combat');
   }
   equip(_slot: Slot, _itemId: string | null): void {
@@ -207,12 +237,13 @@ class SceneModeState extends ModeState {
   }
 }
 
-/** Turn-based fight: only combat actions exist. */
+/** Turn-based fight: only combat actions exist (a fight that started in exploration is a grid battle on the map). */
 class CombatModeState extends ModeState {
   readonly mode = 'combat';
 
-  override combat(action: string, itemId?: string): void {
-    combatAction(this.ctx, this.rng(), action, itemId);
+  override combat(action: string, itemId?: string, params: BattleParams = {}): void {
+    if (explorationBattle(this.ctx.run)) explorationBattleCommand(this.ctx, battleInput(action, itemId, params));
+    else combatAction(this.ctx, this.rng(), action, itemId);
   }
 }
 

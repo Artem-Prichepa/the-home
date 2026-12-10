@@ -4,6 +4,7 @@
  * maps; any other one is reported as a problem and is entered like a `plan` location (the editor's graph check shows
  * what is wrong), so a run can never walk into a map that is not there.
  */
+import { loadGridContent } from '../content/loader';
 import type { ExplorationLibrary } from '../engine/explore/explore';
 import type { LocationDef } from '../engine/types';
 import type { BattleMap } from './core';
@@ -49,5 +50,5 @@ export async function loadExplorationLibrary(store: BattleMapStore, locations: r
     }
     for (const [id, map] of loaded) maps.set(id, map);
   }
-  return { library: maps.size ? { maps, catalog, containers, lootTables } : undefined, problems };
+  return { library: maps.size ? { maps, catalog, containers, lootTables, grid: loadGridContent() } : undefined, problems };
 }

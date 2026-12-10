@@ -4,10 +4,14 @@ import type { DevCommand } from './dev/devCommands';
 import { createCtx, type Ctx } from './events';
 import type { LockMethod } from '../battlemap/core';
 import { searchContainer, takeItems, type SearchResult, type TakeResult } from './explore/containers';
-import { activeExploration, toggleObject, usePortal } from './explore/explore';
+import { tickEnemies } from './explore/ai';
+import { explorationBattle, startCombatFromExploration } from './explore/combat';
+import { enemiesOn } from './explore/enemies';
+import { activeExploration, currentExploration, stillExploring, toggleObject, usePortal, visibleNow } from './explore/explore';
 import { unlock, type LockTarget, type UnlockResult } from './explore/locks';
 import { moveTo, type MoveResult, type SpendTime } from './explore/move';
 import type { SearchDepth } from './explore/state';
+import { cellSet } from './explore/vision';
 import { graphOf } from './graph';
 import { addItem } from './hero/inventory';
 import { applyLevelUp, spendStatPoint, validateStartStats } from './hero/leveling';
@@ -15,7 +19,7 @@ import { heroSheet } from './hero/stats';
 import { deriveRng, nextRng, type Rng } from './rng';
 import { die, syncAutoPause } from './run/lifecycle';
 import type { NpcParams } from './run/npc';
-import { modeStateFor, type PlayerOps } from './run/states';
+import { modeStateFor, type BattleParams, type PlayerOps } from './run/states';
 import { ScenarioFactory } from './scenes/points';
 import { GameError, type Content, type DomainEvent, type RunState, type Slot, type Stat } from './types';
 import { placeInitialCamps } from './world/placement';
@@ -177,8 +181,12 @@ export class GameEngine {
     return this.play(state, (ops) => ops.choice(choiceId));
   }
 
-  combat(state: RunState, action: string, itemId?: string): OpResult {
-    return this.play(state, (ops) => ops.combat(action, itemId));
+  /**
+   * A combat action. In a fight that started in exploration (a grid battle on the map) the action is a grid battle
+   * command: `move` {x, y}, `attack` {target, melee?}, `useItem` {itemId}, `openObject` {object, open?}, `endTurn`.
+   */
+  combat(state: RunState, action: string, itemId?: string, params: BattleParams = {}): OpResult {
+    return this.play(state, (ops) => ops.combat(action, itemId, params));
   }
 
   equip(state: RunState, slot: Slot, itemId: string | null): OpResult {
@@ -215,7 +223,10 @@ export class GameEngine {
       if (result.kind === 'zone') {
         run.mode = 'map';
         ctx.emit('ExplorationLeft', { locationId });
-      } else ctx.emit('MapEntered', { locationId, mapId: result.mapId, entry: result.entry });
+      } else {
+        ctx.emit('MapEntered', { locationId, mapId: result.mapId, entry: result.entry });
+        this.watch(ctx);
+      }
     });
   }
 
@@ -225,6 +236,8 @@ export class GameEngine {
       const mapId = ctx.run.exploration?.mapId ?? '';
       const open = toggleObject(ctx.run, this.content, mapId, objectRef);
       ctx.emit('ObjectToggled', { mapId, objectRef, open });
+      // An opened door may show the hero to someone behind it.
+      this.watch(ctx);
     });
   }
 
@@ -236,6 +249,10 @@ export class GameEngine {
     let move: MoveResult | null = null;
     const result = this.explore(state, (ctx) => {
       move = moveTo(ctx.run, this.content, { x, y }, this.spend(ctx));
+      // Each step's minutes let the enemies act while the hero was on the cell before; the last cell is looked at here.
+      if (stillExploring(ctx.run, ctx.run.exploration!.mapId)) this.watch(ctx);
+      // A walk that ends in a fight was interrupted, whatever stopped it first (the hero seeing the enemy, say).
+      if (explorationBattle(ctx.run) && move) move = { ...(move as MoveResult), stop: 'interrupted' };
     });
     return { ...result, move: move! };
   }
@@ -277,15 +294,50 @@ export class GameEngine {
     return { ...result, unlock: attempt! };
   }
 
-  /** Game time of an exploration action: the usual clock, even while the player's clock is paused (it is their action). */
+  /**
+   * The hero attacks an enemy they see (`g<group>-<index>`, as the exploration view names it): a fight starts on the
+   * map with it and every enemy within the join radius.
+   */
+  engage(state: RunState, enemyUid: string): OpResult {
+    return this.explore(state, (ctx) => {
+      const where = currentExploration(ctx.run, this.content);
+      const { map, state: mapState } = where;
+      const ref = /^g(\d+)-(\d+)$/.exec(enemyUid);
+      const enemy = ref ? mapState.enemies[ref[1]]?.enemies[Number(ref[2])] : undefined;
+      if (!ref || !enemy?.alive) throw new GameError('enemy_not_found', { enemyUid }, 404);
+      const seen = enemiesOn(mapState, cellSet(visibleNow(this.content, map, mapState), map.width), map.width);
+      if (!seen.some((e) => e.group === Number(ref[1]) && e.index === Number(ref[2]))) throw new GameError('enemy_not_visible', { enemyUid });
+      startCombatFromExploration(ctx, where, 'engage', { group: Number(ref[1]), index: Number(ref[2]) });
+    });
+  }
+
+  /**
+   * Game time of an exploration action: the usual clock, even while the player's clock is paused (it is their action).
+   * The enemies of the map act for the minutes that passed; one that spots the hero starts a fight, and the action
+   * then ends as interrupted (the caller sees that the hero is no longer exploring).
+   */
   private spend(ctx: Ctx): SpendTime {
-    return (minutes) => advanceCore(ctx, minutes, { ignorePause: true });
+    return (minutes) => {
+      const mapId = ctx.run.exploration?.mapId ?? '';
+      const applied = advanceCore(ctx, minutes, { ignorePause: true });
+      if (applied > 0 && stillExploring(ctx.run, mapId)) this.watch(ctx, applied);
+      return applied;
+    };
+  }
+
+  /** Lets the enemies of the current map act for `minutes` (0: only look) and starts a fight if one spots the hero. */
+  private watch(ctx: Ctx, minutes = 0): void {
+    if (!this.content.exploration?.grid || ctx.run.status !== 'active') return;
+    const where = currentExploration(ctx.run, this.content);
+    const tick = tickEnemies(this.content, where.map, where.state, minutes);
+    if (tick.spotted) startCombatFromExploration(ctx, where, tick.byNoise ? 'noise' : 'spotted', tick.spotted);
   }
 
   /** An exploration operation: only on the plan of a `map` location, with nothing else going on. */
   private explore(state: RunState, fn: (ctx: Ctx) => void): OpResult {
     return this.op(state, (ctx) => {
       const { run } = ctx;
+      if (explorationBattle(run)) throw new GameError('in_combat');
       if (!activeExploration(run)) throw new GameError('not_in_exploration');
       if (run.mode !== 'plan') throw new GameError('action_not_allowed', { mode: run.mode, action: 'explore' });
       if (run.action) throw new GameError('action_in_progress', { action: run.action.type });

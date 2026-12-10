@@ -17,10 +17,11 @@ import {
   type Point,
 } from '../../battlemap/core';
 import type { LootTables } from '../../battlemap/loot';
+import type { GridContent } from '../battle/types';
 import { GameError, type Content, type LocationDef, type RunState } from '../types';
 import { containerView, type ContainerView } from './containers';
 import { enemiesOn, placeEnemies, type SeenEnemy } from './enemies';
-import { createMapRunState, encodeExplored, findEntry, isObjectOpen, objectIndex, objectKey, openMethods, setObjectOpen, type MapRunState } from './state';
+import { createMapRunState, encodeExplored, findEntry, isObjectOpen, objectIndex, objectKey, openMethods, setObjectOpen, withCorpses, type MapRunState } from './state';
 import { cellSet, computeVisibility, updateExplored } from './vision';
 
 /** The battle maps of every `map` location (by map id) and the catalogs: static content, like the locations. */
@@ -30,6 +31,8 @@ export interface ExplorationLibrary {
   containers: ContainerCatalog;
   /** server/content/loot-tables.json: what the containers hold. */
   lootTables: LootTables;
+  /** The grid battle rules (fights that start in exploration); absent: no fight can start there. */
+  grid?: GridContent;
 }
 
 /** How far the hero may stand from a portal or a door to use it: on it or on a neighbouring cell (diagonals too). */
@@ -120,7 +123,8 @@ export function currentExploration(run: RunState, content: Pick<Content, 'locati
   const map = pos ? content.exploration?.maps.get(pos.mapId) : undefined;
   const state = pos ? run.mapStates[pos.mapId] : undefined;
   if (!pos || !location || location.mode !== 'map' || !map || !state) throw new GameError('not_in_exploration');
-  return { location, map, state };
+  // The corpses of the run are containers like the map's own.
+  return { location, map: withCorpses(map, state), state };
 }
 
 export type PortalResult = { kind: 'map'; mapId: string; entry: string } | { kind: 'zone' };

@@ -3,6 +3,7 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { LOCK_METHODS } from '../battlemap/core';
 import { TesterKitCommand } from '../engine/dev/devCommands';
+import { explorationBattle, explorationCombatView, type ExplorationCombatView } from '../engine/explore/combat';
 import { activeExploration, explorationView, type ExplorationView } from '../engine/explore/explore';
 import { LOCK_TARGETS } from '../engine/explore/locks';
 import { SEARCH_DEPTHS } from '../engine/explore/state';
@@ -74,23 +75,33 @@ export class GameService {
     });
   }
 
-  /** Like `apply`, for an exploration operation: the answer also carries the exploration (null once it ended). */
+  /**
+   * Like `apply`, for an exploration operation: the answer also carries the exploration (null once it ended or while
+   * a fight goes on). When an enemy started a fight during the action (or the hero attacked), `combatStarted` is true
+   * and `combat` is the fight.
+   */
   explore<T extends OpResult>(
     userId: number,
     runId: number,
     op: (engine: GameEngine, run: RunState) => T,
-  ): Promise<RunResponse & { exploration: ExplorationView | null } & Omit<T, keyof OpResult>> {
+  ): Promise<
+    RunResponse & { exploration: ExplorationView | null; combat?: ExplorationCombatView; combatStarted?: true } & Omit<T, keyof OpResult>
+  > {
     return this.exclusive(userId, async () => {
       const { run, events, ...extra } = op(this.engine, await this.load(userId, runId));
       await this.repos.runs.save(run);
-      const exploration = activeExploration(run) ? explorationView(run, this.content) : null;
-      return { ...this.view(run, events), exploration, ...extra };
+      // An exploration action only runs with no fight on (in_combat otherwise): a fight now started during it.
+      const combat = explorationCombatView(run, this.content);
+      const exploration = activeExploration(run) && !combat ? explorationView(run, this.content) : null;
+      return { ...this.view(run, events), exploration, ...(combat ? { combat, combatStarted: true as const } : {}), ...extra };
     });
   }
 
-  /** The current map of a `map` location (`not_in_exploration` anywhere else). */
-  async exploration(userId: number, runId: number): Promise<{ exploration: ExplorationView }> {
-    return { exploration: explorationView(await this.load(userId, runId), this.content) };
+  /** The current map of a `map` location (`not_in_exploration` anywhere else); during a fight there, the fight. */
+  async exploration(userId: number, runId: number): Promise<{ exploration: ExplorationView | null; combat?: ExplorationCombatView }> {
+    const run = await this.load(userId, runId);
+    if (explorationBattle(run)) return { exploration: null, combat: explorationCombatView(run, this.content)! };
+    return { exploration: explorationView(run, this.content) };
   }
 
   async current(userId: number): Promise<RunResponse> {
@@ -131,7 +142,17 @@ const schemas = {
   plan: z.object({ open: z.boolean() }),
   spot: z.object({ spotId: id }),
   choice: z.object({ choiceId: id }),
-  combat: z.object({ action: id, itemId: id.optional() }),
+  // In a fight that started in exploration the action is a grid battle command, with its fields.
+  combat: z.object({
+    action: id,
+    itemId: id.optional(),
+    x: z.number().int().min(0).max(63).optional(),
+    y: z.number().int().min(0).max(63).optional(),
+    target: id.optional(),
+    melee: z.boolean().optional(),
+    object: z.number().int().min(0).max(4096).optional(),
+    open: z.boolean().optional(),
+  }),
   encounter: z.object({ action: z.enum(ENCOUNTER_ACTIONS) }),
   equip: z.object({ slot: z.enum(SLOTS as [string, ...string[]]), itemId: id.nullable() }),
   use: z.object({ itemId: id }),
@@ -142,6 +163,7 @@ const schemas = {
   cancel: z.object({ how: z.enum(['stop', 'return', 'cancel']).optional() }),
   board: z.object({ type: z.enum(['days', 'coupons', 'kills', 'clears']) }),
   portal: z.object({ portalId: id }).strict(),
+  engage: z.object({ enemyUid: id }).strict(),
   // An object is referred to by its `uid` (or, on a map saved before uids, by its index in the map's `objects`).
   toggle: z.object({ objectRef: z.union([id, z.number().int().min(0).max(4096)]) }).strict(),
   move: z.object({ x: z.number().int().min(0).max(63), y: z.number().int().min(0).max(63) }).strict(),
@@ -248,8 +270,8 @@ export function gameRouter(service: GameService): Router {
   router.post(
     '/runs/:id/combat',
     asyncHandler(async (req, res) => {
-      const body = schemas.combat.parse(req.body);
-      res.json(await service.apply(user(req), runId(req), (e, run) => e.combat(run, body.action, body.itemId)));
+      const { action, itemId, ...params } = schemas.combat.parse(req.body);
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.combat(run, action, itemId, params)));
     }),
   );
 
@@ -374,6 +396,14 @@ export function gameRouter(service: GameService): Router {
       const body = schemas.take.parse(req.body);
       const which = 'all' in body ? 'all' : body.index;
       res.json(await service.explore(user(req), runId(req), (e, run) => e.take(run, body.containerId, which)));
+    }),
+  );
+
+  router.post(
+    '/runs/:id/exploration/engage',
+    asyncHandler(async (req, res) => {
+      const { enemyUid } = schemas.engage.parse(req.body);
+      res.json(await service.explore(user(req), runId(req), (e, run) => e.engage(run, enemyUid)));
     }),
   );
 
