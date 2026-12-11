@@ -90,10 +90,6 @@ export const KNOWN_MISMATCHES: readonly string[] = [
   "/art/textures/planks.webp: size 1024x1024, expected 512x512",
   "/art/textures/rust-roof.webp: size 1024x1024, expected 512x512",
   "/art/textures/swamp.webp: size 1024x1024, expected 512x512",
-  // The auto-tiled walls (agent-task-walls-1.md): their 16 tiles per style come from the art pipeline later; until
-  // then the map draws the placeholders. Take these off when walls/autotile/<style>/m00..m15.webp are in.
-  "/art/battle/objects/walls/autotile/brick/m00.webp: missing",
-  "/art/battle/objects/walls/autotile/concrete/m00.webp: missing",
 ];
 
 describe('art of the battle map catalogs', () => {
