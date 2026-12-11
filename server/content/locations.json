@@ -7,7 +7,7 @@
         { "id": "rest", "npc": "rest", "x": 40, "y": 68, "icon": "map_camp" },
         { "id": "exit", "npc": "exit", "x": 82, "y": 78, "icon": "map_exit" }
       ] },
-    { "id": "east", "kind": "hub", "type": "hub", "danger": 0, "x": 80, "y": 16, "icon": "map_hub",
+    { "id": "south", "kind": "hub", "type": "hub", "danger": 0, "x": 48, "y": 94, "icon": "map_hub",
       "spots": [
         { "id": "doctor", "npc": "doctor", "x": 70, "y": 62, "icon": "item_medkit" },
         { "id": "trader", "npc": "trader", "x": 30, "y": 32, "icon": "item_coupons" },
@@ -92,7 +92,7 @@
       ] }
   ],
   "links": [
-    ["north", "east"], ["north", "greenhouse"], ["north", "tower"], ["east", "tower"], ["east", "pump"],
+    ["north", "greenhouse"], ["north", "tower"], ["south", "den"], ["south", "mine"], ["south", "rail"],
     ["pump", "tower"], ["pump", "shoal"], ["tower", "shoal"], ["tower", "depot"], ["greenhouse", "depot"],
     ["greenhouse", "tower"], ["depot", "grove"], ["depot", "rail"], ["rail", "shoal"], ["rail", "den"],
     ["grove", "den"], ["shoal", "dock"], ["pump", "dock"], ["dock", "mine"], ["mine", "den"],

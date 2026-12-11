@@ -20,9 +20,9 @@
       "desc": "The first settled yard on the edge of the Left-Behind. People leave from here and, with luck, come back.",
       "spots": { "doctor": "The Doctor", "trader": "The Shopkeeper", "rest": "Bunks", "exit": "Out to the map" }
     },
-    "east": {
+    "south": {
       "name": "Hearth",
-      "desc": "The eastern yard by the old boiler house. Warmer here, better goods, meaner prices.",
+      "desc": "The southern yard by the old boiler house. Warmer here, better goods, meaner prices.",
       "spots": { "doctor": "The Medic", "trader": "The Buyer", "rest": "Bench by the stove", "exit": "Out to the map" }
     },
     "greenhouse": {

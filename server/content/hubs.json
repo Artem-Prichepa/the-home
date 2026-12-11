@@ -11,7 +11,7 @@
       { "id": "jacket", "mult": 1 }, { "id": "vest", "mult": 1 }, { "id": "coverall", "mult": 1.1 }
     ]
   },
-  "east": {
+  "south": {
     "buyMult": 1.05,
     "sellMult": 1.15,
     "stock": [
