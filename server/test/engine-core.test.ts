@@ -252,7 +252,7 @@ describe('run mode state machine', () => {
 
     const travelling = engine.travel(onMap, 'tower').run;
     expect(codeOf(() => engine.enterPlan(travelling))).toBe('action_not_allowed');
-    expect(codeOf(() => engine.travel(travelling, 'east'))).toBe('action_in_progress');
+    expect(codeOf(() => engine.travel(travelling, 'greenhouse'))).toBe('action_in_progress');
     expect(codeOf(() => engine.equip(travelling, 'weapon', null))).toBe('action_not_allowed');
 
     try {

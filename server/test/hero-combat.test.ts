@@ -543,9 +543,9 @@ describe('hubs: doctor, trader, death and the boards', () => {
 
   it('the two hubs have different stock and prices', () => {
     const run = makeRun();
-    expect(buyPrice(run, content, 'east', 'rifle_long')).not.toBeNull();
+    expect(buyPrice(run, content, 'south', 'rifle_long')).not.toBeNull();
     expect(buyPrice(run, content, 'north', 'rifle_long')).toBeNull();
-    expect(sellPrice(run, content, 'east', 'docs')).toBeGreaterThan(sellPrice(run, content, 'north', 'docs') as number);
+    expect(sellPrice(run, content, 'south', 'docs')).toBeGreaterThan(sellPrice(run, content, 'north', 'docs') as number);
   });
 
   it('the doctor heals for money over half an hour; payment is due at the end', () => {

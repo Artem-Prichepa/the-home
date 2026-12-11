@@ -3,6 +3,7 @@ import { loadRawContent } from '../src/content/loader';
 import { seedCatalog } from '../src/db/seed';
 import { commandFor, startCommand, TravelCommand } from '../src/engine/actions/commands';
 import { GameEngine } from '../src/engine/game';
+import { Graph } from '../src/engine/graph';
 import { Rng } from '../src/engine/rng';
 import type { RunState } from '../src/engine/types';
 import { stepChance } from '../src/engine/world/zones';
@@ -162,7 +163,24 @@ describe('Command: interrupt', () => {
   it('a new command cannot start while another one runs', () => {
     const run = engine.travel(engine.leavePlan(makeRun({ empty: true })).run, 'tower').run;
     const ctx = ctxOf(run);
-    expect(() => startCommand(ctx, TravelCommand.create(ctx, ['north', 'east']))).toThrow('action_in_progress');
+    expect(() => startCommand(ctx, TravelCommand.create(ctx, ['north', 'greenhouse']))).toThrow('action_in_progress');
+  });
+
+  it('a route saved before the map changed stops at the waypoint whose next road is gone', () => {
+    const start = engine.leavePlan(makeRun({ empty: true })).run;
+    const hours = (a: string, b: string): number => content.links.find((l) => [l.a, l.b].sort().join() === [a, b].sort().join())!.hours;
+    // A live route goes on through the waypoint...
+    const through = engine.travel(start, 'shoal').run;
+    expect(through.action?.payload.route).toEqual(['shoal']);
+    const arrived = advance(through, (hours('north', 'tower') + hours('tower', 'shoal')) * 60);
+    expect(arrived.locationId).toBe('shoal');
+    // ...but a saved one that goes on along a road no longer on the map ends the trip at the waypoint.
+    const old = engine.travel(start, 'shoal').run;
+    old.action!.payload.route = ['den'];
+    const stopped = advance(old, hours('north', 'tower') * 60);
+    expect(stopped.locationId).toBe('tower');
+    expect(stopped.edge).toBeNull();
+    expect(stopped.action).toBeNull();
   });
 });
 
@@ -230,18 +248,44 @@ describe('Road zones: entering and leaving', () => {
 });
 
 describe('Map from the brief', () => {
+  // The brief's roads, with the second hub moved to the south end (agent-task-hubs-1): its three roads
+  // (to the north hub, the tower and the pump station) became roads to the den, the mine and the rails.
   it('has exactly the 22 roads listed in the brief', () => {
     const names: Record<string, string> = {
-      Північ: 'north', Схід: 'east', Оранжерея: 'greenhouse', Вежа: 'tower', Насосна: 'pump', Мілина: 'shoal',
+      Північ: 'north', Південь: 'south', Оранжерея: 'greenhouse', Вежа: 'tower', Насосна: 'pump', Мілина: 'shoal',
       Склад: 'depot', Лісосмуга: 'grove', Колія: 'rail', Лігво: 'den', Док: 'dock', Шахта: 'mine',
     };
     const brief =
-      'Північ–Схід, Північ–Оранжерея, Північ–Вежа, Схід–Вежа, Схід–Насосна, Насосна–Вежа, Насосна–Мілина, Вежа–Мілина, ' +
+      'Південь–Лігво, Північ–Оранжерея, Північ–Вежа, Південь–Шахта, Південь–Колія, Насосна–Вежа, Насосна–Мілина, Вежа–Мілина, ' +
       'Вежа–Склад, Оранжерея–Склад, Оранжерея–Вежа, Склад–Лісосмуга, Склад–Колія, Колія–Мілина, Колія–Лігво, ' +
       'Лісосмуга–Лігво, Мілина–Док, Насосна–Док, Док–Шахта, Шахта–Лігво, Склад–Мілина, Лісосмуга–Колія';
     const expected = brief.split(', ').map((pair) => pair.split('–').map((n) => names[n]).sort().join('~')).sort();
     const actual = raw.links.map((l) => [l.a, l.b].sort().join('~')).sort();
     expect(actual).toEqual(expected);
+  });
+
+  it('the two hubs stand at opposite ends of the map and a road leads from one to the other', () => {
+    const at = (id: string) => content.locations.get(id) as NonNullable<ReturnType<typeof content.locations.get>>;
+    const hubs = content.locationList.filter((l) => l.kind === 'hub');
+    expect(hubs.map((h) => h.id).sort()).toEqual(['north', 'south']);
+    const ys = content.locationList.map((l) => l.y);
+    expect(at('north').y).toBe(Math.min(...ys));
+    expect(at('south').y).toBe(Math.max(...ys));
+    expect(content.balance.start.hubId).toBe('north');
+
+    const graph = new Graph(content);
+    // Every location is reachable from the start, and the hubs are no longer neighbours.
+    expect(graph.hopsFrom('north').size).toBe(content.locationList.length);
+    expect(graph.isAdjacent('north', 'south')).toBe(false);
+    expect(graph.neighbors('south').map((n) => n.to).sort()).toEqual(['den', 'mine', 'rail']);
+    expect(graph.neighbors('tower').map((n) => n.to).sort()).toEqual(['depot', 'greenhouse', 'north', 'pump', 'shoal']);
+    // The south hub is not reached only through the most dangerous points.
+    expect(graph.neighbors('south').some((n) => at(n.to).danger < 4)).toBe(true);
+
+    // The fastest road between the hubs takes well under a day.
+    const route = graph.path('north', 'south');
+    expect(route).not.toBeNull();
+    expect(graph.routeHours(route as string[])).toBeLessThan(24);
   });
 
   it('saving throws in content cover Constitution, Dexterity and Perception', () => {

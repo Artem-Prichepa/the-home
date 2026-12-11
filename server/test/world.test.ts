@@ -226,7 +226,7 @@ describe('zones and road events', () => {
     expect(seg).toHaveLength(1);
     expect(seg[0].t1).toBe(1);
     expect(seg[0].t0).toBeGreaterThan(0.4);
-    expect(roadSegments('north', 'east', zones, graph, run.elapsedMinutes, content.balance)).toHaveLength(0);
+    expect(roadSegments('south', 'den', zones, graph, run.elapsedMinutes, content.balance)).toHaveLength(0);
   });
 
   it('the per-step chance is derived from the hourly rate and does not depend on the step size', () => {
@@ -423,7 +423,7 @@ describe('fog of war', () => {
     addUnit(run, 'mutants', 'den');
     addUnit(run, 'mercs', 'greenhouse');
     const seen = visibleLocations(run, content, graph);
-    expect([...seen].sort()).toEqual(['dock', 'east', 'greenhouse', 'north', 'tower'].sort());
+    expect([...seen].sort()).toEqual(['dock', 'greenhouse', 'north', 'tower'].sort());
     const view = buildRunView(run, content);
     expect(view.world.camps.map((c) => c.locationId).sort()).toEqual(['dock', 'tower']);
     expect(view.world.units.map((u) => u.at)).toEqual(['greenhouse']);
