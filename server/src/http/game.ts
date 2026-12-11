@@ -10,7 +10,18 @@ import { LOCK_TARGETS } from '../engine/explore/locks';
 import { SEARCH_DEPTHS } from '../engine/explore/state';
 import { GameEngine, type OpResult } from '../engine/game';
 import { compareGear, type GearComparison } from '../engine/hero/gear';
-import { CUSTOM_CLASS, ENCOUNTER_ACTIONS, GameError, SLOTS, STATS, type Content, type DomainEvent, type RunState } from '../engine/types';
+import { availableSpecializations, chosenSpecializations, pendingSpecialization } from '../engine/hero/specializations';
+import {
+  CUSTOM_CLASS,
+  ENCOUNTER_ACTIONS,
+  GameError,
+  SLOTS,
+  STATS,
+  type Content,
+  type DomainEvent,
+  type RunState,
+  type SpecializationDef,
+} from '../engine/types';
 import { buildContentView, buildRunView, type RunView } from '../engine/view';
 import { ActiveRunExistsError, type LeaderboardType, type Repositories } from '../repo/interfaces';
 import { loadWorldConfig } from '../content/world';
@@ -159,6 +170,23 @@ export class GameService {
     return compareGear(await this.load(userId, runId), this.content, slot, itemId);
   }
 
+  /**
+   * The specializations of the run's hero (GET, changes nothing): the pending level of choice (null: none), what can
+   * be picked now (two of the hero's class) and what was picked, as whole definitions.
+   */
+  async specializations(
+    userId: number,
+    runId: number,
+  ): Promise<{ classId: string; pending: number | null; available: SpecializationDef[]; chosen: SpecializationDef[] }> {
+    const run = await this.load(userId, runId);
+    return {
+      classId: run.misc.classId ?? CUSTOM_CLASS,
+      pending: pendingSpecialization(run, this.content),
+      available: availableSpecializations(run, this.content),
+      chosen: chosenSpecializations(run, this.content),
+    };
+  }
+
   /** The class catalog for the new-run screen, with the numbers of the own (`custom`) allocation. */
   classes() {
     const h = this.content.balance.hero;
@@ -240,6 +268,7 @@ const schemas = {
   use: z.object({ itemId: id }),
   levelup: z.object({ stat: z.enum(STATS).optional() }),
   stat: z.object({ stat: z.enum(STATS) }).strict(),
+  specialization: z.object({ id: z.string().min(1).max(48) }).strict(),
   npc: z.object({ npcId: id, action: id, itemId: id.optional(), qty: z.number().int().min(1).max(999).optional() }),
   camp: z.object({ hours: z.number().int().min(1).max(24) }),
   cancel: z.object({ how: z.enum(['stop', 'return', 'cancel']).optional() }),
@@ -403,6 +432,23 @@ export function gameRouter(service: GameService): Router {
     asyncHandler(async (req, res) => {
       const { stat } = schemas.stat.parse(req.body);
       res.json(await service.apply(user(req), runId(req), (e, run) => e.raiseStat(run, stat)));
+    }),
+  );
+
+  // Specializations (levels 4 and 8): what the hero can pick now, and the pick (class, level and `requires` are checked
+  // by the engine; a second pick of a level is refused).
+  router.get(
+    '/runs/:id/specializations',
+    asyncHandler(async (req, res) => {
+      res.json(await service.specializations(user(req), runId(req)));
+    }),
+  );
+
+  router.post(
+    '/runs/:id/specialization',
+    asyncHandler(async (req, res) => {
+      const { id: specId } = schemas.specialization.parse(req.body);
+      res.json(await service.apply(user(req), runId(req), (e, run) => e.chooseSpecialization(run, specId)));
     }),
   );
 
