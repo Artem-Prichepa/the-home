@@ -134,12 +134,14 @@ export function startBattle(env: BattleEnv, setup: BattleSetup): BattleState {
     deltas: {},
     log: [],
   };
-  // Initiative: d20 + Dexterity modifier (value - 10), all from the first roll source of the battle.
+  // Initiative: d20 + Dexterity modifier (value - 10) and, for the hero, the specializations' initiative bonus; all
+  // from the first roll source of the battle.
   const rng = deriveRng(setup.seed, 0);
   for (const c of combatants) {
     const d20 = rng.d(20);
-    c.initiative = d20 + c.dexMod;
-    addLog(env, battle, { kind: 'initiative', who: c.id, d20, mod: c.dexMod, total: c.initiative });
+    const mod = c.dexMod + (c.side === 'hero' ? sheet.bonuses.initiative : 0);
+    c.initiative = d20 + mod;
+    addLog(env, battle, { kind: 'initiative', who: c.id, d20, mod, total: c.initiative });
   }
   battle.order = initiativeOrder(combatants);
   beginTurn(env, battle);

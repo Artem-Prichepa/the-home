@@ -30,6 +30,8 @@ export interface Strike {
   /** Attack bonus without the range and multiple-attack penalties. */
   parts: RollPart[];
   rollType: RollRecord['type'];
+  /** Naturals below 20 that also count as a 20 (the hero's specialization; 0 for enemies). */
+  critRange: number;
 }
 
 /** The hero's weapon as the grid sees it (null for bare hands). */
@@ -55,6 +57,7 @@ export function strikeOf(env: BattleEnv, actor: Combatant, melee?: boolean): Str
       damageBonus: actor.enemy.damageBonus,
       parts: [{ key: 'attack', value: actor.enemy.attackBonus }],
       rollType: 'enemy_attack',
+      critRange: 0,
     };
   }
   const sheet = heroSheet(ctx.run, ctx.content);
@@ -70,8 +73,10 @@ export function strikeOf(env: BattleEnv, actor: Combatant, melee?: boolean): Str
         { key: 'level', value: sheet.level },
         { key: 'gear', value: sheet.attackBonus },
         { key: 'penalty', value: -sheet.dexPenalty },
+        { key: 'spec', value: sheet.bonuses.rangedAttack },
       ],
       rollType: 'attack',
+      critRange: sheet.bonuses.rangedCritRange,
     };
   }
   const armed = weapon?.tags.includes('melee') ? weapon : null;
@@ -85,8 +90,10 @@ export function strikeOf(env: BattleEnv, actor: Combatant, melee?: boolean): Str
       { key: 'str', value: sheet.mods.str },
       { key: 'level', value: sheet.level },
       { key: 'gear', value: armed ? sheet.attackBonus : sheet.attackBonus - potency },
+      { key: 'spec', value: sheet.bonuses.meleeAttack },
     ],
     rollType: 'melee',
+    critRange: sheet.bonuses.meleeCritRange,
   };
 }
 
@@ -199,6 +206,7 @@ class AttackCommand extends BattleCommand {
         { key: 'map', value: -maps[Math.min(battle.attacksThisTurn, maps.length - 1)] },
       ],
       target: armor + rules.coverAc[cover],
+      critRange: strike.critRange,
     });
     battle.attacksThisTurn += 1;
     const gun = strike.firearm;

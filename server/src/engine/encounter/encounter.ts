@@ -36,8 +36,8 @@ function groupNotice(ctx: Ctx, enc: EncounterState): number {
 }
 
 /**
- * The hero's stealth modifiers: Dexterity, level, cover, darkness, a successful hide, and penalties
- * for clumsy armour, for having been noticed and for walking straight into the group.
+ * The hero's stealth modifiers: Dexterity, level, cover, darkness, a successful hide, the specializations' stealth
+ * bonus, and penalties for clumsy armour, for having been noticed and for walking straight into the group.
  */
 function stealthParts(ctx: Ctx, enc: EncounterState, coverMult: number, withNoticedPenalty: boolean): RollPart[] {
   const cfg = cfgOf(ctx);
@@ -52,6 +52,7 @@ function stealthParts(ctx: Ctx, enc: EncounterState, coverMult: number, withNoti
     { key: 'penalty', value: -sheet.dexPenalty },
     { key: 'noticed', value: withNoticedPenalty && enc.noticed ? -cfg.noticedPenalty : 0 },
     { key: 'walk_in', value: enc.arrivedBy === 'player' && enc.round === 0 ? -cfg.walkInPenalty : 0 },
+    { key: 'spec', value: sheet.bonuses.stealth },
   ];
 }
 
@@ -177,6 +178,7 @@ export class AmbushStrategy implements EncounterActionStrategy {
       { key: 'ranged', value: ranged ? cfg.ambush.rangedBonus : 0 },
       { key: 'hidden', value: enc.phase === 'hiding' ? cfg.hiddenBonus : 0 },
       { key: 'penalty', value: -sheet.dexPenalty },
+      { key: 'spec', value: sheet.bonuses.stealth },
     ];
   }
 
@@ -248,6 +250,7 @@ export class FleeStrategy implements EncounterActionStrategy {
       { key: 'hidden', value: enc.phase === 'hiding' ? cfg.hiddenBonus : 0 },
       { key: 'penalty', value: -sheet.dexPenalty },
       { key: 'noticed', value: enc.noticed ? -cfg.noticedPenalty : 0 },
+      { key: 'spec', value: sheet.bonuses.escape },
     ];
   }
 
@@ -300,6 +303,7 @@ export class ParleyStrategy implements EncounterActionStrategy {
     return [
       { key: 'cha', value: sheet.mods.cha },
       { key: 'level', value: sheet.level },
+      { key: 'spec', value: sheet.bonuses.parley },
     ];
   }
 

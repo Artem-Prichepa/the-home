@@ -6,10 +6,16 @@
  * the hero is a later step), and nothing moves or attacks yet (no enemy AI).
  */
 import type { BattleMap, Point } from '../../battlemap/core';
-import type { Content } from '../types';
+import { heroSheet } from '../hero/stats';
+import type { Content, RunState } from '../types';
 import { visibleNow } from './explore';
 import type { MapRunState } from './state';
 import { cellSet } from './vision';
+
+/** The radius of a noise the hero makes, with the specializations' `noise` bonus (negative is quieter, never below 0). */
+export function quieter(run: RunState, content: Content, radius: number): number {
+  return Math.max(0, radius + heroSheet(run, content).bonuses.noise);
+}
 
 /** Chebyshev distance in cells. */
 const cells = (a: Point, b: Point): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));

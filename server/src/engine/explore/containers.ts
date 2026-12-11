@@ -16,7 +16,7 @@ import { GameError, type Content, type RunState } from '../types';
 import { currentExploration, distanceToRect, REACH, stillExploring } from './explore';
 import { generateLoot, lootPool, lootRng, type LootItem, type LootPool } from './loot';
 import type { SpendTime } from './move';
-import { heroNoise } from './noise';
+import { heroNoise, quieter } from './noise';
 import { keyedRng } from './seed';
 import { openMethods, type ContainerItem, type ContainerRunState, type MapRunState, type SearchDepth } from './state';
 
@@ -134,7 +134,7 @@ export function searchContainer(run: RunState, content: Content, mapId: string, 
   const record = state.containers[containerId]!;
   record.searched = mode === 'normal' || record.searched === 'normal' ? 'normal' : 'quick';
   record.opened = true;
-  const noise = cfg[mode].noiseRadius;
+  const noise = quieter(run, content, cfg[mode].noiseRadius);
   heroNoise(content, map, state, noise);
   return { containerId, mode, minutes: applied, found: seen(items).filter((l) => !before[l.index]), noise, interrupted: false };
 }

@@ -140,6 +140,7 @@ function checkCampAttack(ctx: Ctx, rng: Rng): void {
     parts: [
       { key: 'per', value: sheet.mods.per },
       { key: 'level', value: sheet.level },
+      { key: 'spec', value: sheet.bonuses.watch },
     ],
     target: content.balance.camp.attack.surpriseDcBase + 2 * danger,
   });

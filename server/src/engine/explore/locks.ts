@@ -23,7 +23,7 @@ import { GameError, type Content, type Degree, type RollRecord, type RunState, t
 import { ensureContents, findContainer } from './containers';
 import { currentExploration, distanceToRect, REACH, stillExploring } from './explore';
 import type { SpendTime } from './move';
-import { heroNoise } from './noise';
+import { heroNoise, quieter } from './noise';
 import { isObjectOpen, objectIndex, objectKey, openMethods, type LockRunState, type MapRunState } from './state';
 
 export const LOCK_TARGETS = ['container', 'door', 'portal'] as const;
@@ -179,6 +179,7 @@ export function unlock(run: RunState, content: Content, target: LockTarget, meth
         { key: stat, value: sheet.mods[stat] },
         { key: 'level', value: sheet.level },
         { key: 'penalty', value: stat === 'dex' ? -sheet.dexPenalty : 0 },
+        { key: 'spec', value: sheet.bonuses.lockpick },
       ],
       target: lockDc(cfg, r.lock, method, r.rarity),
     });
@@ -217,7 +218,7 @@ export function unlock(run: RunState, content: Content, target: LockTarget, meth
       result.closed = true;
     }
   }
-  result.noise = lockNoise(cfg, method, degree);
+  result.noise = quieter(run, content, lockNoise(cfg, method, degree));
   heroNoise(content, map, state, result.noise);
   return result;
 }

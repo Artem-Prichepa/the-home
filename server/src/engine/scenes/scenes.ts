@@ -245,6 +245,7 @@ export function choose(ctx: Ctx, rng: Rng, choiceId: string): void {
         { key: 'level', value: sheet.level },
         { key: 'resist', value: choice.check.save ? sheet.anomalyResist : 0 },
         { key: 'penalty', value: stat === 'dex' ? -sheet.dexPenalty : 0 },
+        { key: 'spec', value: sheet.bonuses[`scene_${stat}`] },
       ],
       target: sceneDc(run, content, scene, choice),
     });

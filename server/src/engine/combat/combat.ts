@@ -87,8 +87,10 @@ class AttackStrategy implements CombatActionStrategy {
           { key: 'gear', value: sheet.attackBonus },
           { key: 'aim', value: combat.aim ? cfg.aimBonus : 0 },
           { key: 'penalty', value: -sheet.dexPenalty },
+          { key: 'spec', value: sheet.bonuses.rangedAttack },
         ],
         target: combat.enemy.ac,
+        critRange: sheet.bonuses.rangedCritRange,
       }),
     );
     strike(turn, roll, sheet.weapon?.weapon?.damageDice ?? ctx.content.balance.hero.unarmedDice, 0);
@@ -128,8 +130,10 @@ class MeleeStrategy implements CombatActionStrategy {
           { key: 'level', value: sheet.level },
           { key: 'gear', value: gear },
           { key: 'aim', value: combat.aim ? cfg.aimBonus : 0 },
+          { key: 'spec', value: sheet.bonuses.meleeAttack },
         ],
         target: combat.enemy.ac,
+        critRange: sheet.bonuses.meleeCritRange,
       }),
     );
     strike(turn, roll, armed && weapon ? weapon.damageDice : ctx.content.balance.hero.unarmedDice, sheet.mods.str);
@@ -208,6 +212,7 @@ class FleeStrategy implements CombatActionStrategy {
           { key: 'dex', value: sheet.mods.dex },
           { key: 'level', value: sheet.level },
           { key: 'penalty', value: -sheet.dexPenalty },
+          { key: 'spec', value: sheet.bonuses.escape },
         ],
         target: combat.enemy.fleeDc,
       }),
@@ -279,6 +284,7 @@ export function startCombat(ctx: Ctx, rng: Rng, enemy: CombatEnemy, opts: StartC
       { key: 'per', value: sheet.mods.per },
       { key: 'level', value: sheet.level },
       { key: 'ambush', value: opts.initiativeBonus ?? 0 },
+      { key: 'spec', value: sheet.bonuses.initiative },
     ],
     target: enemyInit,
   });
