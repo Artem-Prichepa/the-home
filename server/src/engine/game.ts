@@ -1,4 +1,5 @@
 import { advanceCore } from './advance';
+import { advanceUntil, type AdvanceUntilMode, type AdvanceUntilOutcome } from './advanceUntil';
 import { clockStateOf, isNight, setSpeed } from './clock';
 import type { DevCommand } from './dev/devCommands';
 import { createCtx, type Ctx } from './events';
@@ -34,6 +35,8 @@ export interface AdvanceResult extends OpResult {
   /** Game minutes that actually passed (less than requested when something paused the clock). */
   applied: number;
 }
+
+export type AdvanceUntilResult = OpResult & AdvanceUntilOutcome;
 
 /**
  * Facade of the engine. Every method is a pure function of (state, input): it works on a copy of the
@@ -160,6 +163,21 @@ export class GameEngine {
       applied = advanceCore(ctx, Math.min(minutes, max));
     });
     return { ...result, applied };
+  }
+
+  /**
+   * Fast-forward to an event (engine/advanceUntil): until the travel arrives, until something needs attention, or
+   * until morning; at most `time.maxAdvanceMinutes` per call. Works on a manually paused clock (and keeps the pause);
+   * a blocked clock (fight, scene, level-up...) refuses with clock_blocked, no travel with no_travel.
+   */
+  advanceUntil(state: RunState, mode: AdvanceUntilMode): AdvanceUntilResult {
+    let outcome: AdvanceUntilOutcome | null = null;
+    const result = this.op(state, (ctx) => {
+      syncAutoPause(ctx.run, this.content);
+      if (ctx.run.autoPause) throw new GameError('clock_blocked', { reason: ctx.run.autoPause });
+      outcome = advanceUntil(ctx, mode);
+    });
+    return { ...result, ...outcome! };
   }
 
   setClock(state: RunState, input: { paused?: boolean; speed?: number }): OpResult {

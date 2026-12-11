@@ -7,7 +7,8 @@
     "speeds": [1, 2, 4, 8],
     "nightStartHour": 22,
     "nightEndHour": 5,
-    "startHour": 8
+    "startHour": 8,
+    "morningHour": 6
   },
   "exploration": {
     "minutesPerCell": 1,
@@ -49,7 +50,9 @@
     "modal": true,
     "threat": false,
     "autoSlowOnThreat": true,
-    "encounter": true
+    "encounter": true,
+    "hpThreshold": 0.4,
+    "nightfall": true
   },
   "groupEncounter": {
     "stealthDcBase": 10,

@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { LOCK_METHODS } from '../battlemap/core';
+import { ADVANCE_UNTIL_MODES, type AdvanceUntilMode, type AdvanceUntilOutcome } from '../engine/advanceUntil';
 import { TesterKitCommand } from '../engine/dev/devCommands';
 import { explorationBattle, explorationCombatView, type ExplorationCombatView } from '../engine/explore/combat';
 import { activeExploration, explorationView, type ExplorationView } from '../engine/explore/explore';
@@ -108,6 +109,20 @@ export class GameService {
   }
 
   /**
+   * The fast-forward (engine/advanceUntil). It is the player's request to skip time, so the real-time allowance of the
+   * clock tick does not apply; it is bounded by `time.maxAdvanceMinutes` per call instead. The paid-for moment of the
+   * clock is reset to now, so the ordinary ticks after it do not catch up on the time of the skip.
+   */
+  advanceUntil(userId: number, runId: number, mode: AdvanceUntilMode): Promise<RunResponse & AdvanceUntilOutcome> {
+    return this.exclusive(userId, async () => {
+      const { run, events, stoppedBecause, detail, minutesAdvanced } = this.engine.advanceUntil(await this.load(userId, runId), mode);
+      run.misc.clockSyncedAt = this.now();
+      await this.repos.runs.save(run);
+      return { ...this.view(run, events), stoppedBecause, detail, minutesAdvanced };
+    });
+  }
+
+  /**
    * Like `apply`, for an exploration operation: the answer also carries the exploration (null once it ended or while
    * a fight goes on). When an enemy started a fight during the action (or the hero attacked), `combatStarted` is true
    * and `combat` is the fight.
@@ -202,6 +217,7 @@ const id = z.string().min(1).max(64);
 const schemas = {
   create: z.object({ stats: statsSchema.optional(), classId: z.string().min(1).max(32).optional(), force: z.boolean().optional() }),
   advance: z.object({ minutes: z.number().int().min(1).max(1440) }),
+  advanceUntil: z.object({ mode: z.enum(ADVANCE_UNTIL_MODES) }).strict(),
   clock: z.object({ paused: z.boolean().optional(), speed: z.number().int().optional() }),
   travel: z.object({ to: id }),
   plan: z.object({ open: z.boolean() }),
@@ -298,6 +314,14 @@ export function gameRouter(service: GameService): Router {
     asyncHandler(async (req, res) => {
       const { minutes } = schemas.advance.parse(req.body);
       res.json(await service.advance(user(req), runId(req), minutes));
+    }),
+  );
+
+  router.post(
+    '/runs/:id/advance-until',
+    asyncHandler(async (req, res) => {
+      const { mode } = schemas.advanceUntil.parse(req.body);
+      res.json(await service.advanceUntil(user(req), runId(req), mode));
     }),
   );
 
