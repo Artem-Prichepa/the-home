@@ -13,6 +13,7 @@ import { validateBattleMap, validateCatalog, type MapIssue } from '../src/battle
 import { battleMapEditorEnabled } from '../src/config';
 import { createMemoryRepositories } from '../src/repo/memory';
 import { createServer } from '../src/server';
+import { FIXTURE_MAPS_DIR } from './fixtures';
 
 const catalogResult = validateCatalog(JSON.parse(fs.readFileSync(path.join(BATTLEMAPS_DIR, CATALOG_FILE), 'utf8')));
 if (!catalogResult.ok) throw new Error(`objects.json: ${JSON.stringify(catalogResult.issues)}`);
@@ -443,7 +444,8 @@ describe('battle map dev API (HTTP)', () => {
 
   beforeAll(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'battlemaps-api-'));
-    for (const f of [CATALOG_FILE, 'depot-1.json']) fs.copyFileSync(path.join(BATTLEMAPS_DIR, f), path.join(dir, f));
+    fs.copyFileSync(path.join(BATTLEMAPS_DIR, CATALOG_FILE), path.join(dir, CATALOG_FILE));
+    fs.copyFileSync(path.join(FIXTURE_MAPS_DIR, 'depot-1.json'), path.join(dir, 'depot-1.json'));
     on = await listen(await createServer(createMemoryRepositories(), { jwtSecret: 'test', battleMapsDir: dir }));
     off = await listen(await createServer(createMemoryRepositories(), { jwtSecret: 'test', battleMapsDir: null }));
   });

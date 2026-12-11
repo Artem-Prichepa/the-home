@@ -33,6 +33,7 @@ import { buildContent, loadBalance, loadRawContent, validateContent, type RawCon
 import { buildContentView } from '../src/engine/view';
 import { createMemoryRepositories } from '../src/repo/memory';
 import { createServer } from '../src/server';
+import { FIXTURE_MAPS_DIR } from './fixtures';
 
 const readJson = (file: string): unknown => JSON.parse(fs.readFileSync(file, 'utf8'));
 
@@ -82,8 +83,8 @@ const withPortal = (p: Partial<MapPortal>) => exploreMap({ portals: [{ ...explor
 const withContainers = (...list: MapContainer[]) => exploreMap({ containers: list });
 
 describe('battle map v2: what passes', () => {
-  it('a version 1 map still reads and validates (depot-1, no migration of the file)', () => {
-    const depot = readJson(path.join(BATTLEMAPS_DIR, 'depot-1.json')) as BattleMap;
+  it('a version 1 map still reads and validates (the depot-1 sample, no migration of the file)', () => {
+    const depot = readJson(path.join(FIXTURE_MAPS_DIR, 'depot-1.json')) as BattleMap;
     expect(depot.version).toBe(1);
     expect(check(depot)).toMatchObject({ ok: true, issues: [], warnings: [] });
     expect(check({ ...depot, version: 3 }).issues.map((i) => i.code)).toEqual(['schema']);
@@ -274,7 +275,8 @@ describe('battle map v2: saving', () => {
     let store: BattleMapStore;
     beforeAll(() => {
       dir = fs.mkdtempSync(path.join(os.tmpdir(), 'battlemaps-v2-'));
-      for (const f of [CATALOG_FILE, CONTAINERS_FILE, 'depot-1.json']) fs.copyFileSync(path.join(BATTLEMAPS_DIR, f), path.join(dir, f));
+      for (const f of [CATALOG_FILE, CONTAINERS_FILE]) fs.copyFileSync(path.join(BATTLEMAPS_DIR, f), path.join(dir, f));
+      fs.copyFileSync(path.join(FIXTURE_MAPS_DIR, 'depot-1.json'), path.join(dir, 'depot-1.json'));
       store = new BattleMapStore(dir);
     });
     afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));

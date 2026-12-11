@@ -7,6 +7,7 @@ import { loadGridContent } from '../src/content/loader';
 import { startBattle, type BattleSetup } from '../src/engine/battle/battle';
 import type { BattleEnv, BattleState } from '../src/engine/battle/types';
 import type { CombatEnemy, RunState } from '../src/engine/types';
+import { FIXTURE_MAPS_DIR } from './fixtures';
 import { content, ctxOf, makeRun } from './helpers';
 
 export const grid = loadGridContent();
@@ -29,8 +30,9 @@ export const testCatalog: BattleCatalog = {
   ],
 };
 
+/** The version 1 sample `depot-1` (test fixture): the field of the whole-battle tests and their fixed seeds. */
 export function loadDepot(): BattleMap {
-  const result = validateBattleMap(readJson('depot-1.json'), realCatalog);
+  const result = validateBattleMap(JSON.parse(fs.readFileSync(path.join(FIXTURE_MAPS_DIR, 'depot-1.json'), 'utf8')), realCatalog);
   if (!result.ok) throw new Error('depot-1.json is broken');
   return result.map;
 }
