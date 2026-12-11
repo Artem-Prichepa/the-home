@@ -16,6 +16,7 @@
     "sim": "tsx src/sim/sim.ts",
     "sim:duel": "tsx src/sim/duel.ts",
     "sim:grid-duel": "tsx src/sim/grid-duel.ts",
+    "maps:autowall": "tsx src/tools/maps-autowall.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "eslint ."
