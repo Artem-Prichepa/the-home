@@ -108,7 +108,8 @@ export class TravelCommand extends Command {
     const route = (this.state.payload.route as string[]) ?? [];
     const blocked =
       !isHub(content, at) && unitsAt(run, at).some((u) => hostileToPlayer(u.kind) && !isOnCooldown(run, `unit:${u.id}`));
-    if (route.length && !blocked) {
+    // A route saved before the map changed may go on along a road that no longer exists: the trip ends here then.
+    if (route.length && !blocked && ctx.graph.isAdjacent(at, route[0])) {
       // Pass through the waypoint and take the next road.
       const next = route[0];
       const total = ctx.graph.hours(at, next) * 60;
