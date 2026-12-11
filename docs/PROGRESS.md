@@ -342,3 +342,8 @@
   - Герой 1-го рівня зі стартом класу проти 1–2 ворогів небезпеки 1 на справжньому рушії сітки.
   - Три карти-фікстури, політики `attack`, `smart`, `retreat`; `--json`, `--baseline`; тест детермінізму.
   - Базові цифри — у `docs/BALANCE_BASELINE.md`, перевірки ініціативи, `maxLevelShift` і пістолета — у `DECISIONS.md`.
+- [x] Спеціалізації класів на 4-му й 8-му рівнях (`agent-task-specializations-1.md`): лише сервер, без клієнтського UI й репутації фракцій; характеристики й стартові набори класів не змінені.
+  - Дані `server/content/specializations.json`: по 2 на рівень для шести класів і нейтральний набір для `custom`; ліміти ефектів у тому самому файлі.
+  - Ефекти — шар `SpecializationLayer` у наявному декораторі характеристик; кидки отримують частину `spec`.
+  - Колонка `runs.specializations_json`, міграція `20261211130000_specializations` (не розгорнута). API: `GET /api/runs/:id/specializations`, `POST /api/runs/:id/specialization`.
+  - Перевірено: lint, typecheck, test (`test/specializations.test.ts`), build, e2e; `sim:duel` до й після збігається до цифри.
