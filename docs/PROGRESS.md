@@ -347,3 +347,6 @@
   - Ефекти — шар `SpecializationLayer` у наявному декораторі характеристик; кидки отримують частину `spec`.
   - Колонка `runs.specializations_json`, міграція `20261211130000_specializations` (не розгорнута). API: `GET /api/runs/:id/specializations`, `POST /api/runs/:id/specialization`.
   - Перевірено: lint, typecheck, test (`test/specializations.test.ts`), build, e2e; `sim:duel` до й після збігається до цифри.
+- [x] Два хаби на протилежних кінцях карти (`agent-task-hubs-1.md`): `north` (40, 10) нагорі, другий хаб — `south` (48, 94) унизу між Лігвом і Шахтою, дороги до Лігва, Шахти й Колії; шлях між хабами 8 год.
+  - Id `east` → `south`, міграція `20261211140000_hub_south` для старих забігів (не розгорнута, перевірена на PGlite). Арт, бойовий баланс і бойові карти не змінені.
+  - Перевірено: lint, typecheck, test, build, e2e; `npm run sim` до й після — у `DECISIONS.md`.
