@@ -4,12 +4,12 @@ import {
   catalogIndex,
   CELL_PX,
   footprint,
-  objectState,
   type BattleCatalog,
   type BattleMap,
   type MapObject,
   type Point,
 } from '../../../server/src/battlemap/core';
+import { autoWallMasks, drawnSprite, MASK, tileName } from '../../../server/src/battlemap/autotile';
 import ui from '../components/ui.module.css';
 import { mapSpriteUrls, placeholderColor, useSpritePreload } from './sprites';
 /** A tinted cell drawn above the map: passability, cover, zones, reach of a move, targets... */
@@ -45,8 +45,34 @@ export interface BattleMapViewProps {
 /** A picture URL, or `null` when it is missing or failed to load (the placeholder is drawn then). */
 type PictureOf = (url: string | undefined) => string | null;
 
-/** One placed object: its sprite, rotated around the centre of its footprint, or a coloured placeholder. */
-function drawObject(obj: MapObject, key: string, catalog: BattleCatalog, picture: PictureOf, opacity = 1) {
+/**
+ * Placeholder of an auto-tiled wall whose tile is not there yet: the cell, a dark edge on every side without a wall
+ * neighbour (where the tile will have its outline and shadow) and the tile name, so the joins show before the art.
+ */
+function autoWallPlaceholder(obj: MapObject, key: string, mask: number, opacity: number) {
+  const left = obj.x * CELL_PX;
+  const top = obj.y * CELL_PX;
+  const edge = 6;
+  const open = (bit: number) => (mask & bit) === 0;
+  return (
+    <g key={key} opacity={opacity}>
+      <rect x={left} y={top} width={CELL_PX} height={CELL_PX} fill={placeholderColor(obj.id, 40)} />
+      {open(MASK.up) && <rect x={left} y={top} width={CELL_PX} height={edge} fill="#141416" />}
+      {open(MASK.right) && <rect x={left + CELL_PX - edge} y={top} width={edge} height={CELL_PX} fill="#141416" />}
+      {open(MASK.down) && <rect x={left} y={top + CELL_PX - edge} width={CELL_PX} height={edge} fill="#141416" />}
+      {open(MASK.left) && <rect x={left} y={top} width={edge} height={CELL_PX} fill="#141416" />}
+      <text x={left + CELL_PX / 2} y={top + CELL_PX / 2 + 4} fontSize={11} textAnchor="middle" fill="#f2f2f4">
+        {tileName(mask)}
+      </text>
+    </g>
+  );
+}
+
+/**
+ * One placed object: its sprite, rotated around the centre of its footprint, or a coloured placeholder. An
+ * auto-tiled wall gets the tile of its mask (`mask`, computed from its neighbours) and is never rotated.
+ */
+function drawObject(obj: MapObject, key: string, catalog: BattleCatalog, picture: PictureOf, opacity = 1, mask?: number) {
   const def = catalogIndex(catalog).objects.get(obj.id);
   if (!def) {
     return (
@@ -58,9 +84,15 @@ function drawObject(obj: MapObject, key: string, catalog: BattleCatalog, picture
       </g>
     );
   }
+  const url = picture(drawnSprite(obj, def, mask));
+  if (mask !== undefined) {
+    return url ? (
+      <image key={key} opacity={opacity} href={url} x={obj.x * CELL_PX} y={obj.y * CELL_PX} width={CELL_PX} height={CELL_PX} preserveAspectRatio="none" />
+    ) : (
+      autoWallPlaceholder(obj, key, mask, opacity)
+    );
+  }
   const { w, h } = footprint(def, obj.rot);
-  const state = objectState(obj, def);
-  const url = picture(state.sprite);
   const left = obj.x * CELL_PX;
   const top = obj.y * CELL_PX;
   const bw = def.footprint.w * CELL_PX;
@@ -105,8 +137,10 @@ const GroundRow = memo(function GroundRow({ row, y, catalog, picture }: { row: s
   );
 });
 
-const ObjectsLayer = memo(function ObjectsLayer({ objects, catalog, picture }: { objects: MapObject[]; catalog: BattleCatalog; picture: PictureOf }) {
-  return <g>{objects.map((obj, i) => drawObject(obj, `o${i}`, catalog, picture))}</g>;
+const ObjectsLayer = memo(function ObjectsLayer({ objects, width, height, catalog, picture }: { objects: MapObject[]; width: number; height: number; catalog: BattleCatalog; picture: PictureOf }) {
+  // The masks of auto-tiled walls follow the objects: placing or erasing a wall redraws its neighbours too.
+  const masks = useMemo(() => autoWallMasks({ width, height, objects }, catalog), [objects, width, height, catalog]);
+  return <g>{objects.map((obj, i) => drawObject(obj, `o${i}`, catalog, picture, 1, masks.get(i)))}</g>;
 });
 
 const GridLayer = memo(function GridLayer({ width, height }: { width: number; height: number }) {
@@ -221,7 +255,7 @@ export function BattleMapView({
             <GroundRow key={y} row={row} y={y} catalog={catalog} picture={picture} />
           ))}
         </g>
-        <ObjectsLayer objects={map.objects} catalog={catalog} picture={picture} />
+        <ObjectsLayer objects={map.objects} width={map.width} height={map.height} catalog={catalog} picture={picture} />
         {showGrid && <GridLayer width={map.width} height={map.height} />}
         <OverlayLayer overlays={overlays} />
         {children}

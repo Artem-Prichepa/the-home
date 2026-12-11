@@ -13,6 +13,7 @@ const TOOL_ICON: Partial<Record<Tool, IconName>> = {
   paint: 'paint',
   fill: 'fill',
   erase: 'erase',
+  wall: 'wall',
   object: 'object',
   select: 'select',
   rotate: 'rotate',

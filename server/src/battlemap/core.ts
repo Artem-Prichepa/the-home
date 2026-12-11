@@ -354,6 +354,51 @@ export function spriteId(path: string): string {
   return dot > 0 ? file.slice(0, dot) : file;
 }
 
+/** Auto-tiled walls (see ./autotile): one tile for each of the 16 masks of side neighbours. */
+export const MASK_COUNT = 16;
+
+/** `wall-<style>-auto`, the style in group 1. */
+export const AUTO_WALL_RE = /^wall-([a-z0-9]+)-auto$/;
+
+export function isAutoWall(id: string): boolean {
+  return AUTO_WALL_RE.test(id);
+}
+
+/** Style of an auto-tiled wall (`brick` of `wall-brick-auto`), or null for any other object. */
+export function autoWallStyle(id: string): string | null {
+  return AUTO_WALL_RE.exec(id)?.[1] ?? null;
+}
+
+export function autoWallId(style: string): string {
+  return `wall-${style}-auto`;
+}
+
+/** `m00` … `m15`. */
+export function tileName(mask: number): string {
+  return `m${String(mask).padStart(2, '0')}`;
+}
+
+/** Picture of the tile of a mask, beside the catalog sprite (`…/m00.webp` → `…/m05.webp`). */
+export function autotileSprite(def: Pick<ObjectDef, 'sprite'>, mask: number): string {
+  const slash = def.sprite.lastIndexOf('/');
+  const dot = def.sprite.lastIndexOf('.');
+  const ext = dot > slash ? def.sprite.slice(dot) : '.webp';
+  return `${def.sprite.slice(0, slash + 1)}${tileName(mask)}${ext}`;
+}
+
+/**
+ * Sprite id of a tile: `wall-<style>-auto-mNN`. The file names (`m00`…) repeat in every style folder, so the id
+ * carries the object id (sprite ids are otherwise file names, see `spriteId`).
+ */
+export function autotileSpriteId(def: Pick<ObjectDef, 'id'>, mask: number): string {
+  return `${def.id}-${tileName(mask)}`;
+}
+
+/** All 16 tiles of an auto-tiled wall: id and picture. */
+export function autotileSprites(def: Pick<ObjectDef, 'id' | 'sprite'>): { id: string; path: string }[] {
+  return Array.from({ length: MASK_COUNT }, (_, mask) => ({ id: autotileSpriteId(def, mask), path: autotileSprite(def, mask) }));
+}
+
 const COVER_RANK: Record<Cover, number> = { none: 0, half: 1, full: 2 };
 const maxCover = (a: Cover, b: Cover): Cover => (COVER_RANK[b] > COVER_RANK[a] ? b : a);
 
@@ -449,8 +494,8 @@ export function reachableCells(grid: CellInfo[][], starts: Point[]): boolean[][]
 }
 
 /**
- * Sprite ids the map needs (both states of openable objects and of containers) and texture ids of its ground,
- * sorted and unique.
+ * Sprite ids the map needs (both states of openable objects and of containers, all 16 tiles of an auto-tiled wall)
+ * and texture ids of its ground, sorted and unique.
  */
 export function collectSprites(
   map: Pick<BattleMap, 'ground' | 'objects' | 'containers'>,
@@ -462,6 +507,10 @@ export function collectSprites(
   for (const obj of map.objects) {
     const def = index.objects.get(obj.id);
     if (!def) continue;
+    if (isAutoWall(def.id)) {
+      for (const tile of autotileSprites(def)) sprites.add(tile.id);
+      continue;
+    }
     sprites.add(spriteId(def.sprite));
     if (def.openable && def.openSprite) sprites.add(spriteId(def.openSprite));
   }

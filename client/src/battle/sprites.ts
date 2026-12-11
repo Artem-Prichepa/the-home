@@ -1,15 +1,20 @@
 import { useEffect, useReducer } from 'react';
-import { catalogIndex, collectSprites, spriteId, type BattleCatalog, type BattleMap } from '../../../server/src/battlemap/core';
+import { autotileSprites, catalogIndex, collectSprites, isAutoWall, spriteId, type BattleCatalog, type BattleMap } from '../../../server/src/battlemap/core';
 
 /**
  * Pictures of a battle map: the map lists the sprite ids it needs (`sprites`, `textures`, computed on save); the
- * catalog says where each picture lives. A map not saved yet (in the editor) gets the lists computed here.
+ * catalog says where each picture lives (an auto-tiled wall: its 16 tiles, ids `wall-<style>-auto-mNN`). A map not
+ * saved yet (in the editor) gets the lists computed here.
  */
 export function mapSpriteUrls(map: BattleMap, catalog: BattleCatalog): string[] {
   const index = catalogIndex(catalog);
   const fresh = map.sprites && map.textures ? null : collectSprites(map, catalog);
   const paths = new Map<string, string>();
   for (const def of catalog.objects) {
+    if (isAutoWall(def.id)) {
+      for (const tile of autotileSprites(def)) paths.set(tile.id, tile.path);
+      continue;
+    }
     paths.set(spriteId(def.sprite), def.sprite);
     if (def.openSprite) paths.set(spriteId(def.openSprite), def.openSprite);
   }

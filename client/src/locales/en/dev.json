@@ -55,6 +55,7 @@
         "paint": "Brush",
         "fill": "Fill",
         "erase": "Eraser",
+        "wall": "Wall",
         "object": "Object",
         "select": "Select / move",
         "rotate": "Rotate",
@@ -274,6 +275,8 @@
         "presetWall": "Wall",
         "presetClear": "Clear",
         "cellsHelp": "The brush or a rectangle overrides cell properties. Clear (every field on keep) removes the overrides.",
+        "wallStyle": "Wall style",
+        "wallHelp": "The brush puts a solid wall on the cell; walls join the walls next to them and closed doors and windows. A wall of another style on the cell is replaced, other objects stay. To remove a wall, use the eraser.",
         "nothing": "Select something with the Select tool, or pick a tool.",
         "counts": "Entries: {{entries}} · portals: {{portals}} · containers: {{containers}}"
       },

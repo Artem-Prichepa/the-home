@@ -4,8 +4,10 @@
  * object (the editor then adds no undo step).
  */
 import {
+  autoWallId,
   BATTLEMAP_VERSION,
   catalogIndex,
+  isAutoWall,
   fitsInMap,
   footprint,
   inBounds,
@@ -19,7 +21,7 @@ import {
   type Rot,
   type ZoneName,
 } from './core';
-import { pruneParts, removePartsAt, spawnOfGroup } from './parts';
+import { partAt, pruneParts, removePartsAt, spawnOfGroup } from './parts';
 
 export function createMap(opts: { id: string; name: string; width: number; height: number; texture: string; tags?: string[] }): BattleMap {
   return {
@@ -66,6 +68,24 @@ export function placeObject(map: BattleMap, catalog: BattleCatalog, id: string, 
   const obj: MapObject = def.openable ? { id, x, y, rot, open: false } : { id, x, y, rot };
   if (!fitsInMap(map, obj, def)) return map;
   return { ...map, objects: [...map.objects, obj] };
+}
+
+/**
+ * Wall brush: an auto-tiled wall of the style (`wall-<style>-auto`) on the cell. A wall of another style there is
+ * replaced; a cell taken by any other object or a container is left alone (the brush never stacks things), and so
+ * is a cell that already has this wall. Its look follows from the neighbours when it is drawn (./autotile).
+ */
+export function placeWall(map: BattleMap, catalog: BattleCatalog, style: string, x: number, y: number, containers: ContainerCatalog = NO_CONTAINERS): BattleMap {
+  const id = autoWallId(style);
+  if (!inBounds(map, x, y) || !catalogIndex(catalog).objects.has(id)) return map;
+  const at = objectAt(map, catalog, x, y);
+  if (at >= 0) {
+    const here = map.objects[at];
+    if (here.id === id || !isAutoWall(here.id)) return map;
+    return replaceObject(map, at, { id, x, y, rot: 0 });
+  }
+  if (partAt(map, catalog, containers, x, y)?.kind === 'container') return map;
+  return { ...map, objects: [...map.objects, { id, x, y, rot: 0 }] };
 }
 
 /** Keeps the whole (rotated) footprint inside the map by shifting the corner back from the right and bottom edges. */

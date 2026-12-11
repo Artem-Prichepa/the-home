@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  autoWallStyle,
   catalogIndex,
   containerIndex,
   COVERS,
@@ -158,6 +159,9 @@ interface PropsPanelProps {
   cellMode: CellMode;
   onCellMode: (mode: CellMode) => void;
   containerType: string;
+  /** Style of the wall brush (`brick` of `wall-brick-auto`). */
+  wallStyle: string;
+  onWallStyle: (style: string) => void;
   edit: Edit;
 }
 
@@ -317,8 +321,26 @@ function SelectionProps({ map, catalog, containers, selection, maps, entriesOf, 
   );
 }
 
-function ToolProps({ map, containers, tool, group, onGroup, portalSize, onPortalSize, cellPatch, onCellPatch, cellMode, onCellMode, containerType, edit }: PropsPanelProps) {
+function ToolProps({ map, catalog, containers, tool, group, onGroup, portalSize, onPortalSize, cellPatch, onCellPatch, cellMode, onCellMode, containerType, wallStyle, onWallStyle, edit }: PropsPanelProps) {
   const { t } = useTranslation();
+  if (tool === 'wall') {
+    const styles = catalog.objects.flatMap((def) => {
+      const style = autoWallStyle(def.id);
+      return style ? [{ style, label: def.label ?? def.id }] : [];
+    });
+    return (
+      <div className={s.form}>
+        <span className={s.segmented} role="group" aria-label={t('dev.editor.props.wallStyle')}>
+          {styles.map((w) => (
+            <button key={w.style} type="button" aria-pressed={wallStyle === w.style} className={cx(wallStyle === w.style && s.segOn)} onClick={() => onWallStyle(w.style)}>
+              {w.label}
+            </button>
+          ))}
+        </span>
+        <p className={s.dim}>{t('dev.editor.props.wallHelp')}</p>
+      </div>
+    );
+  }
   if (tool === 'portal') {
     return (
       <div className={s.form}>

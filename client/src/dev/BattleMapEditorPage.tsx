@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
+  autoWallStyle,
   catalogIndex,
   CELL_PX,
   containerIndex,
@@ -20,6 +21,7 @@ import {
   moveObject,
   paintCell,
   placeObject,
+  placeWall,
   removeObject,
   resizeMap,
   rotateObject,
@@ -144,6 +146,8 @@ function Editor() {
   const [tool, setTool] = useState<Tool>('paint');
   const [texture, setTexture] = useState('');
   const [objectId, setObjectId] = useState('');
+  /** Style of the wall brush; until one is picked, the first auto-tiled wall of the catalog. */
+  const [pickedWallStyle, setWallStyle] = useState('');
   const [placeRot, setPlaceRot] = useState<Rot>(0);
   const [group, setGroup] = useState(1);
   const [selection, setSelection] = useState<PartRef | null>(null);
@@ -566,6 +570,7 @@ function Editor() {
       </main>
     );
   }
+  const wallStyle = pickedWallStyle || (catalog.objects.map((o) => autoWallStyle(o.id)).find((style) => style !== null) ?? '');
 
   /** Selects the part on the cell and starts dragging it (the offset keeps the grip point under the pointer). */
   const grab = (m: BattleMap, ref: PartRef, x: number, y: number) => {
@@ -584,6 +589,10 @@ function Editor() {
       case 'paint':
         painting.current = true;
         edit((m) => paintCell(m, x, y, texture), true);
+        break;
+      case 'wall':
+        painting.current = true;
+        edit((m) => placeWall(m, catalog, wallStyle, x, y, containers), true);
         break;
       case 'erase':
         painting.current = true;
@@ -650,6 +659,7 @@ function Editor() {
     if (cell) lastCell.current = cell;
     if (!cell || !(e.buttons & 1)) return;
     if (painting.current && tool === 'paint') edit((m) => paintCell(m, cell.x, cell.y, texture), true);
+    else if (painting.current && tool === 'wall') edit((m) => placeWall(m, catalog, wallStyle, cell.x, cell.y, containers), true);
     else if (painting.current && tool === 'erase') edit((m) => eraseCell(m, catalog, cell.x, cell.y, containers), true);
     else if (painting.current && tool === 'cells') edit((m) => setCell(m, cell.x, cell.y, cellPatch), true);
     else if (drag.current) {
@@ -687,6 +697,7 @@ function Editor() {
   const index = catalogIndex(catalog);
   const pickedDef = index.objects.get(objectId);
   const pickedBox = containerIndex(containers).get(containerType);
+  const wallDef = index.objects.get(`wall-${wallStyle}-auto`);
   const picked =
     tool === 'object' && pickedDef
       ? `${objectLabel(pickedDef)} · ${placeRot}°`
@@ -694,6 +705,8 @@ function Editor() {
         ? `${pickedBox.label} · ${placeRot}°`
         : tool === 'paint' || tool === 'fill'
           ? texture
+          : tool === 'wall' && wallDef
+            ? objectLabel(wallDef)
           : tool === 'enemy'
             ? `${t('dev.editor.group')} ${group}`
             : tool === 'portal'
@@ -810,6 +823,8 @@ function Editor() {
             cellMode={cellMode}
             onCellMode={setCellMode}
             containerType={containerType}
+            wallStyle={wallStyle}
+            onWallStyle={setWallStyle}
             edit={edit}
           />
         )}

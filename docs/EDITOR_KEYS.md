@@ -70,6 +70,7 @@
 | Пензель | `B` | `tool.paint` |
 | Заливка | `G` | `tool.fill` |
 | Гумка | `E` | `tool.erase` |
+| Стіна (суцільна, автотайлінг) | `Shift+W` | `tool.wall` |
 | Об'єкт | `O` | `tool.object` |
 | Виділити / рухати | `V` | `tool.select` |
 | Повернути | `T` | `tool.rotate` |

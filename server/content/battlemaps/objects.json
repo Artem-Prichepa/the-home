@@ -1506,6 +1506,32 @@
       "sprite": "/art/battle/objects/walls/wall-concrete-1x1-d.webp"
     },
     {
+      "id": "wall-brick-auto",
+      "folder": "buildings/walls",
+      "label": "Цегляна стіна (суцільна)",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/autotile/brick/m00.webp"
+    },
+    {
+      "id": "wall-concrete-auto",
+      "folder": "buildings/walls",
+      "label": "Бетонна стіна (суцільна)",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/walls/autotile/concrete/m00.webp"
+    },
+    {
       "id": "pillar-stone",
       "folder": "buildings/walls",
       "label": "Кам'яний стовп",
