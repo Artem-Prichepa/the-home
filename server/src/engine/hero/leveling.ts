@@ -1,5 +1,6 @@
 import type { Ctx } from '../events';
 import { GameError, STATS, type ClassDef, type Content, type Deltas, type RunState, type Stat } from '../types';
+import { pendingSpecialization } from './specializations';
 import { heroSheet } from './stats';
 
 export const xpThreshold = (level: number, content: Content): number => content.balance.hero.xpPerLevel * level;
@@ -61,8 +62,9 @@ export function spendStatPoint(ctx: Ctx, stat: string): void {
 }
 
 /**
- * Confirms one pending level-up. Levels from balance.hero.statLevels (2, 4, 6, 8, 10) also give one characteristic
- * point. If `stat` is given the point is spent at once (the level-up window does so), otherwise it waits in the pool.
+ * Confirms one pending level-up. Levels from balance.hero.statLevels (4 and 8) also give one characteristic point. If
+ * `stat` is given the point is spent at once (the level-up window does so), otherwise it waits in the pool. At a level
+ * of choice of the specializations (4 and 8) the event names the pending one; the choice itself is a separate command.
  */
 export function applyLevelUp(ctx: Ctx, stat: Stat | undefined): void {
   const { run, content } = ctx;
@@ -90,7 +92,14 @@ export function applyLevelUp(ctx: Ctx, stat: Stat | undefined): void {
       }
     }
   });
-  ctx.emit('LevelUp', { level: newLevel, stat: point && stat !== undefined ? stat : null, hp: hpGain, statPoints: hero.statPoints });
+  // `specialization`: the level whose specialization now waits for the player (POST /runs/:id/specialization), or null.
+  ctx.emit('LevelUp', {
+    level: newLevel,
+    stat: point && stat !== undefined ? stat : null,
+    hp: hpGain,
+    statPoints: hero.statPoints,
+    specialization: pendingSpecialization(run, content),
+  });
 }
 
 /**

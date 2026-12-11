@@ -19,8 +19,37 @@ export type Speed = 1 | 2 | 4 | 8;
 export type Slot = 'weapon' | 'armor' | 'artifact1' | 'artifact2' | 'artifact3';
 export const SLOTS: Slot[] = ['weapon', 'armor', 'artifact1', 'artifact2', 'artifact3'];
 
+/**
+ * Bonuses of one situation (specializations, server/content/specializations.json): a check bonus (`initiative`,
+ * `escape` for fleeing and chases, `stealth` for hiding and ambushes, `parley`, `watch` for the camp watch,
+ * `lockpick`, `scene_<stat>` for event checks of that characteristic), attack bonuses by weapon class, the critical
+ * range of those attacks (a natural d20 of 20 - range or more counts as a 20), the noise radius on battle maps (cells,
+ * negative is quieter), trade prices and the doctor's fee (percent).
+ */
+export const BONUS_KEYS = [
+  'initiative',
+  'escape',
+  'stealth',
+  'parley',
+  'watch',
+  'lockpick',
+  'scene_str',
+  'scene_dex',
+  'scene_con',
+  'scene_per',
+  'scene_cha',
+  'meleeAttack',
+  'rangedAttack',
+  'meleeCritRange',
+  'rangedCritRange',
+  'noise',
+  'tradePct',
+  'healCostPct',
+] as const;
+export type BonusKey = (typeof BONUS_KEYS)[number];
+
 /** Keys that stat layers (Decorator) can modify. */
-export type ModKey = Stat | 'ac' | 'attack' | 'dexPenalty' | 'hungerPct' | 'regenPerHour' | 'anomalyResist';
+export type ModKey = Stat | 'ac' | 'attack' | 'dexPenalty' | 'hungerPct' | 'regenPerHour' | 'anomalyResist' | BonusKey;
 export type Mods = Partial<Record<ModKey, number>>;
 
 // ---------- Content (catalog) ----------
@@ -197,6 +226,33 @@ export interface ClassDef {
   portrait: string;
 }
 
+/** What a specialization may change: the situation bonuses and a few of the gear modifiers (never a characteristic). */
+export const SPECIALIZATION_EFFECT_KEYS = [...BONUS_KEYS, 'ac', 'anomalyResist', 'hungerPct'] as const;
+export type SpecializationEffectKey = (typeof SPECIALIZATION_EFFECT_KEYS)[number];
+
+/** One specialization of a class (server/content/specializations.json): chosen once at its level. */
+export interface SpecializationDef {
+  id: string;
+  /** A class of classes.json, or `custom` for the own allocation. */
+  classId: string;
+  /** One of `SpecializationCatalog.levels` (4 or 8). */
+  level: number;
+  label: LocalText;
+  summary: LocalText;
+  /** Small modifiers, applied as a stat layer (engine/hero/stats). */
+  effects: Partial<Record<SpecializationEffectKey, number>>;
+  /** A specialization of the previous level of the same class that this one develops (absent: open to all). */
+  requires?: string;
+}
+
+export interface SpecializationCatalog {
+  /** Levels with a choice, ascending. */
+  levels: number[];
+  /** The largest size (absolute value) of each effect of one specialization. */
+  limits: Partial<Record<SpecializationEffectKey, number>>;
+  list: SpecializationDef[];
+}
+
 export const CREATURE_KINDS = ['monster', 'neutral', 'friendly'] as const;
 export type CreatureKind = (typeof CREATURE_KINDS)[number];
 
@@ -234,6 +290,8 @@ export interface Content {
   classes?: ClassDef[];
   /** The bestiary (bestiary.json, files only); absent: none. */
   bestiary?: Bestiary;
+  /** Specializations of the classes (specializations.json, files only); absent: none. */
+  specializations?: SpecializationCatalog;
 }
 
 // ---------- Rolls ----------
@@ -450,6 +508,8 @@ export interface HeroState {
   pendingLevelUps: number;
   /** Free characteristic points (from level-ups), each spent as +1 to one characteristic. */
   statPoints: number;
+  /** Ids of the chosen specializations, one per level of choice, in the order chosen. */
+  specializations: string[];
 }
 
 export interface RunState {

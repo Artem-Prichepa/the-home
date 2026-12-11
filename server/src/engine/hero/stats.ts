@@ -1,6 +1,9 @@
 import { modOf } from '../dice';
+import { chosenSpecializations } from './specializations';
 import {
+  BONUS_KEYS,
   STATS,
+  type BonusKey,
   type Content,
   type HeroState,
   type ItemDef,
@@ -12,11 +15,11 @@ import {
 
 /**
  * Decorator pattern: effective hero characteristics are computed as layers.
- * BaseHero is the core component; every piece of gear or temporary effect wraps the previous
- * source and only adds its own modifiers: base -> armor -> weapon -> artifacts -> temporary effects.
+ * BaseHero is the core component; every specialization, piece of gear or temporary effect wraps the previous
+ * source and only adds its own modifiers: base -> specializations -> armor -> weapon -> artifacts -> temporary effects.
  */
 export interface LayerInfo {
-  source: 'base' | 'armor' | 'weapon' | 'artifact' | 'temp';
+  source: 'base' | 'spec' | 'armor' | 'weapon' | 'artifact' | 'temp';
   id: string;
   mods: Mods;
 }
@@ -63,6 +66,13 @@ export abstract class StatLayer implements StatSource {
 
   describe(): LayerInfo[] {
     return [...this.inner.describe(), this.info];
+  }
+}
+
+/** A chosen specialization (specializations.json): small situation bonuses, never a characteristic. */
+export class SpecializationLayer extends StatLayer {
+  constructor(inner: StatSource, id: string, mods: Mods) {
+    super(inner, { source: 'spec', id, mods });
   }
 }
 
@@ -113,6 +123,7 @@ export interface TempEffect {
 /** Wraps the base hero into all active layers in the fixed order. */
 export function buildStatSource(run: RunState, content: Content, temp: TempEffect[] = []): StatSource {
   let source: StatSource = new BaseHero(run.hero);
+  for (const spec of chosenSpecializations(run, content)) source = new SpecializationLayer(source, spec.id, spec.effects);
   const armor = run.equipment.armor ? content.items.get(run.equipment.armor) : undefined;
   if (armor) source = new ArmorLayer(source, armor, content.balance.hero.strReqPenalty);
   const weapon = run.equipment.weapon ? content.items.get(run.equipment.weapon) : undefined;
@@ -140,6 +151,8 @@ export interface HeroSheet {
   anomalyResist: number;
   artifactSlots: number;
   weapon: ItemDef | null;
+  /** Situation bonuses (from specializations): checks, attacks by weapon class, critical range, noise, prices. */
+  bonuses: Record<BonusKey, number>;
   layers: LayerInfo[];
 }
 
@@ -178,6 +191,7 @@ export function heroSheet(run: RunState, content: Content, temp: TempEffect[] = 
     anomalyResist: source.get('anomalyResist'),
     artifactSlots: artifactSlotsAt(level, content),
     weapon,
+    bonuses: Object.fromEntries(BONUS_KEYS.map((k) => [k, source.get(k)])) as Record<BonusKey, number>,
     layers: source.describe(),
   };
 }

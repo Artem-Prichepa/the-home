@@ -5,6 +5,7 @@ import { MAP_ID_RE } from '../battlemap/core';
 import { CONTENT_DIR } from '../config';
 import { parseGridContent } from '../engine/battle/content';
 import { loadBestiary, loadClasses, validateBestiary, validateClasses } from './classes';
+import { loadSpecializations, validateSpecializations } from './specializations';
 import type { GridContent } from '../engine/battle/types';
 import type {
   Balance,
@@ -168,11 +169,19 @@ export function loadContentFromFiles(dir: string = CONTENT_DIR): Content {
   return withFileContent(buildContent(loadRawContent(dir), loadBalance(dir)), dir);
 }
 
-/** Adds what lives only in files (classes, bestiary) to content built from the catalog; throws when they break a rule. */
+/**
+ * Adds what lives only in files (classes, bestiary, specializations) to content built from the catalog; throws when
+ * they break a rule.
+ */
 export function withFileContent(content: Content, dir: string = CONTENT_DIR): Content {
   content.classes = loadClasses(dir);
   content.bestiary = loadBestiary(dir);
-  const errors = [...validateClasses(content.classes, content), ...validateBestiary(content.bestiary, content)];
+  content.specializations = loadSpecializations(dir);
+  const errors = [
+    ...validateClasses(content.classes, content),
+    ...validateBestiary(content.bestiary, content),
+    ...validateSpecializations(content.specializations, content.classes),
+  ];
   if (errors.length) throw new Error(errors.join('\n'));
   return content;
 }
@@ -193,6 +202,7 @@ export function validateContent(c: Content): string[] {
   };
   if (c.classes) errors.push(...validateClasses(c.classes, c));
   if (c.bestiary) errors.push(...validateBestiary(c.bestiary, c));
+  if (c.specializations) errors.push(...validateSpecializations(c.specializations, c.classes ?? []));
   // The `map` mode: its maps, the start map among them, a start entry (that the entry exists on the start map, and
   // that every map can be reached, is the location graph check: it needs the map files).
   for (const l of c.locationList) {

@@ -8,6 +8,7 @@ import { activeExploration } from './explore/explore';
 import { linkKey } from './graph';
 import { currentAmmo } from './hero/inventory';
 import { needsStatChoice, xpThreshold } from './hero/leveling';
+import { pendingSpecialization } from './hero/specializations';
 import { heroSheet } from './hero/stats';
 import { buyPrice, doctorCost, sellPrice } from './run/prices';
 import { choiceBlocked, sceneDc } from './scenes/scenes';
@@ -269,6 +270,12 @@ export function buildRunView(run: RunState, content: Content) {
       levelCap: b.hero.levelCap,
       /** The class the run started with (`custom` for the own allocation; absent in runs made before classes). */
       classId: run.misc.classId ?? null,
+      /** Ids of the chosen specializations (specializations.json), in the order chosen. */
+      specializations: run.hero.specializations ?? [],
+      /** The level (4 or 8) whose specialization waits to be chosen (GET/POST /runs/:id/specialization), or null. */
+      pendingSpecialization: pendingSpecialization(run, content),
+      /** Situation bonuses of the specializations: checks, attacks by weapon class, critical range, noise, prices. */
+      bonuses: sheet.bonuses,
     },
     resources: {
       food: run.food,

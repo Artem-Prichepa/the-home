@@ -32,11 +32,12 @@ const ORDER: Degree[] = ['crit_failure', 'failure', 'success', 'crit_success'];
 
 /**
  * Four degrees of success: total >= target + 10 is a critical success, total <= target - 10 a critical failure;
- * a natural 20 improves the degree by one step, a natural 1 worsens it by one step.
+ * a natural 20 improves the degree by one step, a natural 1 worsens it by one step. `critOn` lowers the natural
+ * roll that counts as a 20 (19: a 19 or a 20).
  */
-export function degreeOf(d20: number, total: number, target: number): Degree {
+export function degreeOf(d20: number, total: number, target: number, critOn = 20): Degree {
   let i = total >= target + 10 ? 3 : total >= target ? 2 : total <= target - 10 ? 0 : 1;
-  if (d20 === 20) i = Math.min(3, i + 1);
+  if (d20 >= critOn) i = Math.min(3, i + 1);
   if (d20 === 1) i = Math.max(0, i - 1);
   return ORDER[i];
 }
@@ -49,6 +50,8 @@ export interface CheckInput {
   stat?: Stat;
   parts: RollPart[];
   target: number;
+  /** How many naturals below 20 also count as a 20 (a specialization's critical range; absent: 0). */
+  critRange?: number;
 }
 
 /** Rolls d20 + parts against a target and returns the full breakdown for the client. */
@@ -64,6 +67,6 @@ export function rollCheck(rng: Rng, input: CheckInput): RollRecord {
     parts,
     total,
     target: input.target,
-    degree: degreeOf(d20, total, input.target),
+    degree: degreeOf(d20, total, input.target, 20 - Math.max(0, input.critRange ?? 0)),
   };
 }

@@ -16,6 +16,7 @@ import { cellSet } from './explore/vision';
 import { graphOf } from './graph';
 import { addItem } from './hero/inventory';
 import { applyLevelUp, classAllocation, spendStatPoint, validateStartStats } from './hero/leveling';
+import { chooseSpecialization } from './hero/specializations';
 import { heroSheet } from './hero/stats';
 import { deriveRng, nextRng, type Rng } from './rng';
 import { die, syncAutoPause } from './run/lifecycle';
@@ -74,7 +75,7 @@ export class GameEngine {
       worldSeed: world ? world.seed : seed >>> 0,
       season: world ? world.season : LEGACY_SEASON,
       tickCounter: 0,
-      hero: { stats, level: 1, xp: 0, hp: 1, pendingLevelUps: 0, statPoints: 0 },
+      hero: { stats, level: 1, xp: 0, hp: 1, pendingLevelUps: 0, statPoints: 0, specializations: [] },
       food: b.start.food,
       coupons: b.start.coupons,
       couponsEarnedTotal: 0,
@@ -384,6 +385,14 @@ export class GameEngine {
   /** Confirms a level-up; on a level with a characteristic point, `stat` spends it at once (or it waits in the pool). */
   levelUp(state: RunState, stat?: Stat): OpResult {
     return this.op(state, (ctx) => applyLevelUp(ctx, stat));
+  }
+
+  /**
+   * Picks the specialization of the pending level (engine/hero/specializations). Not routed through the mode: like a
+   * free characteristic point it may be chosen at any moment, even in a fight or with a level-up waiting.
+   */
+  chooseSpecialization(state: RunState, id: string): OpResult {
+    return this.op(state, (ctx) => chooseSpecialization(ctx, id));
   }
 
   /** Spends one free characteristic point: +1 to `stat` (the client can only ask for this "+1"). */

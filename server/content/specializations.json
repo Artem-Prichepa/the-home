@@ -1,0 +1,259 @@
+{
+  "version": 1,
+  "levels": [4, 8],
+  "limits": {
+    "initiative": 2,
+    "escape": 2,
+    "stealth": 2,
+    "parley": 2,
+    "watch": 2,
+    "lockpick": 2,
+    "scene_str": 2,
+    "scene_dex": 2,
+    "scene_con": 2,
+    "scene_per": 2,
+    "scene_cha": 2,
+    "meleeAttack": 1,
+    "rangedAttack": 1,
+    "meleeCritRange": 1,
+    "rangedCritRange": 1,
+    "noise": 1,
+    "tradePct": 3,
+    "healCostPct": 10,
+    "ac": 1,
+    "anomalyResist": 1,
+    "hungerPct": 10
+  },
+  "specializations": [
+    {
+      "id": "melee_breaker",
+      "classId": "melee",
+      "level": 4,
+      "label": { "uk": "Трощило", "en": "Breaker" },
+      "summary": { "uk": "+1 до влучання в ближньому бою.", "en": "+1 to hit in melee." },
+      "effects": { "meleeAttack": 1 }
+    },
+    {
+      "id": "melee_hardened",
+      "classId": "melee",
+      "level": 4,
+      "label": { "uk": "Загартований", "en": "Hardened" },
+      "summary": { "uk": "+1 до рятівних кидків проти аномалій, голод на 10% повільніший.", "en": "+1 to saves against anomalies, hunger 10% slower." },
+      "effects": { "anomalyResist": 1, "hungerPct": -10 }
+    },
+    {
+      "id": "melee_executioner",
+      "classId": "melee",
+      "level": 8,
+      "label": { "uk": "Кат", "en": "Executioner" },
+      "summary": { "uk": "У ближньому бою 19 на d20 рахується як 20 (на крок кращий результат).", "en": "In melee a natural 19 counts as a 20 (one step better)." },
+      "effects": { "meleeCritRange": 1 }
+    },
+    {
+      "id": "melee_veteran",
+      "classId": "melee",
+      "level": 8,
+      "label": { "uk": "Ветеран", "en": "Veteran" },
+      "summary": { "uk": "+1 до Броні.", "en": "+1 to armour class." },
+      "effects": { "ac": 1 }
+    },
+
+    {
+      "id": "quick_marksman",
+      "classId": "quick",
+      "level": 4,
+      "label": { "uk": "Стрілець", "en": "Marksman" },
+      "summary": { "uk": "+1 до влучання пострілом.", "en": "+1 to hit with a shot." },
+      "effects": { "rangedAttack": 1 }
+    },
+    {
+      "id": "quick_runner",
+      "classId": "quick",
+      "level": 4,
+      "label": { "uk": "Бігун", "en": "Runner" },
+      "summary": { "uk": "+2 до втечі з бою й від погоні.", "en": "+2 to fleeing a fight and outrunning a chase." },
+      "effects": { "escape": 2 }
+    },
+    {
+      "id": "quick_deadeye",
+      "classId": "quick",
+      "level": 8,
+      "label": { "uk": "Влучне око", "en": "Deadeye" },
+      "summary": { "uk": "Пострілом 19 на d20 рахується як 20 (на крок кращий результат).", "en": "When shooting a natural 19 counts as a 20 (one step better)." },
+      "effects": { "rangedCritRange": 1 }
+    },
+    {
+      "id": "quick_first",
+      "classId": "quick",
+      "level": 8,
+      "label": { "uk": "Блискавка", "en": "Lightning" },
+      "summary": { "uk": "+2 до ініціативи, +1 до схованки й засідки.", "en": "+2 to initiative, +1 to hiding and ambushes." },
+      "effects": { "initiative": 2, "stealth": 1 }
+    },
+
+    {
+      "id": "coward_unseen",
+      "classId": "coward",
+      "level": 4,
+      "label": { "uk": "Невидимка", "en": "Unseen" },
+      "summary": { "uk": "+2 до схованки й засідки (групі важче помітити героя).", "en": "+2 to hiding and ambushes (a group spots the hero harder)." },
+      "effects": { "stealth": 2 }
+    },
+    {
+      "id": "coward_haggler",
+      "classId": "coward",
+      "level": 4,
+      "label": { "uk": "Торгаш", "en": "Haggler" },
+      "summary": { "uk": "+2 до перемовин з найманцями, ціни в торгівлі на 3% кращі.", "en": "+2 to parley with mercenaries, trade prices 3% better." },
+      "effects": { "parley": 2, "tradePct": 3 }
+    },
+    {
+      "id": "coward_escapist",
+      "classId": "coward",
+      "level": 8,
+      "label": { "uk": "Вислизень", "en": "Escapist" },
+      "summary": { "uk": "+2 до втечі з бою й від погоні, шум на карті на 1 клітинку менший.", "en": "+2 to fleeing and outrunning a chase, noise on the map 1 cell smaller." },
+      "effects": { "escape": 2, "noise": -1 }
+    },
+    {
+      "id": "coward_light_sleeper",
+      "classId": "coward",
+      "level": 8,
+      "label": { "uk": "Чуйний сон", "en": "Light Sleeper" },
+      "summary": { "uk": "+2 до чергування в таборі (менше заскочать уночі), +1 до ініціативи.", "en": "+2 to the camp watch (harder to catch at night), +1 to initiative." },
+      "effects": { "watch": 2, "initiative": 1 }
+    },
+
+    {
+      "id": "tough_heavy_hand",
+      "classId": "tough",
+      "level": 4,
+      "label": { "uk": "Важка рука", "en": "Heavy Hand" },
+      "summary": { "uk": "+1 до влучання в ближньому бою.", "en": "+1 to hit in melee." },
+      "effects": { "meleeAttack": 1 }
+    },
+    {
+      "id": "tough_ironhide",
+      "classId": "tough",
+      "level": 4,
+      "label": { "uk": "Товста шкура", "en": "Ironhide" },
+      "summary": { "uk": "+1 до рятівних кидків проти аномалій, лікар на 10% дешевший.", "en": "+1 to saves against anomalies, the doctor 10% cheaper." },
+      "effects": { "anomalyResist": 1, "healCostPct": -10 }
+    },
+    {
+      "id": "tough_juggernaut",
+      "classId": "tough",
+      "level": 8,
+      "label": { "uk": "Таран", "en": "Juggernaut" },
+      "summary": { "uk": "У ближньому бою 19 на d20 рахується як 20 (на крок кращий результат).", "en": "In melee a natural 19 counts as a 20 (one step better)." },
+      "effects": { "meleeCritRange": 1 }
+    },
+    {
+      "id": "tough_unbreakable",
+      "classId": "tough",
+      "level": 8,
+      "label": { "uk": "Незламний", "en": "Unbreakable" },
+      "summary": { "uk": "+1 до Броні.", "en": "+1 to armour class." },
+      "effects": { "ac": 1 }
+    },
+
+    {
+      "id": "sensitive_tracker",
+      "classId": "sensitive",
+      "level": 4,
+      "label": { "uk": "Слідопит", "en": "Tracker" },
+      "summary": { "uk": "+2 до перевірок Чуття в подіях, +1 до чергування в таборі.", "en": "+2 to Perception checks in events, +1 to the camp watch." },
+      "effects": { "scene_per": 2, "watch": 1 }
+    },
+    {
+      "id": "sensitive_locksmith",
+      "classId": "sensitive",
+      "level": 4,
+      "label": { "uk": "Слюсар", "en": "Locksmith" },
+      "summary": { "uk": "+2 до відкривання замків, шум на карті на 1 клітинку менший.", "en": "+2 to opening locks, noise on the map 1 cell smaller." },
+      "effects": { "lockpick": 2, "noise": -1 }
+    },
+    {
+      "id": "sensitive_sixth_sense",
+      "classId": "sensitive",
+      "level": 8,
+      "label": { "uk": "Шосте чуття", "en": "Sixth Sense" },
+      "summary": { "uk": "+2 до ініціативи, +1 до чергування в таборі.", "en": "+2 to initiative, +1 to the camp watch." },
+      "effects": { "initiative": 2, "watch": 1 }
+    },
+    {
+      "id": "sensitive_scout",
+      "classId": "sensitive",
+      "level": 8,
+      "label": { "uk": "Розвідник", "en": "Scout" },
+      "summary": { "uk": "+1 до схованки й засідки, +1 до перевірок Спритності в подіях.", "en": "+1 to hiding and ambushes, +1 to Dexterity checks in events." },
+      "effects": { "stealth": 1, "scene_dex": 1 }
+    },
+
+    {
+      "id": "charismatic_negotiator",
+      "classId": "charismatic",
+      "level": 4,
+      "label": { "uk": "Перемовник", "en": "Negotiator" },
+      "summary": { "uk": "+2 до перемовин з найманцями, +1 до перевірок Харизми в подіях.", "en": "+2 to parley with mercenaries, +1 to Charisma checks in events." },
+      "effects": { "parley": 2, "scene_cha": 1 }
+    },
+    {
+      "id": "charismatic_dealer",
+      "classId": "charismatic",
+      "level": 4,
+      "label": { "uk": "Ділок", "en": "Dealer" },
+      "summary": { "uk": "Ціни в торгівлі на 3% кращі, лікар на 10% дешевший.", "en": "Trade prices 3% better, the doctor 10% cheaper." },
+      "effects": { "tradePct": 3, "healCostPct": -10 }
+    },
+    {
+      "id": "charismatic_diplomat",
+      "classId": "charismatic",
+      "level": 8,
+      "label": { "uk": "Дипломат", "en": "Diplomat" },
+      "summary": { "uk": "+1 до перемовин з найманцями, +2 до перевірок Харизми в подіях.", "en": "+1 to parley with mercenaries, +2 to Charisma checks in events." },
+      "effects": { "parley": 1, "scene_cha": 2 }
+    },
+    {
+      "id": "charismatic_leader",
+      "classId": "charismatic",
+      "level": 8,
+      "label": { "uk": "Ватажок", "en": "Leader" },
+      "summary": { "uk": "+2 до ініціативи, +1 до чергування в таборі.", "en": "+2 to initiative, +1 to the camp watch." },
+      "effects": { "initiative": 2, "watch": 1 }
+    },
+
+    {
+      "id": "custom_seasoned",
+      "classId": "custom",
+      "level": 4,
+      "label": { "uk": "Бувалий", "en": "Seasoned" },
+      "summary": { "uk": "+1 до рятівних кидків проти аномалій, голод на 10% повільніший.", "en": "+1 to saves against anomalies, hunger 10% slower." },
+      "effects": { "anomalyResist": 1, "hungerPct": -10 }
+    },
+    {
+      "id": "custom_alert",
+      "classId": "custom",
+      "level": 4,
+      "label": { "uk": "Пильний", "en": "Alert" },
+      "summary": { "uk": "+1 до ініціативи, +1 до втечі з бою й від погоні.", "en": "+1 to initiative, +1 to fleeing and outrunning a chase." },
+      "effects": { "initiative": 1, "escape": 1 }
+    },
+    {
+      "id": "custom_scavenger",
+      "classId": "custom",
+      "level": 8,
+      "label": { "uk": "Збирач", "en": "Scavenger" },
+      "summary": { "uk": "+1 до відкривання замків, шум на карті на 1 клітинку менший, ціни в торгівлі на 2% кращі.", "en": "+1 to opening locks, noise on the map 1 cell smaller, trade prices 2% better." },
+      "effects": { "lockpick": 1, "noise": -1, "tradePct": 2 }
+    },
+    {
+      "id": "custom_gunner",
+      "classId": "custom",
+      "level": 8,
+      "label": { "uk": "Стрілок", "en": "Gunner" },
+      "summary": { "uk": "+1 до влучання пострілом.", "en": "+1 to hit with a shot." },
+      "effects": { "rangedAttack": 1 }
+    }
+  ]
+}
