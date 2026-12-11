@@ -424,6 +424,10 @@
     "title": "набір іконок ({{n}})",
     "group": { "weapon": "Зброя", "armor": "Броня", "artifact": "Відлунки", "item": "Предмети", "status": "Ресурси й статуси", "stat": "Характеристики", "map": "Точки карти", "enemy": "Вороги", "default": "Запасна" }
   },
+  "advanceUntil": {
+    "mode": { "arrival": "До прибуття", "danger": "До небезпеки", "morning": "До ранку" },
+    "stop": { "arrival": "Ви прибули.", "danger": "Щось потребує вашої уваги.", "morning": "Настав ранок.", "limit": "Можна промотати далі.", "hp": "Здоров'я на межі.", "food": "Їжа закінчується." }
+  },
   "events": {
     "UnitArrived": "{{kind}} прийшли до місця «{{location}}».",
     "ThreatNear": "{{kind}} наближаються до місця «{{location}}». Час сповільнено.",
@@ -440,6 +444,12 @@
     "SkirmishResolved_destroyed": "Сутичка в місці «{{location}}»: {{winner}} перебили групу ({{loser}}).",
     "SkirmishResolved_retreat": "Сутичка в місці «{{location}}»: {{loser}} відступають.",
     "HungerWarning": "Їжі лишилось {{food}}. Час думати про запаси.",
+    "TimeSkipped_arrival": "Минуло {{minutes}} хв: ви на місці.",
+    "TimeSkipped_danger": "Минуло {{minutes}} хв: щось потребує вашої уваги.",
+    "TimeSkipped_morning": "Минуло {{minutes}} хв: настав ранок.",
+    "TimeSkipped_limit": "Минуло {{minutes}} хв.",
+    "TimeSkipped_hp": "Минуло {{minutes}} хв: здоров'я на межі.",
+    "TimeSkipped_food": "Минуло {{minutes}} хв: їжа закінчується.",
     "DayNightChanged_night": "Сутеніє. Змінені виходять на полювання.",
     "DayNightChanged_day": "Світає.",
     "ActionCompleted": "Завершено: {{action}}.",
@@ -483,6 +493,7 @@
     "run_over": "Цей забіг завершено.",
     "clock_paused": "Час на паузі.",
     "clock_blocked": "Час зупинено, доки ви не розберетесь із поточною справою.",
+    "no_travel": "Ви зараз нікуди не йдете.",
     "bad_speed": "Такої швидкості немає.",
     "bad_minutes": "Некоректний проміжок часу.",
     "action_not_allowed": "Зараз це неможливо.",

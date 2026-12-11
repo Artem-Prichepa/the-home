@@ -61,6 +61,7 @@ export function useEventText(): (e: DomainEvent) => string {
       else if (e.type === 'GroupArrivedAtPlayer') key += d.friendly ? '_allies' : d.arrivedBy === 'player' ? '_player' : '_unit';
       else if (e.type === 'EncounterResolved') key += `_${String(d.result)}`;
       else if (e.type === 'DevAdjusted') key += `_${String(d.what)}`;
+      else if (e.type === 'TimeSkipped') key += `_${String(d.reason)}`;
       else if (e.type === 'ActionInterrupted') key += d.reason === 'encounter' || d.reason === 'attack' ? '_danger' : '';
       return t(`events.${key}`, { ...params, defaultValue: '' });
     },

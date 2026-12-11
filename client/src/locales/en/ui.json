@@ -424,6 +424,10 @@
     "title": "icon set ({{n}})",
     "group": { "weapon": "Weapons", "armor": "Armor", "artifact": "Echoes", "item": "Items", "status": "Resources and statuses", "stat": "Characteristics", "map": "Map points", "enemy": "Enemies", "default": "Fallback" }
   },
+  "advanceUntil": {
+    "mode": { "arrival": "Until arrival", "danger": "Until danger", "morning": "Until morning" },
+    "stop": { "arrival": "You have arrived.", "danger": "Something needs your attention.", "morning": "Morning has come.", "limit": "You can skip further.", "hp": "Your health is low.", "food": "Food is running out." }
+  },
   "events": {
     "UnitArrived": "{{kind}} arrived at {{location}}.",
     "ThreatNear": "{{kind}} are closing in on {{location}}. Time slowed down.",
@@ -440,6 +444,12 @@
     "SkirmishResolved_destroyed": "Skirmish at {{location}}: {{winner}} wiped out a group ({{loser}}).",
     "SkirmishResolved_retreat": "Skirmish at {{location}}: {{loser}} are retreating.",
     "HungerWarning": "Food left: {{food}}. Time to think about supplies.",
+    "TimeSkipped_arrival": "{{minutes}} min passed: you have arrived.",
+    "TimeSkipped_danger": "{{minutes}} min passed: something needs your attention.",
+    "TimeSkipped_morning": "{{minutes}} min passed: morning has come.",
+    "TimeSkipped_limit": "{{minutes}} min passed.",
+    "TimeSkipped_hp": "{{minutes}} min passed: your health is low.",
+    "TimeSkipped_food": "{{minutes}} min passed: food is running out.",
     "DayNightChanged_night": "Dusk. The changed go out to hunt.",
     "DayNightChanged_day": "Dawn.",
     "ActionCompleted": "Done: {{action}}.",
@@ -483,6 +493,7 @@
     "run_over": "This run is over.",
     "clock_paused": "Time is paused.",
     "clock_blocked": "Time is stopped until you deal with the matter at hand.",
+    "no_travel": "You are not travelling anywhere.",
     "bad_speed": "No such speed.",
     "bad_minutes": "Invalid time span.",
     "action_not_allowed": "Not possible right now.",
