@@ -1,0 +1,110 @@
+{
+  "version": 2,
+  "id": "shoal-main",
+  "name": "Мілина: болото",
+  "tags": ["shoal"],
+  "width": 24,
+  "height": 14,
+  "ground": [
+    ["shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "swamp", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "swamp", "swamp", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud"],
+    ["shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "swamp", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "swamp", "swamp", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud"],
+    ["shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "swamp", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "swamp", "swamp", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud"],
+    ["shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "swamp", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "swamp", "swamp", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud"],
+    ["shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "swamp", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "swamp", "swamp", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud"],
+    ["mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud"],
+    ["mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud"],
+    ["mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud"],
+    ["mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud"],
+    ["mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "swamp", "swamp", "swamp", "swamp", "swamp", "mud", "mud", "mud", "mud", "mud", "swamp", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water"],
+    ["mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "mud", "mud", "mud", "mud", "mud", "swamp", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water"],
+    ["mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "mud", "mud", "mud", "mud", "mud", "swamp", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water"],
+    ["mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "mud", "mud", "mud", "mud", "mud", "swamp", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water"],
+    ["mud", "mud", "mud", "mud", "mud", "mud", "mud", "mud", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "shallow-water", "mud", "mud", "mud", "mud", "mud", "swamp", "swamp", "swamp", "swamp", "swamp", "swamp"]
+  ],
+  "objects": [
+    { "id": "wall-brick-1x1-c", "uid": "wall-brick-1x1-c-1", "x": 16, "y": 2, "rot": 0 },
+    { "id": "wall-brick-1x1-d", "uid": "wall-brick-1x1-d-1", "x": 17, "y": 2, "rot": 0 },
+    { "id": "window-frame", "uid": "window-frame-1", "x": 18, "y": 2, "rot": 0, "open": false },
+    { "id": "wall-brick-1x1-d", "uid": "wall-brick-1x1-d-2", "x": 19, "y": 2, "rot": 0 },
+    { "id": "wall-brick-1x1-c", "uid": "wall-brick-1x1-c-2", "x": 20, "y": 2, "rot": 0 },
+    { "id": "wall-brick-1x1-c", "uid": "wall-brick-1x1-c-3", "x": 21, "y": 2, "rot": 0 },
+    { "id": "wall-brick-1x1-a", "uid": "wall-brick-1x1-a-1", "x": 16, "y": 3, "rot": 0 },
+    { "id": "wall-brick-1x1-d", "uid": "wall-brick-1x1-d-3", "x": 21, "y": 3, "rot": 0 },
+    { "id": "window-frame", "uid": "window-frame-2", "x": 16, "y": 4, "rot": 0, "open": false },
+    { "id": "window-frame", "uid": "window-frame-3", "x": 21, "y": 4, "rot": 0, "open": false },
+    { "id": "wall-brick-1x1-d", "uid": "wall-brick-1x1-d-4", "x": 16, "y": 5, "rot": 0 },
+    { "id": "wall-brick-1x1-b", "uid": "wall-brick-1x1-b-1", "x": 21, "y": 5, "rot": 0 },
+    { "id": "wall-brick-1x1-d", "uid": "wall-brick-1x1-d-5", "x": 16, "y": 6, "rot": 0 },
+    { "id": "wall-brick-1x1-b", "uid": "wall-brick-1x1-b-2", "x": 17, "y": 6, "rot": 0 },
+    { "id": "door-wood", "uid": "door-wood-1", "x": 18, "y": 6, "rot": 0, "open": false },
+    { "id": "wall-brick-1x1-b", "uid": "wall-brick-1x1-b-3", "x": 19, "y": 6, "rot": 0 },
+    { "id": "wall-brick-1x1-a", "uid": "wall-brick-1x1-a-2", "x": 20, "y": 6, "rot": 0 },
+    { "id": "wall-brick-1x1-b", "uid": "wall-brick-1x1-b-4", "x": 21, "y": 6, "rot": 0 },
+    { "id": "swamp", "uid": "swamp-1", "x": 0, "y": 0, "rot": 0 },
+    { "id": "pond", "uid": "pond-1", "x": 6, "y": 1, "rot": 0 },
+    { "id": "puddle-black-4", "uid": "puddle-black-4-1", "x": 3, "y": 1, "rot": 0 },
+    { "id": "puddle-toxic-4", "uid": "puddle-toxic-4-1", "x": 9, "y": 3, "rot": 0 },
+    { "id": "puddle-toxic-2", "uid": "puddle-toxic-2-1", "x": 7, "y": 4, "rot": 0 },
+    { "id": "barrel-leaking", "uid": "barrel-leaking-1", "x": 10, "y": 2, "rot": 0 },
+    { "id": "car-burnt", "uid": "car-burnt-1", "x": 1, "y": 4, "rot": 0 },
+    { "id": "rock-large-1", "uid": "rock-large-1-1", "x": 12, "y": 1, "rot": 0 },
+    { "id": "hedge-dead", "uid": "hedge-dead-1", "x": 16, "y": 0, "rot": 0 },
+    { "id": "barrel-rust", "uid": "barrel-rust-1", "x": 22, "y": 3, "rot": 0 },
+    { "id": "crate-broken", "uid": "crate-broken-1", "x": 22, "y": 5, "rot": 0 },
+    { "id": "bed-single-striped", "uid": "bed-single-striped-1", "x": 17, "y": 3, "rot": 0 },
+    { "id": "desk", "uid": "desk-1", "x": 19, "y": 3, "rot": 0 },
+    { "id": "decal-papers", "uid": "decal-papers-1", "x": 19, "y": 4, "rot": 0 },
+    { "id": "decal-leak", "uid": "decal-leak-1", "x": 17, "y": 5, "rot": 0 },
+    { "id": "plank-bridge-a", "uid": "plank-bridge-a-1", "x": 11, "y": 6, "rot": 0 },
+    { "id": "plank-bridge-b", "uid": "plank-bridge-b-1", "x": 12, "y": 6, "rot": 0 },
+    { "id": "plank-bridge-c", "uid": "plank-bridge-c-1", "x": 13, "y": 6, "rot": 0 },
+    { "id": "puddle-mud", "uid": "puddle-mud-1", "x": 5, "y": 5, "rot": 0 },
+    { "id": "tarp-shelter", "uid": "tarp-shelter-1", "x": 1, "y": 10, "rot": 0 },
+    { "id": "campfire-cold", "uid": "campfire-cold-1", "x": 4, "y": 10, "rot": 0 },
+    { "id": "bucket", "uid": "bucket-1", "x": 3, "y": 12, "rot": 0 },
+    { "id": "crate-open", "uid": "crate-open-1", "x": 0, "y": 12, "rot": 0 },
+    { "id": "hedge-dead", "uid": "hedge-dead-2", "x": 5, "y": 13, "rot": 0 },
+    { "id": "swamp", "uid": "swamp-2", "x": 9, "y": 11, "rot": 0 },
+    { "id": "animal-skeleton", "uid": "animal-skeleton-1", "x": 13, "y": 12, "rot": 0 },
+    { "id": "water-pit", "uid": "water-pit-1", "x": 19, "y": 10, "rot": 0 },
+    { "id": "pond", "uid": "pond-2", "x": 21, "y": 12, "rot": 0 },
+    { "id": "puddle-toxic-4", "uid": "puddle-toxic-4-2", "x": 22, "y": 9, "rot": 0 },
+    { "id": "barrel-wood", "uid": "barrel-wood-1", "x": 18, "y": 13, "rot": 0 },
+    { "id": "crate-plank", "uid": "crate-plank-1", "x": 16, "y": 13, "rot": 0 },
+    { "id": "puddle-rain", "uid": "puddle-rain-1", "x": 15, "y": 8, "rot": 0 }
+  ],
+  "entries": [
+    { "id": "entry-zone", "x": 1, "y": 7 }
+  ],
+  "portals": [
+    { "id": "exit", "x": 0, "y": 6, "w": 1, "h": 2, "to": { "map": "$zone", "entry": "zone" }, "label": "До Зони" }
+  ],
+  "containers": [
+    { "id": "shoal-main-backpack", "type": "camp-backpack", "x": 0, "y": 10, "rot": 0 },
+    { "id": "shoal-main-camp-crate", "type": "camp-crate", "x": 1, "y": 13, "rot": 0 },
+    { "id": "shoal-main-sleeping-bag", "type": "sleeping-bag", "x": 5, "y": 11, "rot": 0 },
+    { "id": "shoal-main-suitcase", "type": "suitcase", "x": 6, "y": 3, "rot": 0 },
+    { "id": "shoal-main-toolbox", "type": "toolbox-red", "x": 14, "y": 1, "rot": 0 },
+    { "id": "shoal-main-ammo", "type": "ammo-box", "x": 18, "y": 3, "rot": 0 },
+    { "id": "shoal-main-safe", "type": "safe", "x": 20, "y": 5, "rot": 0, "lock": { "dc": 18, "methods": ["lockpick", "force"] } },
+    { "id": "shoal-main-corpse", "type": "corpse-side", "x": 14, "y": 10, "rot": 0 },
+    { "id": "shoal-main-strongbox", "type": "strongbox", "x": 17, "y": 12, "rot": 0, "lock": { "dc": 16, "methods": ["lockpick", "force"] } }
+  ],
+  "cells": [],
+  "zones": {
+    "playerStart": [
+      { "x": 1, "y": 7 }
+    ],
+    "enemySpawn": [
+      { "x": 13, "y": 7, "group": 1, "behavior": "patrol", "alertRadius": 4, "patrol": [{ "x": 13, "y": 7 }, { "x": 16, "y": 7 }, { "x": 16, "y": 10 }, { "x": 13, "y": 10 }, { "x": 13, "y": 7 }] },
+      { "x": 20, "y": 8, "group": 2, "behavior": "guard", "alertRadius": 4 },
+      { "x": 10, "y": 1, "group": 1, "behavior": "sleep", "alertRadius": 3 }
+    ],
+    "exit": [
+      { "x": 0, "y": 6 },
+      { "x": 0, "y": 7 }
+    ]
+  },
+  "sprites": ["ammo-box", "ammo-box-open", "animal-skeleton", "barrel-leaking", "barrel-rust", "barrel-wood", "bed-single-striped", "bucket", "camp-backpack", "camp-backpack-open", "camp-crate", "camp-crate-open", "campfire-cold", "car-burnt", "corpse-side", "corpse-side-open", "crate-broken", "crate-open", "crate-plank", "decal-leak", "decal-papers", "desk", "door-wood", "door-wood-open", "hedge-dead", "plank-bridge-a", "plank-bridge-b", "plank-bridge-c", "pond", "puddle-black-4", "puddle-mud", "puddle-rain", "puddle-toxic-2", "puddle-toxic-4", "rock-large-1", "safe", "safe-open", "sleeping-bag", "sleeping-bag-open", "strongbox", "strongbox-open", "suitcase", "suitcase-open", "swamp", "tarp-shelter", "toolbox-red", "toolbox-red-open", "wall-brick-1x1-a", "wall-brick-1x1-b", "wall-brick-1x1-c", "wall-brick-1x1-d", "water-pit", "window-frame", "window-frame-open"],
+  "textures": ["mud", "shallow-water", "swamp"]
+}
