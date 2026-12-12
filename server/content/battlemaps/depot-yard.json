@@ -6,9 +6,9 @@
   "width": 24,
   "height": 16,
   "ground": [
-    ["grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
-    ["grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
-    ["grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "rust-roof", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
+    ["grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
+    ["grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
+    ["grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
     ["grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
     ["grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble", "cobble", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
     ["grass", "grass", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "asphalt", "asphalt", "asphalt", "cobble", "cobble", "cobble", "cobble", "cobble", "cobble", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete", "cracked-concrete"],
@@ -87,6 +87,9 @@
     { "id": "yard-worker", "type": "corpse-side", "x": 11, "y": 12, "rot": 0, "items": [{ "itemId": "key_tag", "qty": 1 }] },
     { "id": "yard-ammo", "type": "ammo-crate-big", "x": 22, "y": 13, "rot": 0, "lock": { "dc": 16, "methods": ["lockpick", "force"] } },
     { "id": "yard-supplies", "type": "crate-supplies", "x": 19, "y": 13, "rot": 0, "lock": { "dc": 18, "methods": ["lockpick", "force"] } }
+  ],
+  "roofs": [
+    { "id": "roof-warehouse", "x": 5, "y": 0, "w": 14, "h": 3, "texture": "rust-roof" }
   ],
   "cells": [
     { "x": 5, "y": 0, "passable": false, "blocksLos": true, "cover": "full" },

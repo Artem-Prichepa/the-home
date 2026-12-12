@@ -7,7 +7,7 @@
  * `Ctrl+Shift+KeyS`, so keys work the same in the Ukrainian and the English layout. Meta (Cmd) counts as Ctrl.
  */
 
-export const TOOLS = ['paint', 'fill', 'erase', 'wall', 'object', 'select', 'rotate', 'delete', 'start', 'enemy', 'exit', 'entry', 'portal', 'container', 'cells'] as const;
+export const TOOLS = ['paint', 'fill', 'erase', 'wall', 'object', 'select', 'rotate', 'delete', 'start', 'enemy', 'exit', 'entry', 'portal', 'container', 'cells', 'roof'] as const;
 export type Tool = (typeof TOOLS)[number];
 export const OVERLAYS = ['none', 'passable', 'cover', 'los'] as const;
 export type OverlayMode = (typeof OVERLAYS)[number];
@@ -58,7 +58,7 @@ export type Bindings = Record<ActionId, string[]>;
  * Standard keys. Photoshop-like where it fits: B brush, G fill (so the grid moved from G to Shift+G), E eraser,
  * V select. Browsers keep Ctrl+N, Ctrl+T, Ctrl+W and Ctrl+1..9 for themselves, so new map is Alt+N and the tabs
  * are plain digits (1..4 as before; the containers tab, added later, is 5). The exploration tools: I entry,
- * P portal, C container, W cells (walls). Shift+W is the brush of auto-tiled walls.
+ * P portal, C container, W cells (walls), H roof. Shift+W is the brush of auto-tiled walls.
  */
 export const DEFAULT_BINDINGS: Bindings = {
   'file.new': ['Alt+KeyN'],
@@ -110,6 +110,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   'tool.portal': ['KeyP'],
   'tool.container': ['KeyC'],
   'tool.cells': ['KeyW'],
+  'tool.roof': ['KeyH'],
   'tool.groupDown': ['BracketLeft'],
   'tool.groupUp': ['BracketRight'],
   'help.keys': ['Shift+Slash'],

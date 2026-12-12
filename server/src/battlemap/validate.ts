@@ -138,6 +138,11 @@ const mapSchema = z
       )
       .max(MAP_SIZE.max * MAP_SIZE.max)
       .default([]),
+    // Optional: a map without roofs has no such field (and never gets one written).
+    roofs: z
+      .array(z.object({ id: slug, x: coord, y: coord, w: size, h: size, texture: z.string().max(64) }).strict())
+      .max(64)
+      .optional(),
     cells: z
       .array(
         z
@@ -404,6 +409,14 @@ export function validateBattleMap(input: unknown, catalog: BattleCatalog, option
       }
     }
     for (const c of objectCells(box, def)) containerAt.set(`${c.x},${c.y}`, box.id);
+  });
+
+  // Roofs: inside the map, unique ids, a known texture (they may cover anything: they are only drawn).
+  const roofs = map.roofs ?? [];
+  checkUniqueIds(roofs, 'roofs', add);
+  roofs.forEach((roof, i) => {
+    if (!rectInMap(map, roof)) add({ code: 'out_of_bounds', path: `roofs.${i}`, params: { id: roof.id, x: roof.x, y: roof.y } });
+    if (!index.textures.has(roof.texture)) add({ code: 'unknown_texture', path: `roofs.${i}.texture`, params: { id: roof.texture } });
   });
 
   // Portals: inside the map, unique ids, never on a solid object or a container (the cell must be walkable).

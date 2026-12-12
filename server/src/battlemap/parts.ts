@@ -27,6 +27,7 @@ import {
   type MapContainer,
   type MapEntry,
   type MapPortal,
+  type MapRoof,
   type Point,
   type Rot,
   type SpawnBehavior,
@@ -502,7 +503,32 @@ export function pruneParts(map: BattleMap, containers: ContainerCatalog, width: 
   if (map.entries) parts.entries = entries;
   if (map.portals) parts.portals = portals;
   if (map.containers) parts.containers = boxes;
+  if (map.roofs) parts.roofs = map.roofs.filter((r) => rectInMap(size, r));
   return { ...map, ...parts };
+}
+
+// ---------- roofs ----------
+
+export const roofsOf = (map: Pick<BattleMap, 'roofs'>): MapRoof[] => map.roofs ?? [];
+
+/** The roofs with one more (its id: `roof-<n>`, the smallest n not taken); the last one drawn is on top. */
+export function addRoof(map: BattleMap, rect: { x: number; y: number; w: number; h: number }, texture: string): BattleMap {
+  const taken = new Set(roofsOf(map).map((r) => r.id));
+  let n = 1;
+  while (taken.has(`roof-${n}`)) n++;
+  return { ...map, roofs: [...roofsOf(map), { id: `roof-${n}`, x: rect.x, y: rect.y, w: rect.w, h: rect.h, texture }] };
+}
+
+/** The map without the roof `id`; with no roof left the field goes too (an empty list is never written). */
+export function removeRoof(map: BattleMap, id: string): BattleMap {
+  const roofs = roofsOf(map).filter((r) => r.id !== id);
+  const { roofs: _old, ...rest } = map;
+  return roofs.length ? { ...rest, roofs } : rest;
+}
+
+/** The topmost roof over a cell, or null. */
+export function roofAt(map: Pick<BattleMap, 'roofs'>, p: Point): MapRoof | null {
+  return [...roofsOf(map)].reverse().find((r) => inRect(r, p)) ?? null;
 }
 
 /** How many things of each kind a resize to `width x height` drops (all zero when the map only grows). */

@@ -17,6 +17,7 @@ import {
   type MapEntry,
   type MapObject,
   type MapPortal,
+  type MapRoof,
   type PlacedItem,
   type Point,
   type SpawnPoint,
@@ -34,6 +35,7 @@ const ENTRY_KEYS: readonly (keyof MapEntry)[] = ['id', 'x', 'y'];
 const PORTAL_KEYS: readonly (keyof MapPortal)[] = ['id', 'x', 'y', 'w', 'h', 'to', 'label', 'lock'];
 const CONTAINER_KEYS: readonly (keyof MapContainer)[] = ['id', 'type', 'x', 'y', 'rot', 'lock', 'items'];
 const PLACED_KEYS: readonly (keyof PlacedItem)[] = ['itemId', 'qty'];
+const ROOF_KEYS: readonly (keyof MapRoof)[] = ['id', 'x', 'y', 'w', 'h', 'texture'];
 const CELL_KEYS: readonly (keyof CellOverride)[] = ['x', 'y', 'passable', 'blocksLos', 'cover', 'difficult', 'hazard'];
 const POINT_KEYS: readonly (keyof Point)[] = ['x', 'y'];
 const SPAWN_KEYS: readonly (keyof SpawnPoint)[] = ['x', 'y', 'group', 'behavior', 'alertRadius', 'patrol'];
@@ -72,6 +74,8 @@ export function normalizeBattleMap(map: BattleMap, catalog: BattleCatalog, conta
     entries: (map.entries ?? []).map((e) => pick(e, ENTRY_KEYS)),
     portals: (map.portals ?? []).map((p) => pick(withLock({ ...p, w: p.w ?? 1, h: p.h ?? 1, to: { map: p.to.map, entry: p.to.entry } }), PORTAL_KEYS)),
     containers: (map.containers ?? []).map((c) => pick(withLock(c.items ? { ...c, items: c.items.map((l) => pick(l, PLACED_KEYS)) } : c), CONTAINER_KEYS)),
+    // Only a map with roofs has the field: every other map keeps its file exactly as before.
+    ...(map.roofs?.length ? { roofs: map.roofs.map((r) => pick(r, ROOF_KEYS)) } : {}),
     cells: map.cells.map((c) => pick(c, CELL_KEYS)),
     zones: {
       playerStart: map.zones.playerStart.map((p) => pick(p, POINT_KEYS)),
@@ -99,7 +103,7 @@ const lines = (items: Json[], indent: string): string =>
   items.length ? `[\n${items.map((item) => `${indent}  ${inline(item)}`).join(',\n')}\n${indent}]` : '[]';
 
 /** Top-level lists written one item per line. */
-const LISTS = new Set(['ground', 'objects', 'entries', 'portals', 'containers', 'cells']);
+const LISTS = new Set(['ground', 'objects', 'entries', 'portals', 'containers', 'roofs', 'cells']);
 
 /** JSON text of a normalized map (see normalizeBattleMap), ending with a newline. */
 export function serializeBattleMap(map: BattleMap): string {

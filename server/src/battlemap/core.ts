@@ -112,6 +112,23 @@ export interface MapPortal extends Point {
   lock?: Lock;
 }
 
+/**
+ * A roof over a building: a rectangle of cells drawn with a texture above the objects (below the fog). It hides while
+ * the hero stands inside it (see roofHidden), so the rooms under it can be seen.
+ */
+export interface MapRoof extends Point {
+  id: string;
+  w: number;
+  h: number;
+  /** A texture of the catalog (`rust-roof`, say). */
+  texture: string;
+}
+
+/** Whether a roof is hidden: the hero (in exploration or in a fight) stands inside its rectangle, edges included. */
+export function roofHidden(roof: Pick<MapRoof, 'x' | 'y' | 'w' | 'h'>, hero: Point | null | undefined): boolean {
+  return !!hero && hero.x >= roof.x && hero.x < roof.x + roof.w && hero.y >= roof.y && hero.y < roof.y + roof.h;
+}
+
 /** An item the map author put into a container (a key, say): it is there on top of the rolled loot. */
 export interface PlacedItem {
   /** Id of an item of items.json. */
@@ -184,11 +201,13 @@ export interface BattleMap {
   portals?: MapPortal[];
   /** Version 2: searchable containers (types from containers.json). */
   containers?: MapContainer[];
+  /** Roofs over buildings (absent or empty: none; then the field is not written at all). */
+  roofs?: MapRoof[];
   cells: CellOverride[];
   zones: MapZones;
   /** Computed on save (never edited by hand): every sprite id the map needs, both states of openable objects and containers. */
   sprites?: string[];
-  /** Computed on save: every texture id used in `ground`. */
+  /** Computed on save: every texture id used in `ground` and by the roofs. */
   textures?: string[];
 }
 
@@ -498,7 +517,7 @@ export function reachableCells(grid: CellInfo[][], starts: Point[]): boolean[][]
  * and texture ids of its ground, sorted and unique.
  */
 export function collectSprites(
-  map: Pick<BattleMap, 'ground' | 'objects' | 'containers'>,
+  map: Pick<BattleMap, 'ground' | 'objects' | 'containers' | 'roofs'>,
   catalog: BattleCatalog,
   containers: ContainerCatalog = NO_CONTAINERS,
 ): { sprites: string[]; textures: string[] } {
@@ -521,7 +540,7 @@ export function collectSprites(
     sprites.add(spriteId(def.sprite));
     sprites.add(spriteId(def.openSprite));
   }
-  const textures = new Set(map.ground.flat());
+  const textures = new Set([...map.ground.flat(), ...(map.roofs ?? []).map((r) => r.texture)]);
   return { sprites: [...sprites].sort(), textures: [...textures].sort() };
 }
 
