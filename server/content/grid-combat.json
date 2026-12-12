@@ -8,5 +8,6 @@
   "coverAc": { "none": 0, "half": 2, "full": 4 },
   "unarmed": { "tags": ["melee"], "range": { "min": 1, "max": 1 }, "noise": 1 },
   "ai": { "keepDistanceMin": 3 },
-  "logKeep": 300
+  "logKeep": 300,
+  "ignoreAttackRange": true
 }

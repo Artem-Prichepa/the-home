@@ -103,6 +103,12 @@ export function rangePenaltyOf(profile: AttackProfile, dist: number): number {
   return p ? p.value * Math.floor((dist - 1) / p.step) : 0;
 }
 
+/**
+ * The hero's attacks skip the distance (no `out_of_range`, no range penalty) while `rules.ignoreAttackRange` is on
+ * (the default). Enemies keep their ranges: their tactics are built on them.
+ */
+const ignoresRange = (env: BattleEnv, actor: Combatant): boolean => actor.side === 'hero' && env.grid.rules.ignoreAttackRange !== false;
+
 /** Harm to a combatant; the hero's HP lives in the run (with the usual clamping and deltas). */
 function damage(env: BattleEnv, battle: BattleState, target: Combatant, amount: number): void {
   if (target.side === 'hero') {
@@ -177,7 +183,7 @@ class AttackCommand extends BattleCommand {
     const strike = strikeOf(env, actor, this.input.melee);
     const { min, max } = strike.profile.range;
     const dist = distance(actor, target);
-    if (dist < min || dist > max) throw refuse('out_of_range', { distance: dist, min, max });
+    if (!ignoresRange(env, actor) && (dist < min || dist > max)) throw refuse('out_of_range', { distance: dist, min, max });
     const cover = coverBetween(battleGrid(env, battle), actor, target);
     if (cover === null) throw refuse('no_line_of_sight', { target: target.id });
     const gun = strike.firearm;
@@ -202,7 +208,7 @@ class AttackCommand extends BattleCommand {
       stat: strike.rollType === 'attack' ? 'dex' : strike.rollType === 'melee' ? 'str' : undefined,
       parts: [
         ...strike.parts,
-        { key: 'range', value: -rangePenaltyOf(strike.profile, dist) },
+        { key: 'range', value: ignoresRange(env, actor) ? 0 : -rangePenaltyOf(strike.profile, dist) },
         { key: 'map', value: -maps[Math.min(battle.attacksThisTurn, maps.length - 1)] },
       ],
       target: armor + rules.coverAc[cover],

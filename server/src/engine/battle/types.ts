@@ -67,6 +67,8 @@ export interface GridRules {
   ai: { keepDistanceMin: number };
   /** How many log entries a battle keeps. */
   logKeep: number;
+  /** The hero attacks any enemy in sight whatever the distance, with no range penalty (absent: true). */
+  ignoreAttackRange?: boolean;
 }
 
 export interface GridContent {

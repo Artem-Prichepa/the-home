@@ -72,6 +72,7 @@ const rulesSchema = z
     unarmed: attackProfile,
     ai: z.object({ keepDistanceMin: positive }).strict(),
     logKeep: positive,
+    ignoreAttackRange: z.boolean().default(true),
   })
   .strict();
 
