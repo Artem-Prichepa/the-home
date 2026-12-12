@@ -19,6 +19,7 @@ const PATHS = {
   entry: 'M10 3v10M6 9l4 4 4-4M4 17h12',
   portal: 'M5 17V5a5 5 0 0 1 10 0v12M3 17h14M8 11l2 2 2-2',
   container: 'M3 7h14v9H3zM3 7l2-3h10l2 3M8 10h4',
+  roof: 'M2 10l8-6 8 6M4 9v8h12V9M8 17v-4h4v4',
   cells: 'M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11l6 6M17 11l-6 6',
   graph: 'M3 5h5v4H3zM12 3h5v4h-5zM12 13h5v4h-5zM8 7h4M8 7l4 8',
   duplicate: 'M7 7h10v10H7zM3 13V3h10',

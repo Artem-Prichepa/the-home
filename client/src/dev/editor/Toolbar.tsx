@@ -22,6 +22,7 @@ const TOOL_ICON: Partial<Record<Tool, IconName>> = {
   portal: 'portal',
   container: 'container',
   cells: 'cells',
+  roof: 'roof',
 };
 const ZONE_OF: Partial<Record<Tool, keyof typeof ZONE_STYLE>> = { start: 'start', enemy: 'enemy', exit: 'exit' };
 

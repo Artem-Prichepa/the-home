@@ -52,6 +52,7 @@ import { objectLabel } from '../../../server/src/battlemap/folders';
 import {
   containerProblem,
   containerRect,
+  addRoof,
   duplicatePart,
   fillCells,
   groupSettings,
@@ -156,6 +157,9 @@ function Editor() {
   const [cellMode, setCellMode] = useState<CellMode>('brush');
   /** The first corner of a cell rectangle being dragged. */
   const [cellStart, setCellStart] = useState<Point | null>(null);
+  // The roof tool: the corner the rectangle starts from, and the texture it lays.
+  const [roofStart, setRoofStart] = useState<Point | null>(null);
+  const [pickedRoofTexture, setRoofTexture] = useState('');
   /** Entry ids of other map files, for the targets of portals (null while asking). */
   const [entryCache, setEntryCache] = useState<Record<string, string[] | null>>({});
   const asked = useRef(new Set<string>());
@@ -571,6 +575,7 @@ function Editor() {
     );
   }
   const wallStyle = pickedWallStyle || (catalog.objects.map((o) => autoWallStyle(o.id)).find((style) => style !== null) ?? '');
+  const roofTexture = pickedRoofTexture || (catalog.textures.find((tx) => tx.id.includes('roof')) ?? catalog.textures[0])?.id || '';
 
   /** Selects the part on the cell and starts dragging it (the offset keeps the grip point under the pointer). */
   const grab = (m: BattleMap, ref: PartRef, x: number, y: number) => {
@@ -642,6 +647,9 @@ function Editor() {
           edit((m) => setCell(m, x, y, cellPatch), true);
         }
         break;
+      case 'roof':
+        if (roofTexture) setRoofStart(cell);
+        break;
       case 'start':
         edit((m) => toggleZone(m, 'playerStart', x, y));
         break;
@@ -670,6 +678,13 @@ function Editor() {
 
   // The cell rectangle is filled when the button is released (on the last cell the pointer was over).
   onUp.current = () => {
+    if (roofStart) {
+      const end = lastCell.current ?? roofStart;
+      const start = roofStart;
+      setRoofStart(null);
+      edit((m) => addRoof(m, rectOf(start, end), roofTexture));
+      return;
+    }
     if (!cellStart) return;
     const end = lastCell.current ?? cellStart;
     const start = cellStart;
@@ -681,6 +696,7 @@ function Editor() {
   const ghost = ((): Ghost | null => {
     if (!map) return null;
     if (cellStart) return { rect: rectOf(cellStart, hover ?? cellStart), ok: true };
+    if (roofStart) return { rect: rectOf(roofStart, hover ?? roofStart), ok: true, label: roofTexture };
     if (!hover || drag.current) return null;
     if (tool === 'portal' && partAt(map, catalog, containers, hover.x, hover.y)?.kind !== 'portal') {
       const rect = { x: hover.x, y: hover.y, ...portalSize };
@@ -713,7 +729,9 @@ function Editor() {
               ? `${portalSize.w}×${portalSize.h}`
               : tool === 'cells'
                 ? t(`dev.editor.props.cellModeValue.${cellMode}`)
-                : '';
+                : tool === 'roof'
+                  ? roofTexture
+                  : '';
   const selectionText =
     selectedObject && selectedDef
       ? `${objectLabel(selectedDef)} (${selectedObject.x}, ${selectedObject.y}, ${selectedObject.rot}°${selectedDef.openable ? `, ${selectedObject.open ? t('dev.editor.isOpen') : t('dev.editor.isClosed')}` : ''})`
@@ -786,6 +804,7 @@ function Editor() {
             viewport={viewport}
             highlightObject={selectedObject ? selected : null}
             ghost={tool === 'object' && hover && objectId ? { id: objectId, x: hover.x, y: hover.y, rot: placeRot } : null}
+            showRoofs={tool === 'roof'}
             cursor={hover}
             onCellDown={onCellDown}
             onCellHover={onCellHover}
@@ -825,6 +844,8 @@ function Editor() {
             containerType={containerType}
             wallStyle={wallStyle}
             onWallStyle={setWallStyle}
+            roofTexture={roofTexture}
+            onRoofTexture={setRoofTexture}
             edit={edit}
           />
         )}

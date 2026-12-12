@@ -28,6 +28,7 @@ import {
   groupSettings,
   normalizeLock,
   PORTAL_MAX,
+  removeRoof,
   setContainerId,
   setEntryId,
   setGroupSettings,
@@ -162,6 +163,9 @@ interface PropsPanelProps {
   /** Style of the wall brush (`brick` of `wall-brick-auto`). */
   wallStyle: string;
   onWallStyle: (style: string) => void;
+  /** The texture of the next roof the roof tool lays. */
+  roofTexture: string;
+  onRoofTexture: (texture: string) => void;
   edit: Edit;
 }
 
@@ -321,7 +325,26 @@ function SelectionProps({ map, catalog, containers, selection, maps, entriesOf, 
   );
 }
 
-function ToolProps({ map, catalog, containers, tool, group, onGroup, portalSize, onPortalSize, cellPatch, onCellPatch, cellMode, onCellMode, containerType, wallStyle, onWallStyle, edit }: PropsPanelProps) {
+function ToolProps({
+  map,
+  catalog,
+  containers,
+  tool,
+  group,
+  onGroup,
+  portalSize,
+  onPortalSize,
+  cellPatch,
+  onCellPatch,
+  cellMode,
+  onCellMode,
+  containerType,
+  wallStyle,
+  onWallStyle,
+  roofTexture,
+  onRoofTexture,
+  edit,
+}: PropsPanelProps) {
   const { t } = useTranslation();
   if (tool === 'wall') {
     const styles = catalog.objects.flatMap((def) => {
@@ -362,6 +385,41 @@ function ToolProps({ map, catalog, containers, tool, group, onGroup, portalSize,
     );
   }
   if (tool === 'entry') return <p className={s.dim}>{t('dev.editor.props.entryHelp')}</p>;
+  if (tool === 'roof') {
+    // Roof textures first (`*roof*`), then every other texture of the catalog.
+    const textures = [...catalog.textures].sort((a, b) => Number(!a.id.includes('roof')) - Number(!b.id.includes('roof')) || a.id.localeCompare(b.id));
+    const roofs = map.roofs ?? [];
+    return (
+      <div className={s.form}>
+        <label className={s.field}>
+          <span>{t('dev.editor.props.roofTexture')}</span>
+          <select value={roofTexture} onChange={(e) => onRoofTexture(e.target.value)}>
+            {textures.map((tx) => (
+              <option key={tx.id} value={tx.id}>
+                {tx.id}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className={s.dim}>{t('dev.editor.props.roofHelp')}</p>
+        <h4>{t('dev.editor.props.roofs')}</h4>
+        {roofs.length ? (
+          <ul className={s.propsList}>
+            {roofs.map((r) => (
+              <li key={r.id}>
+                {r.id} · {r.texture} · ({r.x}, {r.y}) {r.w}×{r.h}{' '}
+                <button type="button" className={s.linkButton} onClick={() => edit((m) => removeRoof(m, r.id))}>
+                  {t('dev.editor.props.roofRemove')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={s.dim}>{t('dev.editor.props.noRoofs')}</p>
+        )}
+      </div>
+    );
+  }
   if (tool === 'enemy') {
     const settings = groupSettings(map, group);
     const set = (next: { behavior?: SpawnBehavior; alertRadius?: number }) => edit((m) => setGroupSettings(m, group, next));

@@ -67,6 +67,14 @@ export const PartsLayer = memo(function PartsLayer({ map, containers, showCells,
           </g>
         ) : null,
       )}
+      {(map.roofs ?? []).map((r) => (
+        <g key={`roof-${r.id}`}>
+          {outline(r, 'var(--text)', `roof-${r.id}`, '2 6')}
+          <text x={px(r.x) + 4} y={px(r.y + r.h) - 6} fontSize={11} fill="var(--text)">
+            ⌂ {r.id}
+          </text>
+        </g>
+      ))}
       {(map.portals ?? []).map((p, i) => (
         <g key={`portal${i}`}>
           <rect x={px(p.x) + 3} y={px(p.y) + 3} width={px(p.w) - 6} height={px(p.h) - 6} fill="#6aa2d830" stroke="var(--rare)" strokeWidth={3} />

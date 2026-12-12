@@ -6,7 +6,9 @@ import {
   footprint,
   type BattleCatalog,
   type BattleMap,
+  roofHidden,
   type MapObject,
+  type MapRoof,
   type Point,
 } from '../../../server/src/battlemap/core';
 import { autoWallMasks, drawnSprite, MASK, tileName } from '../../../server/src/battlemap/autotile';
@@ -40,6 +42,11 @@ export interface BattleMapViewProps {
   scale?: number;
   /** Extra SVG drawn above the overlays in map pixels (the editor's entries, portals and containers). */
   children?: ReactNode;
+  /**
+   * The roofs are drawn over the objects with the hero's cell deciding which one hides (absent: all shown). `false`:
+   * not drawn here (the exploration draws RoofLayer itself, between its containers and its fog).
+   */
+  roofs?: { hero: Point | null } | false;
 }
 
 /** A picture URL, or `null` when it is missing or failed to load (the placeholder is drawn then). */
@@ -182,6 +189,36 @@ const OverlayLayer = memo(function OverlayLayer({ overlays }: { overlays: CellOv
   );
 });
 
+/**
+ * The roofs of the map over the objects. A roof the hero stands under (edges included, see roofHidden) fades out in
+ * about 250 ms, and comes back the same way when the hero leaves it; `hero` null: every roof is shown.
+ */
+export function RoofLayer({ roofs, hero, catalog, picture }: { roofs: MapRoof[] | undefined; hero: Point | null; catalog: BattleCatalog; picture?: PictureOf }) {
+  if (!roofs?.length) return null;
+  const index = catalogIndex(catalog);
+  return (
+    <g pointerEvents="none">
+      {roofs.map((r) => {
+        const url = picture ? picture(index.textures.get(r.texture)?.sprite) : (index.textures.get(r.texture)?.sprite ?? null);
+        const hidden = roofHidden(r, hero);
+        return (
+          <g key={r.id} data-roof={r.id} data-hidden={hidden || undefined} style={{ opacity: hidden ? 0 : 1, transition: 'opacity 250ms ease' }}>
+            {Array.from({ length: r.w * r.h }, (_, i) => {
+              const x = (r.x + (i % r.w)) * CELL_PX;
+              const y = (r.y + Math.floor(i / r.w)) * CELL_PX;
+              return url ? (
+                <image key={i} href={url} x={x} y={y} width={CELL_PX} height={CELL_PX} preserveAspectRatio="none" />
+              ) : (
+                <rect key={i} x={x} y={y} width={CELL_PX} height={CELL_PX} fill={placeholderColor(r.texture, 30)} />
+              );
+            })}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 const NO_OVERLAYS: CellOverlay[] = [];
 
 /**
@@ -202,6 +239,7 @@ export function BattleMapView({
   cursor = null,
   scale = 1,
   children,
+  roofs,
 }: BattleMapViewProps) {
   const { t } = useTranslation();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -256,6 +294,7 @@ export function BattleMapView({
           ))}
         </g>
         <ObjectsLayer objects={map.objects} width={map.width} height={map.height} catalog={catalog} picture={picture} />
+        {roofs !== false && <RoofLayer roofs={map.roofs} hero={roofs?.hero ?? null} catalog={catalog} picture={picture} />}
         {showGrid && <GridLayer width={map.width} height={map.height} />}
         <OverlayLayer overlays={overlays} />
         {children}

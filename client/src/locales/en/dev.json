@@ -66,7 +66,8 @@
         "entry": "Entry",
         "portal": "Portal",
         "container": "Container",
-        "cells": "Cells"
+        "cells": "Cells",
+        "roof": "Roof"
       },
       "menu": {
         "file": "File",
@@ -256,6 +257,11 @@
         "entryHelp": "An entry is the cell where the hero stands on arriving at the map. A click puts an entry; a click on an entry selects and drags it.",
         "portalHelp": "A click puts a portal of this size (red means it cannot go there: a wall, a solid object or a container). A click on a portal selects and drags it.",
         "containerHelp": "Pick the type in the Containers tab. A click puts the container, R rotates it. Red means the place is taken.",
+        "roofTexture": "Roof texture",
+        "roofHelp": "Drag a rectangle to lay a roof. In the game it hides while the hero stands under it.",
+        "roofs": "Roofs",
+        "roofRemove": "Remove",
+        "noRoofs": "No roofs.",
         "behavior": "Behaviour",
         "behaviorValue": {
           "sleep": "sleeps",

@@ -23,6 +23,8 @@ interface MapCanvasProps {
   viewport: RefObject<HTMLDivElement>;
   highlightObject: number | null;
   ghost: MapObject | null;
+  /** Roofs drawn over the objects (the roof tool); otherwise only their outlines in the parts layer. */
+  showRoofs: boolean;
   cursor: Point | null;
   onCellDown: (cell: Point, e: { button: number }) => void;
   onCellHover: (cell: Point | null, e: { buttons: number }) => void;
@@ -39,7 +41,7 @@ const typing = (target: EventTarget | null) => {
  * The map in a viewport that scrolls both ways. Panning: drag with the middle button, or hold Space and drag.
  * Ctrl + wheel zooms (25..200 %) around the pointer.
  */
-export function MapCanvas({ map, catalog, overlays, grid, zoom, onZoom, anchor, viewport, highlightObject, ghost, cursor, onCellDown, onCellHover, children }: MapCanvasProps) {
+export function MapCanvas({ map, catalog, overlays, grid, zoom, onZoom, anchor, viewport, highlightObject, ghost, showRoofs, cursor, onCellDown, onCellHover, children }: MapCanvasProps) {
   const { t } = useTranslation();
   const [space, setSpace] = useState(false);
   const spaceRef = useRef(false);
@@ -173,6 +175,7 @@ export function MapCanvas({ map, catalog, overlays, grid, zoom, onZoom, anchor, 
           scale={zoom / 100}
           highlightObject={highlightObject}
           ghost={space || panning ? null : ghost}
+          roofs={showRoofs ? undefined : false}
           cursor={space || panning ? null : cursor}
           onCellDown={(cell, e) => {
             if (e.button === 0 && !spaceRef.current) onCellDown(cell, e);

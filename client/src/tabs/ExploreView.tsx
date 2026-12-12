@@ -15,7 +15,7 @@ import {
   type Rot,
 } from '../../../server/src/battlemap/core';
 import { api, type BattleCatalogResponse, type DomainEvent, type ExplorationView, type PublicMap, type RunView } from '../api';
-import { BattleMapView } from '../battle/BattleMapView';
+import { BattleMapView, RoofLayer } from '../battle/BattleMapView';
 import { rarityTextClass } from '../components/classMaps';
 import { cx } from '../cx';
 import { ItemIcon } from '../components/ItemIcon';
@@ -831,6 +831,8 @@ export function ExploreView() {
           </text>
         </g>
       ))}
+      {/* Roofs over the objects and below the fog; the one the hero stands under (in a fight: the battle's cell) fades. */}
+      <RoofLayer roofs={map.roofs} hero={heroCell} catalog={catalog.catalog} />
       {fog && (
         <g pointerEvents="none">
           <path d={fog.dim} fill="#050507" fillOpacity={0.55} />
@@ -892,7 +894,7 @@ export function ExploreView() {
           </div>
           <div className={s.mapWrap}>
             <div className={cx(s.viewport, battle && narrow && s.viewportBattle)} ref={viewportRef}>
-              <BattleMapView map={map} catalog={catalog.catalog} scale={scale} onCellClick={onCell}>
+              <BattleMapView map={map} catalog={catalog.catalog} scale={scale} onCellClick={onCell} roofs={false}>
                 {layers}
               </BattleMapView>
             </div>
