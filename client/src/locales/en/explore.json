@@ -72,6 +72,20 @@
             "doorClosed": "The door is closed.",
             "arrived": "You moved to another map."
         },
+        "standoff": {
+            "title": "Stop!",
+            "text": "Armed people ({{n}}) noticed you: \"Oh, stop! Who are you?\"",
+            "pick": "Whom to strike first: click them in the list or on the map.",
+            "ambush": "Strike first",
+            "ambushOn": "Strike first: {{name}}",
+            "talk": "Talk it out (difficulty {{dc}})",
+            "back": "Back off",
+            "busy": "While they wait for an answer, nothing else can be done.",
+            "talked": "Agreed: they will not touch you unless you attack.",
+            "left": "Agreed, and they went their way.",
+            "failed": "The talk failed: they strike first.",
+            "peaceful": "peaceful"
+        },
         "battle": {
             "title": "Battle",
             "round": "Round {{n}}",
@@ -108,6 +122,8 @@
             "hit": "{{who}} → {{target}}{{via}}: d20 {{d20}}, total {{total}} vs {{dc}}: {{degree}}{{dmg}}",
             "kill": "{{who}} → {{target}}{{via}}: d20 {{d20}}, total {{total}} vs {{dc}}: {{degree}}{{dmg}}, target down",
             "dmg": ", damage {{n}}",
+            "sneak": "{{who}} → {{target}}{{via}}: a surprise strike, the target falls",
+            "freeBlow": " (free strike)",
             "move": "{{who}} moves",
             "item": "{{who}}: {{item}}",
             "object": "{{who}}: a door changed",
@@ -149,6 +165,17 @@
         "already_loaded": "The weapon is already loaded.",
         "object_blocked": "The door cannot be closed: someone stands there.",
         "no_move": "You cannot get there this turn.",
-        "bad_command": "Bad battle command."
+        "bad_command": "Bad battle command.",
+        "in_standoff": "First answer those who stopped you.",
+        "no_standoff": "Nobody stopped you.",
+        "no_way_back": "You can only back off from a passage.",
+        "target_required": "Pick whom to strike first.",
+        "unknown_target": "That enemy is gone.",
+        "unknown_weapon": "There is no such weapon.",
+        "not_a_weapon": "That is not a weapon.",
+        "weapon_not_owned": "You do not have that weapon.",
+        "no_sneak_attack": "The surprise strike is no longer possible.",
+        "no_ammo": "No ammo.",
+        "reload_needed": "Magazine empty: reload."
     }
 }

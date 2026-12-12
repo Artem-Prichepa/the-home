@@ -58,7 +58,8 @@ export function useEventText(): (e: DomainEvent) => string {
       else if (e.type === 'SkirmishResolved') key += d.destroyed ? '_destroyed' : '_retreat';
       else if (e.type === 'CampBroken') key += d.reason === 'done' ? '_done' : '_broken';
       else if (e.type === 'PlayerEncounter') key += d.kind === 'allies' ? '_friendly' : d.camp ? '_camp' : '';
-      else if (e.type === 'GroupArrivedAtPlayer') key += d.friendly ? '_allies' : d.onMap ? '_map' : d.arrivedBy === 'player' ? '_player' : '_unit';
+      else if (e.type === 'GroupArrivedAtPlayer') key += d.friendly ? '_allies' : d.standoff ? '_standoff' : d.onMap ? '_map' : d.arrivedBy === 'player' ? '_player' : '_unit';
+      else if (e.type === 'StandoffTalk') key += `_${String(d.degree)}`;
       else if (e.type === 'EncounterResolved') key += `_${String(d.result)}`;
       else if (e.type === 'DevAdjusted') key += `_${String(d.what)}`;
       else if (e.type === 'TimeSkipped') key += `_${String(d.reason)}`;

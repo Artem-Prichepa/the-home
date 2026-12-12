@@ -56,7 +56,7 @@
     "night": "night",
     "daytime": "day",
     "autoPause": "auto-pause: {{reason}}",
-    "reason": { "dead": "run over", "combat": "combat", "levelup": "new level", "scene": "choice", "trade": "trade", "doctor": "doctor" }
+    "reason": { "standoff": "\"Stop!\"", "dead": "run over", "combat": "combat", "levelup": "new level", "scene": "choice", "trade": "trade", "doctor": "doctor" }
   },
   "res": {
     "hp": "HP",

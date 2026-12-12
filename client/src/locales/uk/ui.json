@@ -56,7 +56,7 @@
     "night": "ніч",
     "daytime": "день",
     "autoPause": "автопауза: {{reason}}",
-    "reason": { "dead": "забіг завершено", "combat": "бій", "levelup": "новий рівень", "scene": "вибір", "trade": "торгівля", "doctor": "лікар" }
+    "reason": { "standoff": "«Стій!»", "dead": "забіг завершено", "combat": "бій", "levelup": "новий рівень", "scene": "вибір", "trade": "торгівля", "doctor": "лікар" }
   },
   "res": {
     "hp": "HP",

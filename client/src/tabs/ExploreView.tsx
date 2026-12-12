@@ -150,6 +150,8 @@ export function ExploreView() {
   const [variantId, setVariantId] = useState<string | null>(null);
   const narrow = useNarrow();
   const [foeId, setFoeId] = useState<string | null>(null);
+  // The member of a standoff group to kill from ambush.
+  const [ambushUid, setAmbushUid] = useState<string | null>(null);
   const [notes, setNotes] = useState<string[]>([]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -288,6 +290,8 @@ export function ExploreView() {
             return [t(d.open === true ? 'explore.result.doorOpened' : 'explore.result.doorClosed')];
           case 'MapEntered':
             return [t('explore.result.arrived')];
+          case 'StandoffTalk':
+            return [t(d.degree === 'crit_success' ? 'explore.standoff.left' : d.degree === 'success' ? 'explore.standoff.talked' : 'explore.standoff.failed')];
           default:
             return [];
         }
@@ -351,9 +355,18 @@ export function ExploreView() {
   };
 
   const myTurn = !!battle && battle.status === 'active' && battle.turn === 'hero';
+  // Mercenaries that stopped the hero: until the answer the map takes no other action.
+  const standoff = !battle ? (view?.standoff ?? null) : null;
+  const ambushTarget = standoff ? (standoff.enemies.find((e) => e.uid === ambushUid) ?? (standoff.enemies.length === 1 ? standoff.enemies[0] : null)) : null;
 
   // ---------- clicks ----------
   const onCell = (cell: Point) => {
+    if (standoff) {
+      // Only picking whom to strike first.
+      const foe = standoff.enemies.find((e) => e.x === cell.x && e.y === cell.y);
+      if (foe) setAmbushUid(foe.uid);
+      return;
+    }
     if (battle) {
       if (!myTurn || busy) return;
       const foe = battle.combatants.find((c) => c.side === 'enemy' && c.x === cell.x && c.y === cell.y);
@@ -586,12 +599,20 @@ export function ExploreView() {
         return t(l.killed ? 'explore.battle.kill' : 'explore.battle.hit', {
           who: nameOf(l.who),
           target: nameOf(l.target),
-          via: !l.weapon ? '' : l.weapon === 'fist' ? t('explore.battle.viaFist') : t('explore.battle.via', { name: itemName(l.weapon) }),
+          via:
+            (!l.weapon ? '' : l.weapon === 'fist' ? t('explore.battle.viaFist') : t('explore.battle.via', { name: itemName(l.weapon) })) +
+            (l.free ? t('explore.battle.freeBlow') : ''),
           degree: t(`degree.${l.roll.degree}`),
           d20: l.roll.d20,
           total: l.roll.total,
           dc: l.roll.target,
           dmg: l.roll.damage ? t('explore.battle.dmg', { n: l.roll.damage }) : '',
+        });
+      case 'sneak':
+        return t('explore.battle.sneak', {
+          who: nameOf(l.who),
+          target: nameOf(l.target),
+          via: l.weapon === 'fist' ? t('explore.battle.viaFist') : t('explore.battle.via', { name: itemName(l.weapon) }),
         });
       case 'move':
         return t('explore.battle.move', { who: nameOf(l.who) });
@@ -716,6 +737,40 @@ export function ExploreView() {
 
   const battleDock = battle && narrow ? <div className={s.dock}>{battleControls}</div> : null;
 
+  // "Oh, stop!": the mercenaries, whom to strike first, and the three answers.
+  const standoffPanel = standoff && (
+    <Panel title={t('explore.standoff.title')} accent="danger">
+      <p role="alert">{t('explore.standoff.text', { n: standoff.enemies.length })}</p>
+      {standoff.enemies.length > 1 && <p className={ui.dim}>{t('explore.standoff.pick')}</p>}
+      <div className={s.buttons} role="radiogroup" aria-label={t('explore.standoff.pick')}>
+        {standoff.enemies.map((e) => (
+          <Btn key={e.uid} small role="radio" aria-checked={e.uid === ambushTarget?.uid} primary={e.uid === ambushTarget?.uid} onClick={() => setAmbushUid(e.uid)}>
+            {enemyName(e.type)}
+          </Btn>
+        ))}
+      </div>
+      <div className={s.buttons}>
+        <Btn
+          primary
+          danger
+          disabled={busy || !ambushTarget}
+          onClick={() => ambushTarget && void doExplore('standoff', { choice: 'ambush', target: ambushTarget.uid })}
+        >
+          {ambushTarget ? t('explore.standoff.ambushOn', { name: enemyName(ambushTarget.type) }) : t('explore.standoff.ambush')}
+        </Btn>
+        <Btn disabled={busy} onClick={() => void doExplore('standoff', { choice: 'talk' })}>
+          {t('explore.standoff.talk', { dc: standoff.talkDc })}
+        </Btn>
+        {standoff.backPortal && (
+          <Btn disabled={busy} onClick={() => void doExplore('standoff', { choice: 'back' })}>
+            {t('explore.standoff.back')}
+          </Btn>
+        )}
+      </div>
+      <p className={ui.dim}>{t('explore.standoff.busy')}</p>
+    </Panel>
+  );
+
   // ---------- drawing ----------
   const mid = (n: number) => n * CELL_PX + CELL_PX / 2;
   const classId = run.hero.classId ?? 'custom';
@@ -795,7 +850,14 @@ export function ExploreView() {
           )
         ) : (
           <>
-            {(view?.enemies ?? []).map((e) => marker(e.x, e.y, e.alerted ? '#b8433f' : '#a8842a', initial(e.type), e.uid, undefined, { kind: 'enemy', id: e.type }))}
+            {(view?.enemies ?? []).map((e) => marker(e.x, e.y, e.peaceful ? '#4f7fb8' : e.alerted ? '#b8433f' : '#a8842a', initial(e.type), e.uid, undefined, { kind: 'enemy', id: e.type }))}
+            {/* Those who stopped the hero are shown even in the fog: they called out. */}
+            {(standoff?.enemies ?? [])
+              .filter((e) => !(view?.enemies ?? []).some((v) => v.uid === e.uid))
+              .map((e) => marker(e.x, e.y, '#b8433f', initial(e.type), e.uid, undefined, { kind: 'enemy', id: e.type }))}
+            {ambushTarget && (
+              <rect x={ambushTarget.x * CELL_PX + 2} y={ambushTarget.y * CELL_PX + 2} width={CELL_PX - 4} height={CELL_PX - 4} fill="none" stroke="#ff6a5f" strokeWidth={4} />
+            )}
             {view && marker(view.player.x, view.player.y, '#2f8f7e', '★', 'hero', undefined, { kind: 'hero', id: classId })}
           </>
         )}
@@ -877,7 +939,7 @@ export function ExploreView() {
                 {target?.kind === 'portal' && targetPanel()}
               </>
             )
-          : (targetPanel() ?? (
+          : (standoffPanel || targetPanel() || (
               <Panel title={t('explore.title')}>
                 <p className={ui.dim}>{t('explore.hint')}</p>
               </Panel>
