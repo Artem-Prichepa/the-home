@@ -522,12 +522,15 @@ export function ExploreView() {
         return t('explore.battle.item', { who: nameOf(l.who), item: itemName(l.item) });
       case 'object':
         return t('explore.battle.object', { who: nameOf(l.who) });
+      case 'block':
+        return t('explore.battle.blockLog');
       default:
         return null;
     }
   };
 
   const chosenFoe = battle?.combatants.find((c) => c.id === foeId && c.side === 'enemy' && c.hp > 0) ?? null;
+  const heroFighter = battle?.combatants.find((c) => c.side === 'hero') ?? null;
 
   const battlePanel = () =>
     battle && (
@@ -538,6 +541,12 @@ export function ExploreView() {
         <p className={ui.dim}>
           {t('explore.battle.actions', { n: battle.actionsLeft })} · {t('explore.battle.loaded', { n: battle.loaded })}
         </p>
+        {heroFighter && (
+          <p>
+            {t('explore.battle.heroHp', { hp: heroFighter.hp, max: heroFighter.maxHp })}
+            {heroFighter.blocking && ` · ${t('explore.battle.blocking')}`}
+          </p>
+        )}
         <label className={s.check}>
           <input type="checkbox" checked={melee} onChange={(e) => setMelee(e.target.checked)} /> {t('explore.battle.melee')}
         </label>
@@ -557,7 +566,7 @@ export function ExploreView() {
           </Btn>
         </div>
         <div className={s.buttons}>
-          <Btn disabled={busy || !myTurn || battle.actionsLeft < 1} onClick={() => void act('combat', { action: 'block' })}>
+          <Btn disabled={busy || !myTurn || battle.actionsLeft < 1 || !!heroFighter?.blocking} onClick={() => void act('combat', { action: 'block' })}>
             {t('explore.battle.block')}
           </Btn>
           <Btn primary disabled={busy || !myTurn} onClick={() => void act('combat', { action: 'endTurn' })}>
