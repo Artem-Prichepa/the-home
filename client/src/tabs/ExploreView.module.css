@@ -58,3 +58,184 @@
   gap: 4px;
   font-size: 0.9em;
 }
+
+/* A frame for the map and, on a phone, the battle dock over its bottom edge. */
+.mapWrap {
+  position: relative;
+}
+
+.dock {
+  padding: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: rgba(14, 14, 16, 0.92);
+  border-top: 1px solid var(--border, #3a3a40);
+  font-size: 0.9em;
+}
+
+.dock p {
+  margin: 0;
+}
+
+.dockHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dockHead h3 {
+  margin: 0;
+}
+
+.attackCol {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.attackCol small {
+  text-align: center;
+}
+
+/* The round on the map itself, top right, beside the vitals. */
+.roundBadge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 4;
+  max-width: 55%;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(14, 14, 16, 0.82);
+  font-size: 0.8em;
+  pointer-events: none;
+}
+
+.roundBadge p {
+  margin: 0;
+}
+
+/* Vitals on the map itself: on a phone the title bar scrolls away, and HP and food must stay in view. */
+.hud {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 4;
+  display: flex;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(14, 14, 16, 0.82);
+  font-size: 0.85em;
+  pointer-events: none;
+}
+
+.hud span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.low {
+  color: #ff6a5f;
+}
+
+/* A smaller map frame on a phone, so the controls and the vitals fit with it. */
+@media (max-width: 860px) {
+  .viewport {
+    max-height: 56vh;
+  }
+}
+
+@media (max-width: 860px) {
+  /* In a fight the map gives room to the controls under it: the hero and the enemies must stay in view. */
+  .viewportBattle {
+    height: calc(100dvh - 470px);
+    min-height: 220px;
+    max-height: 50vh;
+  }
+}
+
+/* The turn: whose it is and the actions left, as orange pips. */
+.turnRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.turnMine {
+  color: #7fd6a2;
+}
+
+.turnTheirs {
+  color: #ff6a5f;
+}
+
+.pips {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.pips i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #ff9f1a;
+  box-sizing: border-box;
+}
+
+.pipOn {
+  background: #ff9f1a;
+}
+
+.pipOff {
+  background: transparent;
+  opacity: 0.45;
+}
+
+.endHint {
+  margin: 0 0 4px;
+  color: #ff9f1a;
+  font-weight: 700;
+}
+
+.pulse {
+  background: #ff9f1a;
+  border-color: #ff9f1a;
+  color: #1b1204;
+  animation: end-turn-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes end-turn-pulse {
+  50% {
+    box-shadow: 0 0 0 4px rgba(255, 159, 26, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+    outline: 2px solid #ff9f1a;
+  }
+}
+
+/* On the map itself, at the bottom: the actions are spent, the player must end the turn. */
+.endBanner {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 4;
+  padding: 6px 10px;
+  border: 2px solid #ff9f1a;
+  border-radius: 6px;
+  background: rgba(30, 18, 4, 0.92);
+  color: #ffb74d;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}

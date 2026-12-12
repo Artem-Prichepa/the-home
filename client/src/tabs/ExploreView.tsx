@@ -17,6 +17,8 @@ import {
 import { api, type BattleCatalogResponse, type DomainEvent, type ExplorationView, type PublicMap, type RunView } from '../api';
 import { BattleMapView } from '../battle/BattleMapView';
 import { rarityTextClass } from '../components/classMaps';
+import { cx } from '../cx';
+import { ItemIcon } from '../components/ItemIcon';
 import { Btn, Panel } from '../components/ui';
 import { decodeCells, fogPaths } from '../explore/fog';
 import { useGame } from '../gameContext';
@@ -122,6 +124,19 @@ function sprite(c: { id: string; type: string; x: number; y: number; rot: Rot },
   );
 }
 
+/** True on a phone or a small window: the battle controls then sit on the map itself. */
+function useNarrow(): boolean {
+  const q = '(max-width: 860px)';
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const on = () => setNarrow(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return narrow;
+}
+
 export function ExploreView() {
   const { t } = useTranslation();
   const { run, items, act, explore, busy, reload } = useGame();
@@ -129,8 +144,11 @@ export function ExploreView() {
   const [pub, setPub] = useState<PublicMap | null>(null);
   const [view, setView] = useState<ExplorationView | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
-  const [scale, setScale] = useState(0.6);
-  const [melee, setMelee] = useState(false);
+  // A phone starts zoomed out: more of the map fits beside the dock and the vitals.
+  const [scale, setScale] = useState(() => (typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches ? 0.4 : 0.6));
+  // The way of striking (a shot, a blow, a fist) will be chosen on the buttons; for now the weapon in hand strikes.
+  const [melee] = useState(false);
+  const narrow = useNarrow();
   const [foeId, setFoeId] = useState<string | null>(null);
   const [notes, setNotes] = useState<string[]>([]);
   const [failed, setFailed] = useState(false);
@@ -225,6 +243,28 @@ export function ExploreView() {
     if (!el || hx === undefined || hy === undefined) return;
     el.scrollTo({ left: (hx + 0.5) * CELL_PX * scale - el.clientWidth / 2, top: (hy + 0.5) * CELL_PX * scale - el.clientHeight / 2, behavior: 'smooth' });
   }, [hx, hy, scale]);
+
+  // A fight on a small screen: zoom so that the hero and every enemy are in view; the "fit" button repeats it.
+  const fitFoes = useCallback(() => {
+    const el = viewportRef.current;
+    if (!el || !battle) return;
+    const hero = battle.combatants.find((c) => c.side === 'hero');
+    if (!hero) return;
+    let dx = 2;
+    let dy = 2;
+    for (const c of battle.combatants) {
+      if (c.side !== 'enemy' || c.hp <= 0) continue;
+      dx = Math.max(dx, Math.abs(c.x - hero.x) + 2);
+      dy = Math.max(dy, Math.abs(c.y - hero.y) + 2);
+    }
+    const next = Math.min(el.clientWidth / (2 * dx * CELL_PX), el.clientHeight / (2 * dy * CELL_PX));
+    setScale(Math.max(0.3, Math.min(1, +next.toFixed(2))));
+  }, [battle]);
+  useEffect(() => {
+    if (inBattle) fitFoes();
+    // Only when a fight starts or ends: a later zoom by hand must not be taken back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inBattle]);
 
   const itemName = useCallback((id: string) => t(`items.${id}.name`, { defaultValue: id }), [t]);
   const enemyName = useCallback((id: string) => t(`enemies.${id}`, { defaultValue: id }), [t]);
@@ -539,8 +579,6 @@ export function ExploreView() {
   };
 
   // ---------- the panel of a battle ----------
-  const ammoIds = new Set([...items.values()].map((i) => i.weapon?.ammo).filter((a): a is string => !!a));
-  const usable = (run.inventory ?? []).filter((i) => (items.get(i.id)?.heal ?? 0) > 0 || ammoIds.has(i.id));
   const nameOf = (who: string) => (who === 'hero' ? t('explore.battle.hero') : enemyName(battle?.combatants.find((c) => c.id === who)?.templateId ?? who));
   const logLine = (l: Battle['log'][number]): string | null => {
     switch (l.kind) {
@@ -569,76 +607,92 @@ export function ExploreView() {
     }
   };
 
-  const chosenFoe = battle?.combatants.find((c) => c.id === foeId && c.side === 'enemy' && c.hp > 0) ?? null;
+  const liveFoes = battle ? battle.combatants.filter((c) => c.side === 'enemy' && c.hp > 0) : [];
+  // The foe the finger touched; with a single enemy left it is the target without a touch.
+  const chosenFoe = liveFoes.find((c) => c.id === foeId) ?? (liveFoes.length === 1 ? liveFoes[0] : null);
   const heroFighter = battle?.combatants.find((c) => c.side === 'hero') ?? null;
 
-  const battlePanel = () =>
-    battle && (
-      <Panel title={t('explore.battle.title')} accent="danger">
-        <p>
-          {t('explore.battle.round', { n: battle.round })} · {myTurn ? t('explore.battle.yourTurn') : t('explore.battle.enemyTurn')}
-        </p>
-        <p className={ui.dim}>
-          {t('explore.battle.actions', { n: battle.actionsLeft })} · {t('explore.battle.loaded', { n: battle.loaded })}
-        </p>
-        {heroFighter && (
-          <p>
-            {t('explore.battle.heroHp', { hp: heroFighter.hp, max: heroFighter.maxHp })}
-            {heroFighter.blocking && ` · ${t('explore.battle.blocking')}`}
-          </p>
-        )}
-        <label className={s.check}>
-          <input type="checkbox" checked={melee} onChange={(e) => setMelee(e.target.checked)} /> {t('explore.battle.melee')}
-        </label>
-        <div className={s.group}>
-          <h3>{t('explore.battle.foes')}</h3>
-          <div className={s.buttons}>
-            {battle.combatants
-              .filter((c) => c.side === 'enemy' && c.hp > 0)
-              .map((c) => (
-                <Btn key={c.id} small primary={c.id === chosenFoe?.id} onClick={() => setFoeId(c.id)}>
-                  {enemyName(c.templateId)} {c.hp}/{c.maxHp}
-                </Btn>
-              ))}
-          </div>
-          <Btn primary danger disabled={busy || !myTurn || !chosenFoe} onClick={() => chosenFoe && void act('combat', { action: 'attack', target: chosenFoe.id, melee })}>
+  // The weapon in hand: a ranged one gets a "reload" button in place of the list of ammo items.
+  const weaponDef = run.equipment?.weapon ? items.get(run.equipment.weapon)?.weapon : undefined;
+  const reloadAmmo = weaponDef?.cls === 'ranged' ? weaponDef.ammo : null;
+  const ammoHave = reloadAmmo ? ((run.inventory ?? []).find((i) => i.id === reloadAmmo)?.qty ?? 0) : 0;
+  const heals = (run.inventory ?? []).filter((i) => (items.get(i.id)?.heal ?? 0) > 0);
+  const logLines = battle
+    ? battle.log
+        .slice(-12)
+        .map(logLine)
+        .filter((x): x is string => x !== null)
+        .reverse()
+    : [];
+
+  // The turn at a glance: whose it is, and one orange pip for every action still left.
+  const actionsMax = Math.max(3, (battle as { actionsMax?: number } | null)?.actionsMax ?? 0, battle?.actionsLeft ?? 0);
+  const outOfActions = !!battle && myTurn && battle.actionsLeft < 1;
+  const battleStatus = battle && (
+    <div className={s.turnRow}>
+      <span>{t('explore.battle.round', { n: battle.round })}</span>
+      <b className={myTurn ? s.turnMine : s.turnTheirs}>{myTurn ? t('explore.battle.yourTurn') : t('explore.battle.enemyTurn')}</b>
+      <span className={s.pips} role="img" aria-label={t('explore.battle.actions', { n: battle.actionsLeft })} title={t('explore.battle.actions', { n: battle.actionsLeft })}>
+        {Array.from({ length: actionsMax }, (_, i) => (
+          <i key={i} className={i < battle.actionsLeft ? s.pipOn : s.pipOff} />
+        ))}
+      </span>
+      {heroFighter?.blocking && <span>{t('explore.battle.blocking')}</span>}
+    </div>
+  );
+
+  const battleControls = battle && (
+    <>
+      {outOfActions && <p className={s.endHint}>{t('explore.battle.noActions')}</p>}
+      <div className={s.buttons}>
+        <div className={s.attackCol}>
+          <Btn primary danger disabled={busy || !myTurn || battle.actionsLeft < 1 || !chosenFoe} onClick={() => chosenFoe && void act('combat', { action: 'attack', target: chosenFoe.id, melee })}>
             {chosenFoe ? t('explore.battle.attackFoe', { name: enemyName(chosenFoe.templateId) }) : t('explore.battle.pickFoe')}
           </Btn>
+          {reloadAmmo && <small className={ui.dim}>{t('explore.battle.loaded', { n: battle.loaded })}</small>}
         </div>
-        <div className={s.buttons}>
-          <Btn disabled={busy || !myTurn || battle.actionsLeft < 1 || !!heroFighter?.blocking} onClick={() => void act('combat', { action: 'block' })}>
-            {t('explore.battle.block')}
+        {reloadAmmo && (
+          <Btn disabled={busy || !myTurn || battle.actionsLeft < 1 || ammoHave < 1} onClick={() => void act('combat', { action: 'useItem', itemId: reloadAmmo })}>
+            {t('explore.battle.reload')}
           </Btn>
-          <Btn primary disabled={busy || !myTurn} onClick={() => void act('combat', { action: 'endTurn' })}>
-            {t('explore.battle.endTurn')}
-          </Btn>
-        </div>
-        {usable.length > 0 && (
-          <div className={s.group}>
-            <h3>{t('explore.battle.items')}</h3>
-            <div className={s.buttons}>
-              {usable.map((i) => (
-                <Btn key={i.id} small disabled={busy || !myTurn} onClick={() => void act('combat', { action: 'useItem', itemId: i.id })}>
-                  {t('explore.battle.useItem', { item: itemName(i.id), n: i.qty })}
-                </Btn>
-              ))}
-            </div>
-          </div>
         )}
+        <Btn disabled={busy || !myTurn || battle.actionsLeft < 1 || !!heroFighter?.blocking} onClick={() => void act('combat', { action: 'block' })}>
+          {t('explore.battle.block')}
+        </Btn>
+        <Btn primary className={outOfActions ? s.pulse : undefined} disabled={busy || !myTurn} onClick={() => void act('combat', { action: 'endTurn' })}>
+          {t('explore.battle.endTurn')}
+        </Btn>
+      </div>
+      {heals.length > 0 && (
+        <div className={s.buttons}>
+          {heals.map((i) => (
+            <Btn key={i.id} small disabled={busy || !myTurn || battle.actionsLeft < 1} onClick={() => void act('combat', { action: 'useItem', itemId: i.id })}>
+              {t('explore.battle.useItem', { item: itemName(i.id), n: i.qty })}
+            </Btn>
+          ))}
+        </div>
+      )}
+    </>
+  );
+
+  // A wide screen: the panel beside the map. A narrow one: a dock on the map and the log in a sheet over it.
+  const battlePanel = () =>
+    battle &&
+    !narrow && (
+      <Panel title={t('explore.battle.title')} accent="danger">
+        {battleStatus}
+        {battleControls}
         <p className={ui.dim}>{myTurn ? t('explore.battle.hint') : t('explore.battle.waiting')}</p>
         <h3>{t('explore.battle.log')}</h3>
         <ul className={s.log}>
-          {battle.log
-            .slice(-10)
-            .map(logLine)
-            .filter((x): x is string => x !== null)
-            .reverse()
-            .map((line, i) => (
-              <li key={i}>{line}</li>
-            ))}
+          {logLines.slice(0, 10).map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
         </ul>
       </Panel>
     );
+
+  const battleDock = battle && narrow ? <div className={s.dock}>{battleControls}</div> : null;
 
   // ---------- drawing ----------
   const mid = (n: number) => n * CELL_PX + CELL_PX / 2;
@@ -709,6 +763,9 @@ export function ExploreView() {
       {targetRect && (
         <rect x={targetRect.x * CELL_PX + 2} y={targetRect.y * CELL_PX + 2} width={targetRect.w * CELL_PX - 4} height={targetRect.h * CELL_PX - 4} fill="none" stroke="var(--accent)" strokeWidth={4} pointerEvents="none" />
       )}
+      {battle && chosenFoe && (
+        <rect x={chosenFoe.x * CELL_PX + 2} y={chosenFoe.y * CELL_PX + 2} width={CELL_PX - 4} height={CELL_PX - 4} fill="none" stroke="#ff6a5f" strokeWidth={4} pointerEvents="none" />
+      )}
       <g pointerEvents="none">
         {battle ? (
           battle.combatants.map((c) =>
@@ -742,15 +799,45 @@ export function ExploreView() {
             <Btn small onClick={() => setScale((v) => Math.min(1.2, +(v + 0.15).toFixed(2)))} aria-label={t('explore.zoomIn')}>
               +
             </Btn>
+            {battle && (
+              <Btn small onClick={fitFoes} aria-label={t('explore.fit')} title={t('explore.fit')}>
+                ⤢
+              </Btn>
+            )}
             {heroCell && <span className={ui.dim}>{t('explore.position', { x: heroCell.x, y: heroCell.y })}</span>}
           </div>
-          <div className={s.viewport} ref={viewportRef}>
-            <BattleMapView map={map} catalog={catalog.catalog} scale={scale} onCellClick={onCell}>
-              {layers}
-            </BattleMapView>
+          <div className={s.mapWrap}>
+            <div className={cx(s.viewport, battle && narrow && s.viewportBattle)} ref={viewportRef}>
+              <BattleMapView map={map} catalog={catalog.catalog} scale={scale} onCellClick={onCell}>
+                {layers}
+              </BattleMapView>
+            </div>
+            {narrow && (
+              <div className={s.hud} aria-label={t('explore.vitals')}>
+                <span>
+                  <ItemIcon id="status_hp" size={14} /> <b className={run.hero.hp / run.hero.maxHp < 0.35 ? s.low : undefined}>{run.hero.hp}/{run.hero.maxHp}</b>
+                </span>
+                <span>
+                  <ItemIcon id="status_hunger" size={14} /> <b className={run.resources.food <= 3 ? s.low : undefined}>{run.resources.food}</b>
+                </span>
+                <span>
+                  <ItemIcon id="item_ammo" size={14} /> <b>{run.resources.ammo ? run.resources.ammo.count : '—'}</b>
+                </span>
+                <span>
+                  <ItemIcon id="status_ac" size={14} /> <b>{run.hero.ac}</b>
+                </span>
+              </div>
+            )}
+            {battle && narrow && <div className={s.roundBadge}>{battleStatus}</div>}
+            {outOfActions && (
+              <div className={s.endBanner} role="status">
+                {t('explore.battle.noActionsShort')}
+              </div>
+            )}
           </div>
+          {battleDock}
         </Panel>
-        {notes.length > 0 && (
+        {!narrow && notes.length > 0 && (
           <Panel>
             <ul className={s.log} role="status">
               {notes.map((n, i) => (
