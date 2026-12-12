@@ -124,6 +124,141 @@
       "openSprite": "/art/battle/objects/gate-metal-open.webp"
     },
     {
+      "id": "rock-large-2",
+      "folder": "nature/rocks",
+      "label": "Великий камінь (інший)",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/rock-large-2.webp"
+    },
+    {
+      "id": "rock-medium-1",
+      "folder": "nature/rocks",
+      "label": "Камінь",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/rock-medium-1.webp"
+    },
+    {
+      "id": "rock-medium-2",
+      "folder": "nature/rocks",
+      "label": "Камінь (другий)",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/rock-medium-2.webp"
+    },
+    {
+      "id": "rock-medium-3",
+      "folder": "nature/rocks",
+      "label": "Камінь (третій)",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/rock-medium-3.webp"
+    },
+    {
+      "id": "rock-slab",
+      "folder": "nature/rocks",
+      "label": "Кам'яна плита",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/rock-slab.webp"
+    },
+    {
+      "id": "car-minivan",
+      "folder": "props/vehicles",
+      "label": "Покинутий мінівен",
+      "footprint": {
+        "w": 3,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/car-minivan.webp"
+    },
+    {
+      "id": "car-burnt-2",
+      "folder": "props/vehicles",
+      "label": "Згоріла машина",
+      "footprint": {
+        "w": 3,
+        "h": 2
+      },
+      "passable": false,
+      "blocksLos": true,
+      "cover": "full",
+      "sprite": "/art/battle/objects/car-burnt.webp"
+    },
+    {
+      "id": "crate-stack-2",
+      "folder": "props/containers",
+      "label": "Стос ящиків (малий)",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/crate-stack.webp"
+    },
+    {
+      "id": "crate-broken-2",
+      "folder": "props/containers",
+      "label": "Розбитий ящик",
+      "footprint": {
+        "w": 1,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/crate-broken.webp"
+    },
+    {
+      "id": "gate-chainlink",
+      "folder": "barriers/fences",
+      "label": "Сітчасті ворота",
+      "footprint": {
+        "w": 2,
+        "h": 1
+      },
+      "passable": false,
+      "blocksLos": false,
+      "cover": "half",
+      "sprite": "/art/battle/objects/gate-chainlink.webp",
+      "openable": true,
+      "openPassable": true,
+      "openBlocksLos": false,
+      "openCover": "none",
+      "openSprite": "/art/battle/objects/gate-chainlink-open.webp"
+    },
+    {
       "id": "window-frame",
       "folder": "buildings/windows",
       "label": "Віконна рама",
