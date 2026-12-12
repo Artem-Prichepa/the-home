@@ -4,6 +4,7 @@ import { clockText, useDuration, useErrorText, useEventText } from '../format';
 import { NavLink } from 'react-router-dom';
 import { TAB_PATHS, useGame, type Tab } from '../gameContext';
 import { LANGS, setLang } from '../i18n';
+import { useNarrow } from '../useNarrow';
 import { ItemIcon } from './ItemIcon';
 import { Bar, Btn } from './ui';
 import { cx } from '../cx';
@@ -91,14 +92,14 @@ function TimeControls() {
   );
 }
 
-function ClockBlock() {
+function ClockBlock({ narrow = false }: { narrow?: boolean }) {
   const { t } = useTranslation();
   const { run } = useGame();
   if (!run) return null;
   const { clock } = run;
   return (
     <div className={s.clock}>
-      <TimeControls />
+      {narrow ? <SignOut /> : <TimeControls />}
       <div className={s.clockText}>
         <span className={s.clockDay}>
           {t('clock.day', { n: clock.day })} <b>{clockText(clock.elapsedMinutes)}</b>
@@ -149,7 +150,7 @@ function ActionProgress() {
   );
 }
 
-function Resources() {
+function Resources({ extra }: { extra?: ReactNode }) {
   const { t } = useTranslation();
   const { run, items } = useGame();
   if (!run) return null;
@@ -197,6 +198,7 @@ function Resources() {
         </span>
         <b>{hero.level}</b>
       </div>
+      {extra && <div className={s.resExtra}>{extra}</div>}
     </div>
   );
 }
@@ -206,6 +208,7 @@ const toastToneClass: Record<ToastTone, string | undefined> = { error: s.toastEr
 
 function Toasts() {
   const { toasts, dismissToast } = useGame();
+  const narrow = useNarrow();
   const eventText = useEventText();
   const errorText = useErrorText();
   return (
@@ -214,6 +217,8 @@ function Toasts() {
         const text = toast.error ? errorText(toast.error.code, toast.error.params) : toast.event ? eventText(toast.event) : '';
         if (!text) return null;
         const tone: ToastTone = toast.error ? 'error' : toast.event && ['ThreatNear', 'PlayerEncounter', 'RoadEncounter', 'HungerWarning'].includes(toast.event.type) ? 'warn' : 'info';
+        // On a phone only errors pop up: the rest (arrived, nobody near, left the zone) is in the journal.
+        if (narrow && tone !== 'error') return null;
         return (
           <button key={toast.id} type="button" className={cx(s.toast, toastToneClass[tone])} onClick={() => dismissToast(toast.id)}>
             {text}
@@ -268,6 +273,7 @@ function SignOut() {
 export function Shell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { run, login } = useGame();
+  const narrow = useNarrow();
   const attention: Partial<Record<Tab, boolean>> = {
     // The journal (scenes, fights, encounters) lives inside the hero tab, so a pending event lights it up.
     hero: !!(run?.scene || run?.combat || run?.encounter) || (run?.hero.pendingLevelUps ?? 0) > 0,
@@ -288,19 +294,24 @@ export function Shell({ children }: { children: ReactNode }) {
             </NavLink>
           ))}
         </nav>
-        <ClockBlock />
+        <ClockBlock narrow={narrow} />
       </header>
       <div className={s.titlebar}>
-        <div className={ui.brand}>
+        <div className={cx(ui.brand, s.brandRow)}>
           <span className={ui.brandBar} />
           <span className={ui.brandName}>{t('app.title')}</span>
           <span className={s.brandSub}>{t('app.device')}</span>
           <span className={s.brandUser}>
-            {login} · <LangSwitch /> ·{' '}
-            <SignOut />
+            {login} · <LangSwitch />
+            {!narrow && (
+              <>
+                {' '}
+                · <SignOut />
+              </>
+            )}
           </span>
         </div>
-        <Resources />
+        <Resources extra={narrow ? <TimeControls /> : undefined} />
       </div>
       <ActionProgress />
       <main className={s.content}>{children}</main>

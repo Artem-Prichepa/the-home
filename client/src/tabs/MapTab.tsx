@@ -6,6 +6,7 @@ import { swatchKindClass } from '../components/classMaps';
 import { Bar, Btn, Panel } from '../components/ui';
 import { findRoute, roadKey, useDuration } from '../format';
 import { useGame } from '../gameContext';
+import { useNarrow } from '../useNarrow';
 import { CampBox } from './PlaceTab';
 import { cx } from '../cx';
 import s from './MapTab.module.css';
@@ -65,6 +66,8 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
   const [zoom, setZoom] = useState(1);
   const [hint, setHint] = useState<{ type: 'camp' | 'unit'; id: number } | null>(null);
   const lastPointer = useRef('mouse');
+  const lastTap = useRef<{ id: string; at: number } | null>(null);
+  const narrow = useNarrow();
   const model = useMapModel(run, content);
   const at = (id: string): Pt => model.pos.get(id) ?? { x: 0, y: 0 };
 
@@ -99,6 +102,16 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
   const go = async (to: string) => {
     if (run.mode === 'plan' && !(await act('plan', { open: false }))) return;
     await act('travel', { to });
+  };
+
+  // A second tap on the same place within 0.6 s sets off there at once (a phone has no room for a long panel).
+  const canGo = !busy && !run.action && run.status === 'active' && !run.scene && !run.combat && !run.encounter && !edge;
+  const tapLocation = (id: string) => {
+    const now = Date.now();
+    const prev = lastTap.current;
+    lastTap.current = { id, at: now };
+    setSelected(id);
+    if (prev && prev.id === id && now - prev.at < 600 && id !== here && canGo) void go(id);
   };
 
   const sel = selected ?? here;
@@ -248,7 +261,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
               const w = model.world.get(l.id);
               const cls = cx(s.loc, l.kind === 'hub' && s.locHub, sel === l.id && s.on, !w?.visited && s.locUnvisited, w?.controlledBy && s.locHeld);
               return (
-                <button key={l.id} type="button" className={cls} style={{ left: `${l.x}%`, top: `${l.y}%` }} onClick={() => setSelected(l.id)} aria-pressed={sel === l.id}>
+                <button key={l.id} type="button" className={cls} style={{ left: `${l.x}%`, top: `${l.y}%` }} onClick={() => tapLocation(l.id)} aria-pressed={sel === l.id}>
                   <ItemIcon id={l.icon} size={26} className={s.icon} />
                   <span className={s.locName}>
                     {t(`loc.${l.id}.name`)}
@@ -283,7 +296,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
                 <span className={ui.dim}>{t(`locType.${selDef.type}`)}</span>
               </div>
             </div>
-            <p className={cx(ui.dim, ui.small)}>{t(`loc.${sel}.desc`)}</p>
+            {!narrow && <p className={cx(ui.dim, ui.small)}>{t(`loc.${sel}.desc`)}</p>}
             <dl className={ui.kv}>
               {selDef.kind === 'point' && (
                 <>
@@ -334,7 +347,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
                 </>
               )}
             </dl>
-            {routeRisks.length > 0 && (
+            {!narrow && routeRisks.length > 0 && (
               <ul className={s.risks}>
                 {routeRisks.map((r) => (
                   <li key={r.key} className={riskTextClass[r.kind]}>
@@ -343,7 +356,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
                 ))}
               </ul>
             )}
-            {route && route.nodes.length > 1 && routeRisks.length === 0 && <p className={cx(ui.dim, ui.small)}>{t('map.noKnownRisk')}</p>}
+            {!narrow && route && route.nodes.length > 1 && routeRisks.length === 0 && <p className={cx(ui.dim, ui.small)}>{t('map.noKnownRisk')}</p>}
             {target && !edge && (
               <Btn primary disabled={busy || !!run.action || run.status !== 'active' || !!run.scene || !!run.combat || !!run.encounter} onClick={() => void go(target)}>
                 {t('map.go')}
@@ -388,6 +401,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
           </Panel>
         )}
 
+        {!narrow && (
         <Panel title={t('map.worldNow')}>
           <dl className={ui.kv}>
             {KINDS.map((k) => (
@@ -408,6 +422,7 @@ function MapView({ run, content }: { run: RunView; content: ContentView }) {
           </dl>
           <p className={cx(ui.dim, ui.small)}>{t('map.worldNote')}</p>
         </Panel>
+        )}
       </div>
     </div>
   );

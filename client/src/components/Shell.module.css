@@ -247,8 +247,26 @@
 }
 @media (max-width: 860px) {
   .topbar {
-    justify-content: flex-end;
+    justify-content: stretch;
     padding: 0 10px;
+  }
+  /* The exit button on the left, the clock text on the right. */
+  .clock {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .clockText {
+    min-width: 0;
+  }
+  /* The game's name in the middle of its row, the user and the language on the right. */
+  .brandRow {
+    position: relative;
+    justify-content: center;
+  }
+  .brandRow .brandUser {
+    position: absolute;
+    right: 0;
+    margin-left: 0;
   }
   .tabs {
     position: fixed;
@@ -291,14 +309,20 @@
   .brandUser {
     margin-left: auto;
   }
+  /* On a phone: HP and food, with the speed buttons right beside them. */
   .resources {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 8px 12px;
   }
   .res,
 .resNarrow {
     min-width: 0;
+    flex: 1 1 72px;
+  }
+  .resExtra {
+    flex: 0 0 auto;
   }
   .resNarrow {
     display: none;
