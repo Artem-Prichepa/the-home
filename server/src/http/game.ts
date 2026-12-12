@@ -272,6 +272,7 @@ const schemas = {
     y: z.number().int().min(0).max(63).optional(),
     target: id.optional(),
     melee: z.boolean().optional(),
+    weaponId: id.optional(),
     object: z.number().int().min(0).max(4096).optional(),
     open: z.boolean().optional(),
     portalId: id.optional(),

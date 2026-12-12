@@ -14,6 +14,7 @@
  */
 import { containerIndex, inBounds, type BattleMap, type MapContainer, type Point, type Rot } from '../../battlemap/core';
 import { heroCommand, startBattle } from '../battle/battle';
+import { attackOptions, FIST, type AttackOption } from '../battle/commands';
 import { costMap, distance, hasLineOfSight, battleGrid } from '../battle/field';
 import { addLog, finishBattle, isAlive } from '../battle/state';
 import type { BattleEnv, BattleLogEntry, BattleState, Combatant, CommandInput } from '../battle/types';
@@ -300,6 +301,8 @@ export interface ExplorationCombatView {
   actionsMax: number;
   status: BattleState['status'];
   loaded: number;
+  /** What the hero may attack with: the equipped weapon first, then the bag, `fist` always last. */
+  attackOptions: AttackOption[];
   /** Openable objects by their index in the map's objects. */
   open: Record<string, boolean>;
   combatants: CombatantView[];
@@ -337,6 +340,7 @@ export function explorationCombatView(run: RunState, content: Content): Explorat
     actionsMax: content.exploration?.grid?.rules.actionsPerTurn ?? battle.actionsLeft,
     status: battle.status,
     loaded: battle.loaded,
+    attackOptions: content.exploration?.grid ? attackOptions(run, content.exploration.grid, battle) : [{ id: FIST, kind: 'fist' }],
     open: { ...battle.open },
     combatants: battle.combatants
       .filter((c) => shown.has(c.id))

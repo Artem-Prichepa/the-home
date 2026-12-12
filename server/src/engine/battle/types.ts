@@ -114,7 +114,7 @@ export type BattleLogEntry =
   | { kind: 'initiative'; who: string; d20: number; mod: number; total: number }
   | { kind: 'turn'; who: string; round: number }
   | { kind: 'move'; who: string; path: Point[]; cost: number; actions: number }
-  | { kind: 'attack'; who: string; target: string; roll: RollRecord; distance: number; cover: Cover; noise: number; killed: boolean; block?: number }
+  | { kind: 'attack'; who: string; target: string; roll: RollRecord; distance: number; cover: Cover; noise: number; killed: boolean; block?: number; weapon?: string }
   | { kind: 'block'; who: string }
   /** The hero leaves the fight through a portal of the map (the exploration's `escape`). */
   | { kind: 'escape'; who: string; portal: string }
@@ -142,6 +142,11 @@ export interface BattleState {
    * They are counted in the bag too: a shot takes them from both, a reload only fills the magazine from the bag.
    */
   loaded: number;
+  /**
+   * Rounds in the magazines of firearms from the bag (an attack variant with `weaponId`), by weapon id; absent: the
+   * magazine is filled from the bag the first time that weapon is used. Never more than the bag holds.
+   */
+  magazines?: Record<string, number>;
   status: BattleStatus;
   /** What the battle changed in the run: HP, spent items, XP for kills, loot of a victory. */
   deltas: Deltas;
@@ -166,7 +171,11 @@ export interface BattleEnv {
 /** What a client (or an enemy strategy) may ask for; the server checks every command. */
 export type CommandInput =
   | { type: 'move'; x: number; y: number }
-  | { type: 'attack'; target: string; melee?: boolean }
+  /**
+   * `weaponId`: what the hero strikes with, a weapon equipped or in the bag, or `fist` (the variants of an attack);
+   * without it the equipped weapon (`melee`: a blow with a firearm in hands, kept for older clients).
+   */
+  | { type: 'attack'; target: string; melee?: boolean; weaponId?: string }
   | { type: 'useItem'; item: string }
   | { type: 'openObject'; object: number; open?: boolean }
   | { type: 'block' }

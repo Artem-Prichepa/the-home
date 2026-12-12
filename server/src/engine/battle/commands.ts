@@ -12,10 +12,10 @@ import { grantXp, xpForKill } from '../hero/leveling';
 import { heroSheet } from '../hero/stats';
 import { deriveRng, type Rng } from '../rng';
 import { changeHp } from '../scenes/effects';
-import { GameError, type RollPart, type RollRecord } from '../types';
+import { GameError, type RollPart, type RollRecord, type RunState } from '../types';
 import { battleGrid, costMap, coverBetween, distance, pathTo, samePoint, touching } from './field';
 import { addLog, combatantOf, currentActor, finishBattle, isAlive, nextTurn, occupantAt } from './state';
-import type { AttackProfile, BattleEnv, BattleState, Combatant, CommandInput, WeaponProfile } from './types';
+import type { AttackProfile, BattleEnv, BattleState, Combatant, CommandInput, GridContent, WeaponProfile } from './types';
 
 const refuse = (code: string, params: Record<string, unknown> = {}): GameError => new GameError(code, params);
 
@@ -40,12 +40,73 @@ export function heroWeapon(env: BattleEnv): WeaponProfile | null {
   return id ? (env.grid.weapons.get(id) ?? null) : null;
 }
 
+/** The attack variant that is a blow with bare hands (`weaponId: 'fist'`). */
+export const FIST = 'fist';
+
+/**
+ * The weapon of an attack variant: `fist` is null (bare hands), anything else a weapon of the grid that the hero has
+ * equipped or carries in the bag. Refusals: `unknown_weapon`, `not_a_weapon`, `weapon_not_owned`.
+ */
+export function chosenWeapon(env: BattleEnv, weaponId: string): WeaponProfile | null {
+  if (weaponId === FIST) return null;
+  const { run, content } = env.ctx;
+  if (!content.items.has(weaponId)) throw refuse('unknown_weapon', { weaponId });
+  const weapon = env.grid.weapons.get(weaponId);
+  if (!weapon) throw refuse('not_a_weapon', { weaponId });
+  if (run.equipment.weapon !== weaponId && countItem(run, weaponId) < 1) throw refuse('weapon_not_owned', { weaponId });
+  return weapon;
+}
+
+/** Every firearm and blade the hero has (the equipped one first, then the bag in its order), all of the grid. */
+export function ownedWeapons(run: RunState, grid: GridContent): WeaponProfile[] {
+  const ids = [run.equipment.weapon, ...Object.keys(run.inventory).filter((id) => countItem(run, id) > 0)];
+  const out: WeaponProfile[] = [];
+  for (const id of ids) {
+    const w = id ? grid.weapons.get(id) : undefined;
+    if (w && !out.includes(w)) out.push(w);
+  }
+  return out;
+}
+
+/** Rounds in the magazine of `weapon`: the equipped one keeps `battle.loaded`, one from the bag its own count. */
+export function loadedOf(run: RunState, battle: Pick<BattleState, 'loaded' | 'magazines'>, weapon: WeaponProfile): number {
+  if (!weapon.ammo) return 0;
+  if (weapon.id === run.equipment.weapon) return battle.loaded;
+  const bag = countItem(run, weapon.ammo);
+  return Math.min(battle.magazines?.[weapon.id] ?? Math.min(weapon.magazine ?? 0, bag), bag);
+}
+
+export interface AttackOption {
+  /** A weapon id or `fist`. */
+  id: string;
+  kind: 'ranged' | 'melee' | 'fist';
+  /** Firearms: the ammo item and the rounds in the magazine. */
+  ammo?: string;
+  loaded?: number;
+}
+
+/** The hero's attack variants: the equipped weapon first, then the bag, and always the bare fist last. */
+export function attackOptions(run: RunState, grid: GridContent, battle: Pick<BattleState, 'loaded' | 'magazines'>): AttackOption[] {
+  const out: AttackOption[] = ownedWeapons(run, grid).map((w) =>
+    w.tags.includes('ranged') ? { id: w.id, kind: 'ranged', ...(w.ammo ? { ammo: w.ammo, loaded: loadedOf(run, battle, w) } : {}) } : { id: w.id, kind: 'melee' },
+  );
+  out.push({ id: FIST, kind: 'fist' });
+  return out;
+}
+
+function setLoaded(env: BattleEnv, battle: BattleState, weapon: WeaponProfile, rounds: number): void {
+  if (weapon.id === env.ctx.run.equipment.weapon) battle.loaded = rounds;
+  else (battle.magazines ??= {})[weapon.id] = rounds;
+}
+
 /**
  * How `actor` attacks. Enemies: their attack profile with the stat block from EnemyFactory. The hero: the same
  * numbers as in the map combat (shot: Dexterity + level + gear - armor penalty; blow: Strength + level + gear and
- * Strength to damage). `melee` with a firearm in hands is a blow with whatever is at hand: bare-hands die, no potency.
+ * Strength to damage). `weaponId` picks the variant (a weapon equipped or from the bag, or `fist`); the gear bonus
+ * then counts the potency of that weapon instead of the equipped one. Without it the equipped weapon strikes, and
+ * `melee` with a firearm in hands is a blow with whatever is at hand: bare-hands die, no potency.
  */
-export function strikeOf(env: BattleEnv, actor: Combatant, melee?: boolean): Strike {
+export function strikeOf(env: BattleEnv, actor: Combatant, melee?: boolean, weaponId?: string): Strike {
   const { ctx, grid } = env;
   if (actor.enemy) {
     const tactics = grid.enemies.get(actor.templateId);
@@ -61,8 +122,12 @@ export function strikeOf(env: BattleEnv, actor: Combatant, melee?: boolean): Str
     };
   }
   const sheet = heroSheet(ctx.run, ctx.content);
-  const weapon = heroWeapon(env);
-  if (weapon?.tags.includes('ranged') && !melee) {
+  const potencyOf = (w: WeaponProfile | null) => (w ? (ctx.content.items.get(w.id)?.weapon?.potency ?? 0) : 0);
+  const equipped = heroWeapon(env);
+  const weapon = weaponId === undefined ? equipped : chosenWeapon(env, weaponId);
+  // Gear without the equipped weapon's potency, plus the potency of the weapon that strikes.
+  const gearOf = (w: WeaponProfile | null) => sheet.attackBonus - potencyOf(equipped) + potencyOf(w);
+  if (weapon?.tags.includes('ranged') && (weaponId !== undefined || !melee)) {
     return {
       profile: weapon,
       firearm: weapon,
@@ -71,7 +136,7 @@ export function strikeOf(env: BattleEnv, actor: Combatant, melee?: boolean): Str
       parts: [
         { key: 'dex', value: sheet.mods.dex },
         { key: 'level', value: sheet.level },
-        { key: 'gear', value: sheet.attackBonus },
+        { key: 'gear', value: gearOf(weapon) },
         { key: 'penalty', value: -sheet.dexPenalty },
         { key: 'spec', value: sheet.bonuses.rangedAttack },
       ],
@@ -80,7 +145,6 @@ export function strikeOf(env: BattleEnv, actor: Combatant, melee?: boolean): Str
     };
   }
   const armed = weapon?.tags.includes('melee') ? weapon : null;
-  const potency = weapon ? (ctx.content.items.get(weapon.id)?.weapon?.potency ?? 0) : 0;
   return {
     profile: armed ?? grid.rules.unarmed,
     firearm: null,
@@ -89,7 +153,7 @@ export function strikeOf(env: BattleEnv, actor: Combatant, melee?: boolean): Str
     parts: [
       { key: 'str', value: sheet.mods.str },
       { key: 'level', value: sheet.level },
-      { key: 'gear', value: armed ? sheet.attackBonus : sheet.attackBonus - potency },
+      { key: 'gear', value: gearOf(armed) },
       { key: 'spec', value: sheet.bonuses.meleeAttack },
     ],
     rollType: 'melee',
@@ -172,7 +236,7 @@ class AttackCommand extends BattleCommand {
   readonly type = 'attack';
   private plan: { target: Combatant; strike: Strike; dist: number; cover: Cover } | null = null;
 
-  constructor(private readonly input: { target: string; melee?: boolean }) {
+  constructor(private readonly input: { target: string; melee?: boolean; weaponId?: string }) {
     super();
   }
 
@@ -180,14 +244,15 @@ class AttackCommand extends BattleCommand {
     const target = combatantOf(battle, this.input.target);
     if (!target || !isAlive(target)) throw refuse('unknown_target', { target: this.input.target });
     if (target.side === actor.side) throw refuse('not_an_enemy', { target: target.id });
-    const strike = strikeOf(env, actor, this.input.melee);
+    // Only the hero has weapons to choose from; an enemy strikes with its own attack whatever it sends.
+    const strike = strikeOf(env, actor, this.input.melee, actor.side === 'hero' ? this.input.weaponId : undefined);
     const { min, max } = strike.profile.range;
     const dist = distance(actor, target);
     if (!ignoresRange(env, actor) && (dist < min || dist > max)) throw refuse('out_of_range', { distance: dist, min, max });
     const cover = coverBetween(battleGrid(env, battle), actor, target);
     if (cover === null) throw refuse('no_line_of_sight', { target: target.id });
     const gun = strike.firearm;
-    if (gun?.ammo && battle.loaded < gun.ammoPerShot) {
+    if (gun?.ammo && loadedOf(env.ctx.run, battle, gun) < gun.ammoPerShot) {
       throw refuse(countItem(env.ctx.run, gun.ammo) >= gun.ammoPerShot ? 'reload_needed' : 'no_ammo', { ammo: gun.ammo });
     }
     this.plan = { target, strike, dist, cover };
@@ -217,8 +282,9 @@ class AttackCommand extends BattleCommand {
     battle.attacksThisTurn += 1;
     const gun = strike.firearm;
     if (gun?.ammo) {
+      const left = loadedOf(env.ctx.run, battle, gun) - gun.ammoPerShot;
       removeItem(ctx.run, gun.ammo, gun.ammoPerShot, battle.deltas);
-      battle.loaded -= gun.ammoPerShot;
+      setLoaded(env, battle, gun, left);
     }
     roll.damageDice = strike.dice;
     if (isSuccess(roll.degree)) {
@@ -226,15 +292,18 @@ class AttackCommand extends BattleCommand {
       if (roll.degree === 'crit_success') amount *= 2;
       roll.damage = amount;
       damage(env, battle, target, amount);
-    } else if (roll.degree === 'crit_failure' && gun?.ammo && battle.loaded > 0) {
+    } else if (roll.degree === 'crit_failure' && gun?.ammo && loadedOf(env.ctx.run, battle, gun) > 0) {
       // A misfire, as in the map combat: one more round is lost clearing the weapon.
+      const left = loadedOf(env.ctx.run, battle, gun) - 1;
       removeItem(ctx.run, gun.ammo, 1, battle.deltas);
-      battle.loaded -= 1;
+      setLoaded(env, battle, gun, left);
       roll.note = 'jam';
     }
     const killed = !isAlive(target);
     const block = target.blocking && rules.blockAc ? { block: rules.blockAc } : {};
-    addLog(env, battle, { kind: 'attack', who: actor.id, target: target.id, roll, distance: dist, cover, noise: strike.profile.noise, killed, ...block });
+    // The hero's variant goes to the log (the journal names it: «(Лом)», «(кулак)»).
+    const weapon = actor.side === 'hero' ? { weapon: 'id' in strike.profile ? (strike.profile as WeaponProfile).id : FIST } : {};
+    addLog(env, battle, { kind: 'attack', who: actor.id, target: target.id, roll, distance: dist, cover, noise: strike.profile.noise, killed, ...block, ...weapon });
     if (!killed) return;
     if (target.side === 'hero') return finishBattle(env, battle, 'defeat', rng, `killed:${actor.templateId}`);
     if (target.enemy && actor.side === 'hero') {
@@ -249,7 +318,7 @@ class AttackCommand extends BattleCommand {
 /** A healing item from the bag, or the ammo of the hero's weapon, which reloads it. Only the hero carries items. */
 class UseItemCommand extends BattleCommand {
   readonly type = 'useItem';
-  private plan: { use: 'heal'; amount: number } | { use: 'reload'; amount: number } | null = null;
+  private plan: { use: 'heal'; amount: number } | { use: 'reload'; amount: number; weapon: WeaponProfile } | null = null;
 
   constructor(private readonly item: string) {
     super();
@@ -267,11 +336,13 @@ class UseItemCommand extends BattleCommand {
       this.plan = { use: 'heal', amount: def.heal };
       return costs.useItem;
     }
-    const weapon = heroWeapon(env);
-    if (weapon?.ammo === this.item && weapon.magazine) {
+    // The ammo reloads the equipped weapon if it takes it, otherwise the first firearm in the bag that does and is not full.
+    const guns = ownedWeapons(env.ctx.run, env.grid).filter((w) => w.ammo === this.item && w.magazine);
+    const weapon = guns.find((w) => loadedOf(env.ctx.run, battle, w) < Math.min(w.magazine!, have)) ?? guns[0];
+    if (weapon?.magazine) {
       const fill = Math.min(weapon.magazine, have);
-      if (battle.loaded >= fill) throw refuse('already_loaded', { item: this.item });
-      this.plan = { use: 'reload', amount: fill };
+      if (loadedOf(env.ctx.run, battle, weapon) >= fill) throw refuse('already_loaded', { item: this.item });
+      this.plan = { use: 'reload', amount: fill, weapon };
       return weapon.tags.includes('heavy') ? costs.heavyReload : costs.reload;
     }
     throw refuse('not_usable', { item: this.item });
@@ -285,7 +356,7 @@ class UseItemCommand extends BattleCommand {
       changeHp(ctx, this.plan.amount, battle.deltas);
       actor.hp = ctx.run.hero.hp;
     } else {
-      battle.loaded = this.plan.amount;
+      setLoaded(env, battle, this.plan.weapon, this.plan.amount);
     }
     addLog(env, battle, { kind: 'item', who: actor.id, item: this.item, use: this.plan.use, amount: this.plan.amount });
   }
@@ -353,7 +424,9 @@ class EndTurnCommand extends BattleCommand {
 
 const inputSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('move'), x: z.number().int(), y: z.number().int() }).strict(),
-  z.object({ type: z.literal('attack'), target: z.string().min(1).max(32), melee: z.boolean().optional() }).strict(),
+  z
+    .object({ type: z.literal('attack'), target: z.string().min(1).max(32), melee: z.boolean().optional(), weaponId: z.string().min(1).max(64).optional() })
+    .strict(),
   z.object({ type: z.literal('useItem'), item: z.string().min(1).max(64) }).strict(),
   z.object({ type: z.literal('openObject'), object: z.number().int().min(0), open: z.boolean().optional() }).strict(),
   z.object({ type: z.literal('block') }).strict(),

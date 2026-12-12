@@ -28,6 +28,8 @@ export interface BattleParams {
   y?: number;
   target?: string;
   melee?: boolean;
+  /** `attack`: the variant, a weapon id (equipped or in the bag) or `fist`. */
+  weaponId?: string;
   object?: number;
   open?: boolean;
   /** `escape`: the portal of the map to leave the fight through. */
@@ -40,7 +42,12 @@ function battleInput(action: string, itemId: string | undefined, p: BattleParams
     case 'move':
       return { type: 'move', x: p.x ?? -1, y: p.y ?? -1 };
     case 'attack':
-      return p.melee === undefined ? { type: 'attack', target: p.target ?? '' } : { type: 'attack', target: p.target ?? '', melee: p.melee };
+      return {
+        type: 'attack',
+        target: p.target ?? '',
+        ...(p.melee === undefined ? {} : { melee: p.melee }),
+        ...(p.weaponId === undefined ? {} : { weaponId: p.weaponId }),
+      };
     case 'useItem':
       return { type: 'useItem', item: itemId ?? '' };
     case 'openObject':
