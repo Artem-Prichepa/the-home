@@ -27,8 +27,8 @@ describe('sim:grid-duel', () => {
       const max = heroSheet(start, content).maxHp;
       expect(start.hero.hp).toBe(max);
       expect(max).toBeLessThan(30);
-      expect(start.equipment.weapon).toBe(content.balance.start.weapon);
       const def = content.classes!.find((c) => c.id === classId)!;
+      expect(start.equipment.weapon).toBe(def.startWeapon ?? content.balance.start.weapon);
       for (const item of def.startItems) {
         const common = (content.balance.start.items as Record<string, number>)[item.id] ?? 0;
         if (content.items.get(item.id)?.type !== 'food') expect(start.inventory[item.id]).toBe(common + item.qty);
@@ -59,8 +59,10 @@ describe('sim:grid-duel', () => {
     expect(attack.bandages).toBe(0);
     const retreat = bench.run({ ...base, policy: 'retreat' });
     expect(retreat.flees).toBeGreaterThan(0);
-    expect(bench.startOf('melee', 'class').equipment.weapon).toBe('worn_hatchet');
-    expect(bench.startOf('melee', 'class').inventory.worn_hatchet ?? 0).toBe(0);
+    // The melee class holds its sledgehammer from the start; its other weapon of its own is the crowbar.
+    expect(bench.startOf('melee').equipment.weapon).toBe('sledgehammer');
+    expect(bench.startOf('melee', 'class').equipment.weapon).toBe('crowbar');
+    expect(bench.startOf('melee', 'class').inventory.crowbar ?? 0).toBe(0);
     // A class without a weapon of its own takes the knife of the common kit in hand.
     expect(bench.startOf('coward', 'class').equipment.weapon).toBe('knife');
     expect(bench.startOf('coward', 'class').inventory.knife ?? 0).toBe(0);
@@ -132,7 +134,7 @@ describe('sim:grid-duel --set and --weapon best', () => {
     const pistol = bench.run({ ...config, weapon: 'start' });
     const hatchet = bench.run({ ...config, weapon: 'class' });
     const best = bench.run({ ...config, weapon: 'best' });
-    expect(best.weapon).toBe(hatchet.wins > pistol.wins ? 'worn_hatchet' : 'pistol_worn');
+    expect(best.weapon).toBe(hatchet.wins > pistol.wins ? 'crowbar' : 'sledgehammer');
     expect(best.wins).toBe(Math.max(pistol.wins, hatchet.wins));
     expect(best.config.weapon).toBe('best');
     const coward = bench.run({ ...config, classId: 'coward', weapon: 'best' });

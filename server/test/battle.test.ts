@@ -43,7 +43,7 @@ describe('grid battle content', () => {
         expect([w.ammo, w.ammoPerShot, w.magazine]).toEqual([null, 0, undefined]);
       }
     }
-    expect([...grid.weapons.values()].filter((w) => w.tags.includes('melee')).map((w) => w.id)).toEqual(['knife', 'hatchet', 'worn_hatchet']);
+    expect([...grid.weapons.values()].filter((w) => w.tags.includes('melee')).map((w) => w.id)).toEqual(['knife', 'hatchet', 'worn_hatchet', 'sledgehammer', 'crowbar']);
   });
 
   it('gives every enemy a behaviour, a speed, Dexterity and an attack; all three behaviours are used', () => {
@@ -142,6 +142,7 @@ describe('grid battle: actions and moves', () => {
     const { env, battle } = battleOn(mapOf(['S~~~~~~~~~~E', '~~~~~~~~~~~~']), ['gnasher']);
     turnOf(env, battle, 'hero');
     strictRange(env);
+    delete env.ctx.run.inventory.medkit;
     const before = structuredClone({ battle, run: env.ctx.run });
     expect(codeOf(() => act(env, battle, 'e1', { type: 'endTurn' }))).toBe('not_your_turn');
     expect(codeOf(() => act(env, battle, 'hero', { type: 'attack', target: 'e1' }))).toBe('out_of_range');

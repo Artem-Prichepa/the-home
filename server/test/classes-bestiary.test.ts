@@ -143,30 +143,67 @@ describe('classes: a new run', () => {
     expect(engine.createRun(1, 7, { str: 0 }, 'melee').hero.stats).toEqual(classOf('melee').stats);
   });
 
-  it('every hero, a class or the own allocation, starts with a firearm in hand and one knife in the bag', () => {
-    expect((content.balance.start.items as Record<string, number>).knife).toBe(1);
+  it('every hero, a class or the own allocation, starts with a weapon in hand, 10+ rounds for a firearm, and the common rations and medkit', () => {
+    const base = content.balance.start.items as Record<string, number>;
+    expect(base).toMatchObject({ knife: 1, ration: 2, medkit: 1, bandage: 1, camp_kit: 1, ammo_light: 20 });
+    const rationFood = content.items.get('ration')!.food!;
     for (const id of [...classes.map((c) => c.id), CUSTOM_CLASS]) {
       const run = engine.createRun(1, 7, id === CUSTOM_CLASS ? { str: 3, dex: 3 } : undefined, id);
-      expect(content.items.get(run.equipment.weapon!)!.weapon!.cls, id).toBe('ranged');
+      const weapon = content.items.get(run.equipment.weapon ?? '');
+      expect(weapon?.type, id).toBe('weapon');
+      if (weapon!.weapon!.cls === 'ranged') expect(run.inventory[weapon!.weapon!.ammo!] ?? 0, id).toBeGreaterThanOrEqual(10);
+      expect(content.items.get(run.equipment.armor ?? '')?.type, id).toBe('armor');
+      // Rations are eaten into the food counter at once: the common food plus 2 rations at least.
+      expect(run.food, id).toBeGreaterThanOrEqual(content.balance.start.food + 2 * rationFood);
+      expect(run.inventory.medkit ?? 0, id).toBeGreaterThanOrEqual(1);
       expect(run.inventory.knife, id).toBe(1);
+      expect(run.coupons, id).toBeGreaterThanOrEqual(content.balance.start.coupons);
+      // Every melee weapon a hero holds can be put in hand: it is a known weapon item.
+      for (const item of Object.keys(run.inventory)) expect(content.items.has(item), `${id}: ${item}`).toBe(true);
     }
-    // The knife is in the common kit only: no class adds a second one.
-    for (const c of classes) expect(c.startItems.some((i) => i.id === 'knife'), c.id).toBe(false);
-    // Only the melee class has a melee weapon of its own on top of it.
-    const own = classes.filter((c) => c.startItems.some((i) => content.items.get(i.id)?.weapon?.cls === 'melee')).map((c) => c.id);
-    expect(own).toEqual(['melee']);
+    // startItems name only known items, and none repeats the common kit's knife, medkit or rations.
+    for (const c of classes) {
+      for (const i of c.startItems) expect(content.items.has(i.id), `${c.id}: ${i.id}`).toBe(true);
+      expect(c.startItems.filter((i) => ['knife', 'medkit', 'camp_kit'].includes(i.id)), c.id).toEqual([]);
+    }
   });
 
-  it('the melee class starts with the rusty hatchet; the shop hatchet keeps its numbers and its price', () => {
-    expect(classOf('melee').startItems.map((i) => i.id)).toContain('worn_hatchet');
-    expect(classOf('melee').startItems.map((i) => i.id)).not.toContain('hatchet');
-    const weapons = JSON.parse(fs.readFileSync(path.join(CONTENT_DIR, 'weapons.json'), 'utf8')) as { id: string; damageDice: string; potency: number; price: number; icon: string }[];
-    const worn = weapons.find((w) => w.id === 'worn_hatchet')!;
-    const shop = weapons.find((w) => w.id === 'hatchet')!;
-    expect(worn).toMatchObject({ damageDice: '1d6', potency: 0, price: 30, icon: shop.icon });
-    expect(shop).toMatchObject({ damageDice: '1d10', potency: 1, price: 120 });
-    expect(content.items.get('worn_hatchet')!.weapon).toMatchObject({ cls: 'melee', damageDice: '1d6', potency: 0 });
-    expect(engine.createRun(1, 7, undefined, 'melee').inventory.worn_hatchet).toBe(1);
+  it('the class kits: the Breaker holds the sledgehammer (the pistol in the bag), the Bruiser wears the vest, the Talker has 25 more chits', () => {
+    const melee = engine.createRun(1, 7, undefined, 'melee');
+    expect(melee.equipment.weapon).toBe('sledgehammer');
+    expect(melee.inventory).toMatchObject({ pistol_worn: 1, crowbar: 1, ammo_light: 20, knife: 1 });
+    expect(melee.inventory.worn_hatchet).toBeUndefined();
+    // Hero → Gear: the pistol from the bag goes in hand, the sledgehammer back into the bag (and the other way round).
+    let swapped = engine.equip(melee, 'weapon', 'pistol_worn').run;
+    expect([swapped.equipment.weapon, swapped.inventory.sledgehammer, swapped.inventory.pistol_worn]).toEqual(['pistol_worn', 1, undefined]);
+    swapped = engine.equip(swapped, 'weapon', 'crowbar').run;
+    expect([swapped.equipment.weapon, swapped.inventory.crowbar, swapped.inventory.pistol_worn]).toEqual(['crowbar', undefined, 1]);
+    const tough = engine.createRun(1, 7, undefined, 'tough');
+    expect([tough.equipment.weapon, tough.equipment.armor, tough.inventory.crowbar]).toEqual(['pistol_worn', 'vest', 1]);
+    expect(tough.inventory.jacket).toBeUndefined();
+    expect(engine.createRun(1, 7, undefined, 'quick').inventory).toMatchObject({ ammo_light: 30, bandage: 2 });
+    expect(engine.createRun(1, 7, undefined, 'charismatic').coupons).toBe(content.balance.start.coupons + 25);
+    expect(engine.createRun(1, 7, undefined, 'sensitive').inventory).toMatchObject({ tools: 1, lantern: 1 });
+    // The new melee weapons: the sledgehammer heavy and two-handed, the crowbar a little above the knife.
+    expect(content.items.get('sledgehammer')!.weapon).toMatchObject({ cls: 'melee', damageDice: '1d12' });
+    expect(content.items.get('crowbar')!.weapon).toMatchObject({ cls: 'melee', damageDice: '1d8' });
+    const weapons = JSON.parse(fs.readFileSync(path.join(CONTENT_DIR, 'weapons.json'), 'utf8')) as { id: string; tags: string[]; damageDice: string; potency: number; price: number }[];
+    expect(weapons.find((w) => w.id === 'sledgehammer')!.tags).toEqual(['melee', 'heavy']);
+    expect(weapons.find((w) => w.id === 'hatchet')).toMatchObject({ damageDice: '1d10', potency: 1, price: 120 });
+  });
+
+  it('the validator refuses a kit without a weapon, a firearm short of rounds, unknown gear or a thin common kit', () => {
+    const melee = classOf('melee');
+    expect(validateClasses([melee], content)).toEqual([]);
+    expect(validateClasses([{ ...melee, startWeapon: 'bandage' }], content).join()).toMatch(/not a weapon/);
+    expect(validateClasses([{ ...melee, startWeapon: 'nothing' }], content).join()).toMatch(/not a weapon/);
+    expect(validateClasses([{ ...melee, startArmor: 'knife' }], content).join()).toMatch(/not armour/);
+    expect(validateClasses([{ ...melee, startItems: [{ id: 'nothing', qty: 1 }] }], content).join()).toMatch(/unknown start item nothing/);
+    const thin = { ...content, balance: { ...content.balance, start: { ...content.balance.start, items: { ammo_light: 5, ration: 1, bandage: 1, camp_kit: 1, knife: 1 } } } } as typeof content;
+    const problems = validateClasses([classOf('sensitive')], thin).join('\n');
+    expect(problems).toMatch(/5 rounds for pistol_worn, need 10/);
+    expect(problems).toMatch(/fewer than 2 rations/);
+    expect(problems).toMatch(/fewer than 1 medkits/);
   });
 
   it('the Bruiser: dexterity 10 and perception 11, still the most health and the slowest of the classes', () => {

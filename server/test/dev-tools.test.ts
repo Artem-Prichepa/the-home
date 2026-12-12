@@ -91,8 +91,9 @@ describe('dev commands (engine)', () => {
 
   it('give: through the inventory rules (food to the food counter), never above the limits', () => {
     let run = makeRun();
+    const had = run.inventory.medkit ?? 0;
     run = engine.dev(run, new GiveItemCommand('medkit', 5)).run;
-    expect(run.inventory.medkit).toBe(5);
+    expect(run.inventory.medkit).toBe(had + 5);
     run = engine.dev(run, new GiveItemCommand('medkit', DEV_LIMITS.items)).run;
     expect(run.inventory.medkit).toBe(DEV_LIMITS.items);
     run = engine.dev(run, new GiveItemCommand('ration', 5000)).run;
