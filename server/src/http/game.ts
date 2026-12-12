@@ -5,7 +5,8 @@ import { LOCK_METHODS } from '../battlemap/core';
 import { ADVANCE_UNTIL_MODES, type AdvanceUntilMode, type AdvanceUntilOutcome } from '../engine/advanceUntil';
 import { TesterKitCommand } from '../engine/dev/devCommands';
 import { explorationBattle, explorationCombatView, type ExplorationCombatView } from '../engine/explore/combat';
-import { activeExploration, explorationView, type ExplorationView } from '../engine/explore/explore';
+import { activeExploration, currentExploration, explorationView, type ExplorationView } from '../engine/explore/explore';
+import { publicMap, type PublicMap } from '../engine/explore/publicMap';
 import { LOCK_TARGETS } from '../engine/explore/locks';
 import { SEARCH_DEPTHS } from '../engine/explore/state';
 import { GameEngine, type OpResult } from '../engine/game';
@@ -162,6 +163,18 @@ export class GameService {
     return { exploration: explorationView(run, this.content) };
   }
 
+  /** The map the hero explores now, to draw it (see engine/explore/publicMap: no locks, loot or enemy spawns). */
+  async explorationMap(userId: number, runId: number): Promise<{ map: PublicMap }> {
+    const run = await this.load(userId, runId);
+    return { map: publicMap(currentExploration(run, this.content).map) };
+  }
+
+  /** The catalogs of the battle maps (objects, textures, containers) the client draws a map with; null: none loaded. */
+  battleCatalog() {
+    const lib = this.content.exploration;
+    return { catalog: lib?.catalog ?? null, containers: lib?.containers ?? null };
+  }
+
   /**
    * What a slot change would do to the hero sheet (GET, changes nothing): `itemId` absent compares taking the item
    * off. The item need not be owned, so a trader's goods can be compared too.
@@ -313,6 +326,12 @@ export function gameRouter(service: GameService): Router {
 
   router.get('/bestiary', (_req, res) => {
     res.json(service.bestiary());
+  });
+
+  // Static (changes only with a new server version): the client keeps it for the session.
+  router.get('/battlemap-catalog', (_req, res) => {
+    res.set('Cache-Control', 'private, max-age=3600');
+    res.json(service.battleCatalog());
   });
 
   router.get(
@@ -507,6 +526,13 @@ export function gameRouter(service: GameService): Router {
     '/runs/:id/exploration',
     asyncHandler(async (req, res) => {
       res.json(await service.exploration(user(req), runId(req)));
+    }),
+  );
+
+  router.get(
+    '/runs/:id/exploration/map',
+    asyncHandler(async (req, res) => {
+      res.json(await service.explorationMap(user(req), runId(req)));
     }),
   );
 
