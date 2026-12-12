@@ -208,9 +208,13 @@ export function ExploreView() {
     [pub, mapId, statesKey],
   );
   const grid = useMemo(() => (map && catalog?.catalog ? deriveGrid(map, catalog.catalog, catalog.containers ?? undefined) : null), [map, catalog]);
+  // In a fight the fog comes with the fight (the hero's moves there lift it too), else with the exploration view.
+  const sight = battle && map && battle.mapId === map.id ? battle : view && map && view.mapId === map.id ? view : null;
+  const fogExplored = sight?.explored;
+  const fogVisible = sight?.visible;
   const fog = useMemo(
-    () => (view && map && view.mapId === map.id ? fogPaths(view.explored, view.visible, map.width, map.height, CELL_PX) : null),
-    [view, map],
+    () => (map && fogExplored !== undefined && fogVisible !== undefined ? fogPaths(fogExplored, fogVisible, map.width, map.height, CELL_PX) : null),
+    [fogExplored, fogVisible, map],
   );
 
   const heroCell: Point | null = battle ? (battle.combatants.find((c) => c.side === 'hero') ?? null) : (view?.player ?? null);
@@ -316,6 +320,9 @@ export function ExploreView() {
       if (foe) return setFoeId(foe.id);
       const door = doorAt(map, catalogDefs, cell);
       if (door >= 0 && !doorOpen(door)) return void act('combat', { action: 'openObject', object: door });
+      // A portal is picked as in exploration: its panel offers the way to it and the escape through it.
+      const exit = view?.portals.find((p) => inside(p, cell));
+      if (exit) return setTarget({ kind: 'portal', id: exit.id });
       return void act('combat', { action: 'move', x: cell.x, y: cell.y });
     }
     if (!view || busy) return;
@@ -458,7 +465,38 @@ export function ExploreView() {
     if (target.kind === 'portal') {
       const p = view.portals.find((x) => x.id === target.id);
       if (!p) return null;
-      const portalSeen = decodeCells(view.explored, map.width, map.height).has(p.y * map.width + p.x);
+      const portalSeen = decodeCells(sight?.explored ?? view.explored, map.width, map.height).has(p.y * map.width + p.x);
+      if (battle) {
+        // In a fight: walk there with the battle's own moves, then run through it (a locked one stays shut).
+        const hero = heroFighter;
+        const near = !!hero && Math.max(Math.max(p.x - hero.x, 0, hero.x - (p.x + p.w - 1)), Math.max(p.y - hero.y, 0, hero.y - (p.y + p.h - 1))) <= 1;
+        return (
+          <Panel title={p.label ?? t('explore.portal.title')}>
+            {p.to.map === '$zone' && <p className={ui.dim}>{t('explore.portal.toZone')}</p>}
+            {p.locked && <p className={ui.dim}>{t('explore.locked')}</p>}
+            <div className={s.buttons}>
+              <Btn
+                disabled={busy || !myTurn || !portalSeen}
+                title={portalSeen ? undefined : t('explore.noApproach')}
+                onClick={() => void act('combat', { action: 'move', x: p.x, y: p.y })}
+              >
+                {t('explore.walk')}
+              </Btn>
+              <Btn
+                primary
+                disabled={busy || !myTurn || p.locked || !near || battle.actionsLeft < 1}
+                title={near ? undefined : t('explore.battle.escapeFar')}
+                onClick={() => {
+                  setTarget(null);
+                  void act('combat', { action: 'escape', portalId: p.id });
+                }}
+              >
+                {t('explore.battle.escape')}
+              </Btn>
+            </div>
+          </Panel>
+        );
+      }
       return (
         <Panel title={p.label ?? t('explore.portal.title')}>
           {p.to.map === '$zone' && <p className={ui.dim}>{t('explore.portal.toZone')}</p>}
@@ -524,6 +562,8 @@ export function ExploreView() {
         return t('explore.battle.object', { who: nameOf(l.who) });
       case 'block':
         return t('explore.battle.blockLog');
+      case 'escape':
+        return t('explore.battle.escapeLog');
       default:
         return null;
     }
@@ -722,7 +762,12 @@ export function ExploreView() {
       </div>
       <div className={ui.col}>
         {battle
-          ? battlePanel()
+          ? (
+              <>
+                {battlePanel()}
+                {target?.kind === 'portal' && targetPanel()}
+              </>
+            )
           : (targetPanel() ?? (
               <Panel title={t('explore.title')}>
                 <p className={ui.dim}>{t('explore.hint')}</p>
