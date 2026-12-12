@@ -395,4 +395,23 @@ describe.each<[string, () => Promise<Repositories>, () => Promise<void>, boolean
       expect((await call('POST', `/runs/${runId}/exploration/${bad[0]}`, bad[1])).body.error.code, JSON.stringify(bad)).toBe('invalid_input');
     }
   });
+
+  it('a fight on the map: the fight carries the fog; POST combat escape leaves through a portal next to the hero', async () => {
+    await patch((run) => {
+      const hall = inHall1({ x: 1, y: 4 });
+      Object.assign(hall.mapStates['test-hall-1'].enemies['1'].enemies[0], { x: 3, y: 5, mode: 'idle' });
+      Object.assign(run, { ...hall, id: run.id, userId: run.userId });
+    });
+    const engaged = await call('POST', `/runs/${runId}/exploration/engage`, { enemyUid: 'g1-0' });
+    expect(engaged.status).toBe(200);
+    expect(engaged.body.run.battle).toMatchObject({ status: 'active', turn: 'hero' });
+    expect(engaged.body.run.battle!.explored).not.toBe('');
+    expect(engaged.body.run.battle!.visible).not.toBe('');
+    const far = await call('POST', `/runs/${runId}/combat`, { action: 'escape', portalId: 'stairs-up' });
+    expect(far.body.error.code).toBe('too_far');
+    const fled = await call('POST', `/runs/${runId}/combat`, { action: 'escape', portalId: 'to-yard' });
+    expect(fled.status).toBe(200);
+    expect(fled.body.run.battle ?? null).toBeNull();
+    expect(fled.body.run.exploration).toEqual({ mapId: 'test-yard' });
+  });
 });

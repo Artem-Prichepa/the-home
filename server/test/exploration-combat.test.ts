@@ -7,8 +7,8 @@ import { battleGrid, distance } from '../src/engine/battle/field';
 import { enemyMode, tickEnemies } from '../src/engine/explore/ai';
 import { explorationBattle, explorationCombatView } from '../src/engine/explore/combat';
 import { emitNoise } from '../src/engine/explore/noise';
-import { lookAround } from '../src/engine/explore/explore';
-import { createMapRunState, isObjectOpen, withCorpses, type EnemyGroupRunState, type MapRunState } from '../src/engine/explore/state';
+import { lookAround, visibleNow } from '../src/engine/explore/explore';
+import { createMapRunState, decodeExplored, encodeExplored, isObjectOpen, withCorpses, type EnemyGroupRunState, type MapRunState } from '../src/engine/explore/state';
 import { liveMap } from '../src/engine/explore/vision';
 import { GameError, type CombatEnemy, type RunState } from '../src/engine/types';
 import { GameService } from '../src/http/game';
@@ -16,7 +16,7 @@ import type { Repositories } from '../src/repo/interfaces';
 import { createMemoryRepositories } from '../src/repo/memory';
 import { createPrismaRepositories } from '../src/repo/prisma';
 import { createTestDatabase, TEST_DATABASE_URL, type TestDatabase } from './db';
-import { exploreContent, exploreEngine, HALL1, HALL1_CONTAINERS, inHall1, mapModeRaw, placePlayer } from './explore-fixture';
+import { exploreContent, exploreEngine, HALL1, HALL1_CONTAINERS, HALL1_INDEX, inHall1, mapModeRaw, placePlayer } from './explore-fixture';
 
 const library = exploreContent.exploration!;
 const cfg = exploreContent.balance.exploration;
@@ -343,6 +343,80 @@ describe('the end of a fight in exploration', () => {
     const away = (p: { x: number; y: number }) => Math.min(distance(guardOf(run), p), distance(sleeperOf(run), p));
     expect(away(state.player)).toBeGreaterThan(away({ x: 0, y: 4 }));
     expect(run.mode).toBe('plan');
+  });
+
+  it('escape through a portal: next to it for one action, the run goes on the next map, the enemies stay alive', () => {
+    let run = inHall1({ x: 1, y: 4 });
+    Object.assign(guardOf(run), { x: 3, y: 5, mode: 'idle' });
+    run = exploreEngine.engage(run, 'g1-0').run;
+    expect(explorationCombatView(run, exploreContent)!.turn).toBe('hero');
+    const battle = () => hall1(run).pendingCombat!.battle;
+    expect(exploreContent.exploration!.grid!.rules.costs.escape).toBe(1);
+    // Refusals change nothing: far from the stairs (11, 4), no such portal, no action left.
+    expect(() => exploreEngine.combat(run, 'escape', undefined, { portalId: 'stairs-up' })).toThrow(expect.objectContaining({ code: 'too_far' }));
+    expect(() => exploreEngine.combat(run, 'escape', undefined, { portalId: 'nowhere' })).toThrow(expect.objectContaining({ code: 'unknown_portal' }));
+    const left = battle().actionsLeft;
+    battle().actionsLeft = 0;
+    expect(() => exploreEngine.combat(run, 'escape', undefined, { portalId: 'to-yard' })).toThrow(expect.objectContaining({ code: 'not_enough_actions' }));
+    battle().actionsLeft = 1;
+    expect(left).toBeGreaterThanOrEqual(1);
+    const guardAt = battle().combatants.find((c) => c.side === 'enemy')!;
+    const where = { x: guardAt.x, y: guardAt.y, hp: guardAt.hp };
+    const r = exploreEngine.combat(run, 'escape', undefined, { portalId: 'to-yard' });
+    run = r.run;
+    // Out through the door into the yard, as a usual portal would take the hero.
+    expect(run.exploration).toMatchObject({ mapId: 'test-yard' });
+    const entry = library.maps.get('test-yard')!.entries!.find((e) => e.id === 'from-hall')!;
+    expect(run.mapStates['test-yard'].player).toEqual({ x: entry.x, y: entry.y });
+    expect(r.events.map((e) => e.type)).toEqual(expect.arrayContaining(['ExplorationCombatEnded', 'MapEntered']));
+    expect(r.events.find((e) => e.type === 'ExplorationCombatEnded')).toMatchObject({ data: { status: 'escaped' } });
+    // The fight is over; the guard stays where the fight left it, alive, with its wounds, alerted.
+    expect(hall1(run).pendingCombat).toBeNull();
+    expect(guardOf(run)).toMatchObject({ alive: true, alerted: true, x: where.x, y: where.y });
+    expect(guardOf(run).stats?.hp).toBe(where.hp);
+    expect(explorationBattle(run)).toBeNull();
+  });
+
+  it('escape: a locked portal is refused (no lock opens in a fight); the usual portal action stays in_combat', () => {
+    const portal = library.maps.get('test-hall-1')!.portals!.find((p) => p.id === 'to-yard')!;
+    portal.lock = { dc: 12, methods: ['force'] };
+    try {
+      let run = inHall1({ x: 1, y: 4 });
+      Object.assign(guardOf(run), { x: 3, y: 5, mode: 'idle' });
+      run = exploreEngine.engage(run, 'g1-0').run;
+      expect(() => exploreEngine.combat(run, 'escape', undefined, { portalId: 'to-yard' })).toThrow(expect.objectContaining({ code: 'locked' }));
+      expect(() => exploreEngine.usePortal(run, 'to-yard')).toThrow(expect.objectContaining({ code: 'in_combat' }));
+      expect(hall1(run).pendingCombat).not.toBeNull();
+    } finally {
+      delete portal.lock;
+    }
+  });
+
+  it('the fog lifts in a fight: the hero’s step and an opened door add explored cells, the view gives them', () => {
+    const map = library.maps.get('test-hall-1')!;
+    const count = (s: string) => decodeExplored(s, map.width, map.height).length;
+    let run = inHall1({ x: 1, y: 4 });
+    Object.assign(guardOf(run), { x: 3, y: 5, mode: 'idle' });
+    run = exploreEngine.engage(run, 'g1-0').run;
+    // Only what the hero sees now is explored: behind the closed upper door (2, 3) the room is dark.
+    const state = hall1(run);
+    state.explored = encodeExplored(visibleNow(exploreContent, withCorpses(map, state), state), map.width, map.height);
+    const before = count(state.explored);
+    run = exploreEngine.combat(run, 'openObject', undefined, { object: HALL1_INDEX.doorA }).run;
+    const afterDoor = count(hall1(run).explored);
+    expect(afterDoor).toBeGreaterThan(before);
+    // Back to the cells seen from the hero's cell, then a step: the fog lifts around the new cell.
+    hall1(run).explored = '';
+    run = exploreEngine.combat(run, 'move', undefined, { x: 1, y: 5 }).run;
+    const explored = hall1(run).explored;
+    expect(count(explored)).toBeGreaterThan(0);
+    expect(decodeExplored(explored, map.width, map.height)).toContainEqual({ x: 1, y: 5 });
+    // The fight's view carries the fog and what the hero sees now (a fight still on, or the map's state after it).
+    const view = explorationCombatView(run, exploreContent);
+    if (view) {
+      expect(view.explored).toBe(explored);
+      expect(decodeExplored(view.visible, map.width, map.height)).toContainEqual({ x: 1, y: 5 });
+    }
   });
 
   it('defeat is the run’s own death: the fight is gone and the run is over', () => {
