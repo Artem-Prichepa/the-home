@@ -5,6 +5,7 @@ import { EnemyFactory, localKind } from '../combat/enemyFactory';
 import { rollCheck } from '../dice';
 import { autoWait, openEncounter } from '../encounter/encounter';
 import type { Ctx } from '../events';
+import { alreadyArrived, exploringMap, groupArrivesOnMap } from '../explore/arrivals';
 import { heroSheet } from '../hero/stats';
 import type { Rng } from '../rng';
 import { ScenarioFactory } from '../scenes/points';
@@ -80,11 +81,14 @@ function checkLocation(ctx: Ctx, rng: Rng): void {
   const enc = content.balance.world.encounter;
   const here = unitsAt(run, run.locationId).sort((a, b) => a.id - b.id);
 
-  const hostile = here.find((u) => hostileToPlayer(u.kind) && !isOnCooldown(run, `unit:${u.id}`));
+  const onMap = exploringMap(ctx);
+  const hostile = here.find((u) => hostileToPlayer(u.kind) && !isOnCooldown(run, `unit:${u.id}`) && !(onMap && alreadyArrived(ctx, u)));
   if (hostile) {
     // The player walked in during this world step, or the group came to the player.
     const walkedIn = run.elapsedMinutes - (run.misc.lastArrivalMinute ?? -Infinity) < content.balance.time.stepMinutes;
-    openEncounter(ctx, rng, hostile, walkedIn ? 'player' : 'unit');
+    // On a `map` location the group comes onto the map as its enemies: no standoff, the clock goes on.
+    if (onMap) groupArrivesOnMap(ctx, rng, hostile, walkedIn ? 'player' : 'unit');
+    else openEncounter(ctx, rng, hostile, walkedIn ? 'player' : 'unit');
     return;
   }
 

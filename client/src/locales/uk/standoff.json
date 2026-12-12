@@ -95,6 +95,7 @@
     "GroupArrivedAtPlayer_unit": "{{kind}} заходять у «{{location}}», де ви зараз. Час зупинено.",
     "GroupArrivedAtPlayer_player": "Ви натрапили на групу ({{kind}}) у «{{location}}». Час зупинено.",
     "GroupArrivedAtPlayer_allies": "Сусіди підходять до «{{location}}».",
+    "GroupArrivedAtPlayer_map": "{{kind}} заходять у «{{location}}» з боку Зони.",
     "EncounterResolved_hidden": "Ви сховалися.",
     "EncounterResolved_unnoticed": "Вас не помітили.",
     "EncounterResolved_noticed": "Вас помітили.",
