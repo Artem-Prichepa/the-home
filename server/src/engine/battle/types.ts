@@ -21,7 +21,7 @@ export interface RangePenalty {
 
 /** How something attacks on the grid: a weapon of the hero or the natural attack of an enemy. */
 export interface AttackProfile {
-  /** `melee` or `ranged` (exactly one), optionally `heavy`: an attack (and a reload) takes two actions. */
+  /** `melee` or `ranged` (exactly one), optionally `heavy`: an attack costs `costs.heavyAttack`, a reload `costs.heavyReload`. */
   tags: WeaponTag[];
   /** Distance in cells, both ends included. */
   range: { min: number; max: number };
