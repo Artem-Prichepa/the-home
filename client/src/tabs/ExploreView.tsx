@@ -507,7 +507,15 @@ export function ExploreView() {
   const logLine = (l: Battle['log'][number]): string | null => {
     switch (l.kind) {
       case 'attack':
-        return t(l.killed ? 'explore.battle.kill' : 'explore.battle.hit', { who: nameOf(l.who), target: nameOf(l.target), degree: t(`degree.${l.roll.degree}`) });
+        return t(l.killed ? 'explore.battle.kill' : 'explore.battle.hit', {
+          who: nameOf(l.who),
+          target: nameOf(l.target),
+          degree: t(`degree.${l.roll.degree}`),
+          d20: l.roll.d20,
+          total: l.roll.total,
+          dc: l.roll.target,
+          dmg: l.roll.damage ? t('explore.battle.dmg', { n: l.roll.damage }) : '',
+        });
       case 'move':
         return t('explore.battle.move', { who: nameOf(l.who) });
       case 'item':
@@ -549,6 +557,9 @@ export function ExploreView() {
           </Btn>
         </div>
         <div className={s.buttons}>
+          <Btn disabled={busy || !myTurn || battle.actionsLeft < 1} onClick={() => void act('combat', { action: 'block' })}>
+            {t('explore.battle.block')}
+          </Btn>
           <Btn primary disabled={busy || !myTurn} onClick={() => void act('combat', { action: 'endTurn' })}>
             {t('explore.battle.endTurn')}
           </Btn>
@@ -582,12 +593,41 @@ export function ExploreView() {
 
   // ---------- drawing ----------
   const mid = (n: number) => n * CELL_PX + CELL_PX / 2;
-  const marker = (x: number, y: number, fill: string, label: string, key: string, hp?: { hp: number; max: number }) => (
+  const classId = run.hero.classId ?? 'custom';
+  /** Top-down sprites (art/characters, art/enemies); a wide one (the moth) is two cells across. */
+  const spriteOf = (kind: 'hero' | 'enemy', id: string) => ({
+    href: kind === 'hero' ? `/art/characters/hero-${id}-top.webp` : `/art/enemies/${id}-top.webp`,
+    cells: kind === 'enemy' && id === 'nightmoth' ? 2 : 1,
+  });
+  const marker = (
+    x: number,
+    y: number,
+    fill: string,
+    label: string,
+    key: string,
+    hp?: { hp: number; max: number },
+    art?: { kind: 'hero' | 'enemy'; id: string },
+  ) => {
+    const sp = art ? spriteOf(art.kind, art.id) : null;
+    return (
     <g key={key}>
       <circle cx={mid(x)} cy={mid(y)} r={22} fill={fill} stroke="#ffffff" strokeWidth={3} />
       <text x={mid(x)} y={mid(y) + 6} fontSize={18} fontWeight={700} textAnchor="middle" fill="#ffffff">
         {label}
       </text>
+      {sp && (
+        <>
+          <circle cx={mid(x)} cy={mid(y)} r={26} fill="none" stroke={fill} strokeWidth={3} strokeOpacity={0.9} />
+          <image
+            href={sp.href}
+            x={x * CELL_PX}
+            y={y * CELL_PX}
+            width={CELL_PX * sp.cells}
+            height={CELL_PX}
+            onError={(e) => e.currentTarget.setAttribute('visibility', 'hidden')}
+          />
+        </>
+      )}
       {hp && (
         <>
           <rect x={mid(x) - 22} y={mid(y) - 32} width={44} height={6} fill="#2b0f0f" />
@@ -595,7 +635,8 @@ export function ExploreView() {
         </>
       )}
     </g>
-  );
+    );
+  };
   const initial = (id: string) => enemyName(id).slice(0, 1).toUpperCase();
 
   const layers = (
@@ -622,12 +663,12 @@ export function ExploreView() {
       <g pointerEvents="none">
         {battle ? (
           battle.combatants.map((c) =>
-            marker(c.x, c.y, c.side === 'hero' ? '#2f8f7e' : '#b8433f', c.side === 'hero' ? '★' : initial(c.templateId), c.id, { hp: c.hp, max: c.maxHp }),
+            marker(c.x, c.y, c.side === 'hero' ? '#2f8f7e' : '#b8433f', c.side === 'hero' ? '★' : initial(c.templateId), c.id, { hp: c.hp, max: c.maxHp }, c.side === 'hero' ? { kind: 'hero', id: classId } : { kind: 'enemy', id: c.templateId }),
           )
         ) : (
           <>
-            {(view?.enemies ?? []).map((e) => marker(e.x, e.y, e.alerted ? '#b8433f' : '#a8842a', initial(e.type), e.uid))}
-            {view && marker(view.player.x, view.player.y, '#2f8f7e', '★', 'hero')}
+            {(view?.enemies ?? []).map((e) => marker(e.x, e.y, e.alerted ? '#b8433f' : '#a8842a', initial(e.type), e.uid, undefined, { kind: 'enemy', id: e.type }))}
+            {view && marker(view.player.x, view.player.y, '#2f8f7e', '★', 'hero', undefined, { kind: 'hero', id: classId })}
           </>
         )}
       </g>
