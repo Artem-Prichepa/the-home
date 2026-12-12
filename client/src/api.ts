@@ -1,7 +1,11 @@
 import type { ContentView, RunView } from '../../server/src/engine/view';
 import type { Bestiary, ClassDef, CreatureDef, CreatureKind, DomainEvent, LocalText, RollRecord } from '../../server/src/engine/types';
+import type { BattleCatalog, ContainerCatalog } from '../../server/src/battlemap/core';
+import type { ExplorationView } from '../../server/src/engine/explore/explore';
+import type { PublicMap } from '../../server/src/engine/explore/publicMap';
 
 export type { ContentView, RunView, DomainEvent, RollRecord, Bestiary, ClassDef, CreatureDef, CreatureKind, LocalText };
+export type { BattleCatalog, ContainerCatalog, ExplorationView, PublicMap };
 
 /**
  * A class of GET /api/classes. The card texts (nickname, tagline, summary, strengths, weaknesses) are optional here: until
@@ -35,6 +39,18 @@ export interface RunResponse {
   run: RunView | null;
   events: DomainEvent[];
   applied?: number;
+}
+
+/** What every POST /runs/:id/exploration/... answers: the run, and the map's state (null while a fight is on). */
+export interface ExploreResponse extends RunResponse {
+  exploration: ExplorationView | null;
+  combatStarted?: true;
+}
+
+/** GET /api/battlemap-catalog: what a map is drawn with (null: the server has no exploration maps loaded). */
+export interface BattleCatalogResponse {
+  catalog: BattleCatalog | null;
+  containers: ContainerCatalog | null;
 }
 
 export interface BoardEntry {

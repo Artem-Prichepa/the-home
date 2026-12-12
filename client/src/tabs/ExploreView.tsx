@@ -1,0 +1,605 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  catalogIndex,
+  CELL_PX,
+  containerIndex,
+  footprint,
+  objectCells,
+  type BattleMap,
+  type ContainerDef,
+  type MapObject,
+  type Point,
+  type Rot,
+} from '../../../server/src/battlemap/core';
+import { api, type BattleCatalogResponse, type DomainEvent, type ExplorationView, type PublicMap, type RunView } from '../api';
+import { BattleMapView } from '../battle/BattleMapView';
+import { rarityTextClass } from '../components/classMaps';
+import { Btn, Panel } from '../components/ui';
+import { fogPaths } from '../explore/fog';
+import { useGame } from '../gameContext';
+import ui from '../components/ui.module.css';
+import s from './ExploreView.module.css';
+
+type Battle = NonNullable<RunView['battle']>;
+type Seen = ExplorationView['containers'][number];
+type Lockish = { locked: boolean; methods: string[]; closed?: string[] };
+
+/** What the player has clicked on and sees the actions of. */
+type Target = { kind: 'enemy'; uid: string } | { kind: 'container'; id: string } | { kind: 'door'; index: number } | { kind: 'portal'; id: string };
+
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const inside = (r: Rect, c: Point): boolean => c.x >= r.x && c.x < r.x + r.w && c.y >= r.y && c.y < r.y + r.h;
+
+// The catalogs and the maps never change during a session: one request each.
+let catalogRequest: Promise<BattleCatalogResponse> | null = null;
+const loadCatalog = (): Promise<BattleCatalogResponse> => {
+  if (!catalogRequest) {
+    catalogRequest = api<BattleCatalogResponse>('GET', '/battlemap-catalog').catch((e: unknown) => {
+      catalogRequest = null;
+      throw e;
+    });
+  }
+  return catalogRequest;
+};
+const mapCache = new Map<string, PublicMap>();
+
+/** Whether each object of the map is open now (undefined: as the map has it), in the battle or on the walk. */
+function openStates(pub: PublicMap, view: ExplorationView | null, battle: Battle | undefined): (boolean | undefined)[] {
+  const live = view && view.mapId === pub.id ? view : null;
+  return pub.objects.map((o, i) => (battle ? battle.open[String(i)] : live?.state.objects[o.uid ?? String(i)]?.open));
+}
+
+/** The map to draw: the public map with the doors as they are now (and no enemy spawns: they are not shown). */
+function drawnMap(pub: PublicMap, states: (boolean | undefined)[]): BattleMap {
+  return {
+    ...pub,
+    objects: pub.objects.map((o, i): MapObject => (states[i] === undefined ? o : { ...o, open: states[i] })),
+    zones: { ...pub.zones, enemySpawn: [] },
+  };
+}
+
+/** Index of the door, window or gate on a cell (closed or open), or -1. */
+function doorAt(map: BattleMap, catalog: ReturnType<typeof catalogIndex>, cell: Point): number {
+  for (let i = map.objects.length - 1; i >= 0; i--) {
+    const obj = map.objects[i];
+    const def = catalog.objects.get(obj.id);
+    if (def?.openable && objectCells(obj, def).some((c) => c.x === cell.x && c.y === cell.y)) return i;
+  }
+  return -1;
+}
+
+function sprite(c: { id: string; type: string; x: number; y: number; rot: Rot }, def: ContainerDef | undefined, opened: boolean) {
+  const left = c.x * CELL_PX;
+  const top = c.y * CELL_PX;
+  if (!def) return <rect key={c.id} x={left + 8} y={top + 8} width={CELL_PX - 16} height={CELL_PX - 16} fill="#6b5a3a" />;
+  const { w, h } = footprint(def, c.rot);
+  const bw = def.footprint.w * CELL_PX;
+  const bh = def.footprint.h * CELL_PX;
+  return (
+    <g key={c.id} transform={`translate(${left + (w * CELL_PX) / 2} ${top + (h * CELL_PX) / 2}) rotate(${c.rot})`}>
+      <rect x={-bw / 2 + 6} y={-bh / 2 + 6} width={bw - 12} height={bh - 12} rx={4} fill="#6b5a3a" fillOpacity={0.45} />
+      <image href={opened ? def.openSprite : def.sprite} x={-bw / 2} y={-bh / 2} width={bw} height={bh} preserveAspectRatio="none" />
+    </g>
+  );
+}
+
+export function ExploreView() {
+  const { t } = useTranslation();
+  const { run, items, act, explore, busy, reload } = useGame();
+  const [catalog, setCatalog] = useState<BattleCatalogResponse | null>(null);
+  const [pub, setPub] = useState<PublicMap | null>(null);
+  const [view, setView] = useState<ExplorationView | null>(null);
+  const [target, setTarget] = useState<Target | null>(null);
+  const [scale, setScale] = useState(0.6);
+  const [melee, setMelee] = useState(false);
+  const [notes, setNotes] = useState<string[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  // Bumped by every action: an older poll answer that arrives after an action must not overwrite its newer state.
+  const seq = useRef(0);
+
+  const runId = run?.id;
+  const mapId = run?.exploration?.mapId;
+  const battle = run?.battle;
+  const inBattle = !!battle;
+
+  useEffect(() => {
+    let alive = true;
+    loadCatalog()
+      .then((c) => alive && setCatalog(c))
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [attempt]);
+
+  useEffect(() => {
+    if (!runId || !mapId) return;
+    const cached = mapCache.get(mapId);
+    if (cached) {
+      setPub(cached);
+      return;
+    }
+    let alive = true;
+    api<{ map: PublicMap }>('GET', `/runs/${runId}/exploration/map`)
+      .then((r) => {
+        mapCache.set(mapId, r.map);
+        if (alive) setPub(r.map);
+      })
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [runId, mapId, attempt]);
+
+  const refresh = useCallback(async () => {
+    if (!runId) return;
+    const mine = seq.current;
+    try {
+      const r = await api<{ exploration: ExplorationView | null }>('GET', `/runs/${runId}/exploration`);
+      if (r.exploration && mine === seq.current) setView(r.exploration);
+    } catch {
+      // The next poll tries again.
+    }
+  }, [runId]);
+
+  // The world goes on while the player stands still (enemies walk their routes): poll the map's state.
+  useEffect(() => {
+    void refresh();
+  }, [refresh, mapId, inBattle]);
+  useEffect(() => {
+    if (inBattle) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [refresh, inBattle]);
+
+  const catalogIdx = useMemo(() => (catalog?.catalog ? catalogIndex(catalog.catalog) : null), [catalog]);
+  const containerDefs = useMemo(() => (catalog?.containers ? containerIndex(catalog.containers) : new Map<string, ContainerDef>()), [catalog]);
+
+  const states = pub && pub.id === mapId ? openStates(pub, view, battle) : [];
+  const statesKey = states.map((v) => (v === undefined ? '-' : v ? '1' : '0')).join('');
+  const map = useMemo<BattleMap | null>(
+    () => (pub && pub.id === mapId ? drawnMap(pub, states) : null),
+    // `states` is rebuilt on every render; `statesKey` says when it really changed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [pub, mapId, statesKey],
+  );
+  const fog = useMemo(
+    () => (view && map && view.mapId === map.id ? fogPaths(view.explored, view.visible, map.width, map.height, CELL_PX) : null),
+    [view, map],
+  );
+
+  const heroCell: Point | null = battle ? (battle.combatants.find((c) => c.side === 'hero') ?? null) : (view?.player ?? null);
+  const hx = heroCell?.x;
+  const hy = heroCell?.y;
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el || hx === undefined || hy === undefined) return;
+    el.scrollTo({ left: (hx + 0.5) * CELL_PX * scale - el.clientWidth / 2, top: (hy + 0.5) * CELL_PX * scale - el.clientHeight / 2, behavior: 'smooth' });
+  }, [hx, hy, scale]);
+
+  const itemName = useCallback((id: string) => t(`items.${id}.name`, { defaultValue: id }), [t]);
+  const enemyName = useCallback((id: string) => t(`enemies.${id}`, { defaultValue: id }), [t]);
+
+  const notesOf = useCallback(
+    (events: DomainEvent[]): string[] =>
+      events.flatMap((e): string[] => {
+        const d = e.data;
+        switch (e.type) {
+          case 'LockAttempted':
+            if (d.unlocked === true) return [t('explore.result.unlocked')];
+            if (d.interrupted === true) return [t('explore.result.unlockInterrupted')];
+            return [t(d.degree === 'crit_failure' ? 'explore.result.unlockClosed' : 'explore.result.unlockFailed')];
+          case 'ContainerSearched':
+            return [t(d.interrupted === true ? 'explore.result.searchInterrupted' : 'explore.result.searched', { n: Number(d.found ?? 0) })];
+          case 'ItemsTaken': {
+            const list = Array.isArray(d.items) ? (d.items as { id: string; qty: number }[]) : [];
+            return [t('explore.result.taken', { items: list.map((i) => `${itemName(i.id)} ×${i.qty}`).join(', ') })];
+          }
+          case 'ObjectToggled':
+            return [t(d.open === true ? 'explore.result.doorOpened' : 'explore.result.doorClosed')];
+          case 'MapEntered':
+            return [t('explore.result.arrived')];
+          default:
+            return [];
+        }
+      }),
+    [t, itemName],
+  );
+
+  /** One exploration action: the answer's map state replaces ours, what happened is written under the map. */
+  const doExplore = useCallback(
+    async (path: string, body: unknown): Promise<boolean> => {
+      seq.current += 1;
+      const res = await explore(path, body);
+      if (!res) return false;
+      seq.current += 1;
+      if (res.exploration) setView(res.exploration);
+      const lines = notesOf(res.events);
+      if (lines.length) setNotes((cur) => [...lines, ...cur].slice(0, 6));
+      return true;
+    },
+    [explore, notesOf],
+  );
+
+  if (!run) return null;
+
+  if (failed || !catalogIdx || !map || !catalog?.catalog) {
+    return (
+      <div className={ui.gridMain}>
+        <Panel title={t('explore.title')}>
+          <p className={ui.dim} role="status">
+            {failed ? t('explore.loadFailed') : t('explore.loading')}
+          </p>
+          {failed && (
+            <Btn
+              onClick={() => {
+                setFailed(false);
+                setAttempt((n) => n + 1);
+                reload();
+              }}
+            >
+              {t('explore.retry')}
+            </Btn>
+          )}
+        </Panel>
+      </div>
+    );
+  }
+  const catalogDefs = catalogIdx;
+
+  // ---------- what is on the map ----------
+  const seenById = new Map<string, Seen>((view?.containers ?? []).map((c) => [c.id, c]));
+  const known = new Set((map.containers ?? []).map((c) => c.id));
+  const placed = [
+    ...(map.containers ?? []).map((c) => ({ id: c.id, type: c.type, x: c.x, y: c.y, rot: c.rot })),
+    // Corpses of killed enemies are containers of the run, not of the map.
+    ...(view?.containers ?? []).filter((c) => !known.has(c.id)).map((c) => ({ id: c.id, type: c.type, x: c.x, y: c.y, rot: c.rot })),
+  ];
+  const doorOpen = (index: number): boolean => (states[index] ?? map.objects[index]?.open) === true;
+  const lockOfDoor = (index: number) => {
+    const o = map.objects[index];
+    return view?.locks.find((l) => l.objectRef === (o?.uid ?? index));
+  };
+
+  const myTurn = !!battle && battle.status === 'active' && battle.turn === 'hero';
+
+  // ---------- clicks ----------
+  const onCell = (cell: Point) => {
+    if (battle) {
+      if (!myTurn || busy) return;
+      const foe = battle.combatants.find((c) => c.side === 'enemy' && c.x === cell.x && c.y === cell.y);
+      if (foe) return void act('combat', { action: 'attack', target: foe.id, melee });
+      const door = doorAt(map, catalogDefs, cell);
+      if (door >= 0 && !doorOpen(door)) return void act('combat', { action: 'openObject', object: door });
+      return void act('combat', { action: 'move', x: cell.x, y: cell.y });
+    }
+    if (!view || busy) return;
+    const enemy = view.enemies.find((e) => e.x === cell.x && e.y === cell.y);
+    if (enemy) return setTarget({ kind: 'enemy', uid: enemy.uid });
+    const container = view.containers.find((c) => inside(c, cell));
+    if (container) return setTarget({ kind: 'container', id: container.id });
+    const portal = view.portals.find((p) => inside(p, cell));
+    if (portal) return setTarget({ kind: 'portal', id: portal.id });
+    const door = doorAt(map, catalogDefs, cell);
+    if (door >= 0 && !doorOpen(door)) return setTarget({ kind: 'door', index: door });
+    setTarget(null);
+    void doExplore('move', { x: cell.x, y: cell.y });
+  };
+
+  // ---------- the panel of what is selected ----------
+  const unlockButtons = (lock: Lockish, type: 'container' | 'door' | 'portal', id: string | number) => (
+    <div className={s.group}>
+      <p className={ui.dim}>
+        {t('explore.locked')}. {t('explore.lockedBy')}:
+      </p>
+      <div className={s.buttons}>
+        {lock.methods.map((m) => (
+          <Btn key={m} disabled={busy} onClick={() => void doExplore('unlock', { target: { type, id }, method: m })}>
+            {t(`explore.method.${m}`)}
+          </Btn>
+        ))}
+      </div>
+      {!!lock.closed?.length && (
+        <p className={ui.dim}>
+          {t('explore.closedMethods')}: {lock.closed.map((m) => t(`explore.method.${m}`)).join(', ')}
+        </p>
+      )}
+    </div>
+  );
+
+  const targetRect = ((): Rect | null => {
+    if (!view || !target) return null;
+    if (target.kind === 'enemy') {
+      const e = view.enemies.find((x) => x.uid === target.uid);
+      return e ? { x: e.x, y: e.y, w: 1, h: 1 } : null;
+    }
+    if (target.kind === 'container') return seenById.get(target.id) ?? null;
+    if (target.kind === 'portal') return view.portals.find((p) => p.id === target.id) ?? null;
+    const obj = map.objects[target.index];
+    const def = obj && catalogDefs.objects.get(obj.id);
+    if (!obj || !def) return null;
+    const { w, h } = footprint(def, obj.rot);
+    return { x: obj.x, y: obj.y, w, h };
+  })();
+
+  const targetPanel = () => {
+    if (!view || !target || !targetRect) return null;
+    if (target.kind === 'enemy') {
+      const e = view.enemies.find((x) => x.uid === target.uid);
+      if (!e) return null;
+      return (
+        <Panel title={enemyName(e.type)}>
+          <p className={ui.dim}>
+            {t(`explore.enemy.behavior.${e.behavior}`)}
+            {e.alerted && ` · ${t('explore.enemy.alerted')}`}
+          </p>
+          <Btn primary danger disabled={busy} onClick={() => void doExplore('engage', { enemyUid: e.uid })}>
+            {t('explore.enemy.attack')}
+          </Btn>
+        </Panel>
+      );
+    }
+    if (target.kind === 'container') {
+      const c = seenById.get(target.id);
+      if (!c) return null;
+      const def = containerDefs.get(c.type);
+      return (
+        <Panel title={t(`explore.containers.${c.type}`, { defaultValue: def?.label ?? c.type })}>
+          {c.locked ? (
+            unlockButtons(c, 'container', c.id)
+          ) : (
+            <div className={s.group}>
+              <p className={ui.dim}>
+                {c.searched === null ? t('explore.container.notSearched') : c.exhausted ? t('explore.container.exhausted') : t('explore.container.partly')}
+              </p>
+              <div className={s.buttons}>
+                <Btn disabled={busy || c.exhausted} title={t('explore.container.quickTip')} onClick={() => void doExplore('search', { containerId: c.id, mode: 'quick' })}>
+                  {t('explore.container.quick')}
+                </Btn>
+                <Btn primary disabled={busy || c.exhausted} title={t('explore.container.normalTip')} onClick={() => void doExplore('search', { containerId: c.id, mode: 'normal' })}>
+                  {t('explore.container.normal')}
+                </Btn>
+              </div>
+              {c.searched !== null && (
+                <>
+                  <h3>{t('explore.container.found')}</h3>
+                  {c.items.length === 0 && <p className={ui.dim}>{t('explore.container.nothing')}</p>}
+                  <ul className={s.loot}>
+                    {c.items.map((it) => (
+                      <li key={it.index}>
+                        <span className={rarityTextClass[it.rarity as keyof typeof rarityTextClass]}>
+                          {itemName(it.itemId)} ×{it.qty}
+                        </span>
+                        <Btn small disabled={busy} onClick={() => void doExplore('take', { containerId: c.id, index: it.index })}>
+                          {t('explore.container.take')}
+                        </Btn>
+                      </li>
+                    ))}
+                  </ul>
+                  {c.items.length > 1 && (
+                    <Btn disabled={busy} onClick={() => void doExplore('take', { containerId: c.id, all: true })}>
+                      {t('explore.container.takeAll')}
+                    </Btn>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </Panel>
+      );
+    }
+    if (target.kind === 'portal') {
+      const p = view.portals.find((x) => x.id === target.id);
+      if (!p) return null;
+      return (
+        <Panel title={p.label ?? t('explore.portal.title')}>
+          {p.to.map === '$zone' && <p className={ui.dim}>{t('explore.portal.toZone')}</p>}
+          {p.locked ? (
+            unlockButtons(p, 'portal', p.id)
+          ) : (
+            <div className={s.buttons}>
+              <Btn disabled={busy} onClick={() => void doExplore('move', { x: p.x, y: p.y })}>
+                {t('explore.walk')}
+              </Btn>
+              <Btn primary disabled={busy} onClick={() => void doExplore('portal', { portalId: p.id })}>
+                {t('explore.portal.use')}
+              </Btn>
+            </div>
+          )}
+        </Panel>
+      );
+    }
+    const obj = map.objects[target.index];
+    const lock = lockOfDoor(target.index);
+    const open = doorOpen(target.index);
+    const ref = obj?.uid ?? target.index;
+    return (
+      <Panel title={t('explore.door.title')}>
+        <p className={ui.dim}>{open ? t('explore.door.opened') : t('explore.door.closed')}</p>
+        {lock?.locked ? (
+          unlockButtons(lock, 'door', ref)
+        ) : (
+          <Btn primary disabled={busy} onClick={() => void doExplore('toggle', { objectRef: ref })}>
+            {open ? t('explore.door.close') : t('explore.door.open')}
+          </Btn>
+        )}
+      </Panel>
+    );
+  };
+
+  // ---------- the panel of a battle ----------
+  const ammoIds = new Set([...items.values()].map((i) => i.weapon?.ammo).filter((a): a is string => !!a));
+  const usable = (run.inventory ?? []).filter((i) => (items.get(i.id)?.heal ?? 0) > 0 || ammoIds.has(i.id));
+  const nameOf = (who: string) => (who === 'hero' ? t('explore.battle.hero') : enemyName(battle?.combatants.find((c) => c.id === who)?.templateId ?? who));
+  const logLine = (l: Battle['log'][number]): string | null => {
+    switch (l.kind) {
+      case 'attack':
+        return t(l.killed ? 'explore.battle.kill' : 'explore.battle.hit', { who: nameOf(l.who), target: nameOf(l.target), degree: t(`degree.${l.roll.degree}`) });
+      case 'move':
+        return t('explore.battle.move', { who: nameOf(l.who) });
+      case 'item':
+        return t('explore.battle.item', { who: nameOf(l.who), item: itemName(l.item) });
+      case 'object':
+        return t('explore.battle.object', { who: nameOf(l.who) });
+      default:
+        return null;
+    }
+  };
+
+  const battlePanel = () =>
+    battle && (
+      <Panel title={t('explore.battle.title')} accent="danger">
+        <p>
+          {t('explore.battle.round', { n: battle.round })} · {myTurn ? t('explore.battle.yourTurn') : t('explore.battle.enemyTurn')}
+        </p>
+        <p className={ui.dim}>
+          {t('explore.battle.actions', { n: battle.actionsLeft })} · {t('explore.battle.loaded', { n: battle.loaded })}
+        </p>
+        <label className={s.check}>
+          <input type="checkbox" checked={melee} onChange={(e) => setMelee(e.target.checked)} /> {t('explore.battle.melee')}
+        </label>
+        <div className={s.buttons}>
+          <Btn primary disabled={busy || !myTurn} onClick={() => void act('combat', { action: 'endTurn' })}>
+            {t('explore.battle.endTurn')}
+          </Btn>
+        </div>
+        {usable.length > 0 && (
+          <div className={s.group}>
+            <h3>{t('explore.battle.items')}</h3>
+            <div className={s.buttons}>
+              {usable.map((i) => (
+                <Btn key={i.id} small disabled={busy || !myTurn} onClick={() => void act('combat', { action: 'useItem', itemId: i.id })}>
+                  {t('explore.battle.useItem', { item: itemName(i.id), n: i.qty })}
+                </Btn>
+              ))}
+            </div>
+          </div>
+        )}
+        <p className={ui.dim}>{myTurn ? t('explore.battle.hint') : t('explore.battle.waiting')}</p>
+        <h3>{t('explore.battle.log')}</h3>
+        <ul className={s.log}>
+          {battle.log
+            .slice(-10)
+            .map(logLine)
+            .filter((x): x is string => x !== null)
+            .reverse()
+            .map((line, i) => (
+              <li key={i}>{line}</li>
+            ))}
+        </ul>
+      </Panel>
+    );
+
+  // ---------- drawing ----------
+  const mid = (n: number) => n * CELL_PX + CELL_PX / 2;
+  const marker = (x: number, y: number, fill: string, label: string, key: string, hp?: { hp: number; max: number }) => (
+    <g key={key}>
+      <circle cx={mid(x)} cy={mid(y)} r={22} fill={fill} stroke="#ffffff" strokeWidth={3} />
+      <text x={mid(x)} y={mid(y) + 6} fontSize={18} fontWeight={700} textAnchor="middle" fill="#ffffff">
+        {label}
+      </text>
+      {hp && (
+        <>
+          <rect x={mid(x) - 22} y={mid(y) - 32} width={44} height={6} fill="#2b0f0f" />
+          <rect x={mid(x) - 22} y={mid(y) - 32} width={(44 * Math.max(0, hp.hp)) / Math.max(1, hp.max)} height={6} fill="#d9534f" />
+        </>
+      )}
+    </g>
+  );
+  const initial = (id: string) => enemyName(id).slice(0, 1).toUpperCase();
+
+  const layers = (
+    <>
+      {placed.map((c) => sprite(c, containerDefs.get(c.type), (seenById.get(c.id)?.searched ?? null) !== null))}
+      {(view?.portals ?? []).map((p) => (
+        <g key={p.id} pointerEvents="none">
+          <rect x={p.x * CELL_PX + 3} y={p.y * CELL_PX + 3} width={p.w * CELL_PX - 6} height={p.h * CELL_PX - 6} fill="#6fd3ff" fillOpacity={0.18} stroke="#6fd3ff" strokeWidth={3} strokeDasharray="8 6" />
+          <text x={p.x * CELL_PX + 8} y={p.y * CELL_PX + 20} fontSize={14} fill="#dff6ff">
+            {p.locked ? '🔒 ' : ''}
+            {p.label ?? ''}
+          </text>
+        </g>
+      ))}
+      {fog && (
+        <g pointerEvents="none">
+          <path d={fog.dim} fill="#050507" fillOpacity={0.55} />
+          <path d={fog.dark} fill="#050507" />
+        </g>
+      )}
+      {targetRect && (
+        <rect x={targetRect.x * CELL_PX + 2} y={targetRect.y * CELL_PX + 2} width={targetRect.w * CELL_PX - 4} height={targetRect.h * CELL_PX - 4} fill="none" stroke="var(--accent)" strokeWidth={4} pointerEvents="none" />
+      )}
+      <g pointerEvents="none">
+        {battle ? (
+          battle.combatants.map((c) =>
+            marker(c.x, c.y, c.side === 'hero' ? '#2f8f7e' : '#b8433f', c.side === 'hero' ? '★' : initial(c.templateId), c.id, { hp: c.hp, max: c.maxHp }),
+          )
+        ) : (
+          <>
+            {(view?.enemies ?? []).map((e) => marker(e.x, e.y, e.alerted ? '#b8433f' : '#a8842a', initial(e.type), e.uid))}
+            {view && marker(view.player.x, view.player.y, '#2f8f7e', '★', 'hero')}
+          </>
+        )}
+      </g>
+    </>
+  );
+
+  return (
+    <div className={ui.gridMain}>
+      <div className={ui.col}>
+        {!battle && (run.encounter || run.scene) && (
+          <Panel>
+            <p className={ui.dim} role="alert">
+              {t('explore.pending')}
+            </p>
+          </Panel>
+        )}
+        <Panel title={map.name}>
+          <div className={s.toolbar}>
+            <Btn small onClick={() => setScale((v) => Math.max(0.3, +(v - 0.15).toFixed(2)))} aria-label={t('explore.zoomOut')}>
+              −
+            </Btn>
+            <Btn small onClick={() => setScale((v) => Math.min(1.2, +(v + 0.15).toFixed(2)))} aria-label={t('explore.zoomIn')}>
+              +
+            </Btn>
+            {heroCell && <span className={ui.dim}>{t('explore.position', { x: heroCell.x, y: heroCell.y })}</span>}
+          </div>
+          <div className={s.viewport} ref={viewportRef}>
+            <BattleMapView map={map} catalog={catalog.catalog} scale={scale} onCellClick={onCell}>
+              {layers}
+            </BattleMapView>
+          </div>
+        </Panel>
+        {notes.length > 0 && (
+          <Panel>
+            <ul className={s.log} role="status">
+              {notes.map((n, i) => (
+                <li key={`${i}-${n}`}>{n}</li>
+              ))}
+            </ul>
+          </Panel>
+        )}
+      </div>
+      <div className={ui.col}>
+        {battle
+          ? battlePanel()
+          : (targetPanel() ?? (
+              <Panel title={t('explore.title')}>
+                <p className={ui.dim}>{t('explore.hint')}</p>
+              </Panel>
+            ))}
+      </div>
+    </div>
+  );
+}

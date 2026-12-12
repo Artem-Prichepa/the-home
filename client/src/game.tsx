@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { RequestQueue, STALE } from './net/requestQueue';
-import { api, ApiError, hasToken, setToken, type ContentView, type DomainEvent, type RunResponse, type RunView } from './api';
+import { api, ApiError, hasToken, setToken, type ContentView, type DomainEvent, type ExploreResponse, type RunResponse, type RunView } from './api';
 import { GameContext, TAB_PATHS, type GameContextValue, type Tab, type Toast } from './gameContext';
 
 /** Events that deserve a toast (the rest only go to the journal or drive the UI silently). */
@@ -132,31 +132,39 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (hasToken()) void loadOnStart.current();
   }, []);
 
-  const act = useCallback(
-    async (path: string, body?: unknown, scope: 'runs' | 'dev/runs' = 'runs'): Promise<boolean> => {
-      if (!runRef.current) return false;
+  /** One POST about the run, queued in order; the run it answers with is stored. The whole answer, or null on error. */
+  const post = useCallback(
+    async <T extends RunResponse>(path: string, body: unknown, scope: 'runs' | 'dev/runs'): Promise<T | null> => {
+      if (!runRef.current) return null;
       setBusy(true);
       try {
         // Queued behind the clock tick (or another action) already sent: actions are applied in order.
         const res = await queue.run((signal) => {
           const current = runRef.current;
-          return current ? api<RunResponse>('POST', `/${scope}/${current.id}/${path}`, body, { signal }) : Promise.resolve(null);
+          return current ? api<T>('POST', `/${scope}/${current.id}/${path}`, body, { signal }) : Promise.resolve(null);
         });
-        if (res === STALE || res === null) return false;
+        if (res === STALE || res === null) return null;
         applyResponse(res);
-        return true;
+        return res;
       } catch (e) {
         if (e instanceof ApiError) {
           if (e.status === 401) signOut();
           else if (e.code !== 'aborted') pushToasts([{ id: toastSeq++, error: { code: e.code, params: e.params } }]);
         }
-        return false;
+        return null;
       } finally {
         setBusy(queue.pending > 0);
       }
     },
     [applyResponse, pushToasts, signOut, queue],
   );
+
+  const act = useCallback(
+    async (path: string, body?: unknown, scope: 'runs' | 'dev/runs' = 'runs'): Promise<boolean> => (await post<RunResponse>(path, body, scope)) !== null,
+    [post],
+  );
+
+  const explore = useCallback((path: string, body?: unknown) => post<ExploreResponse>(`exploration/${path}`, body, 'runs'), [post]);
 
   // The game clock: while the tab is open and the run is not paused, send small batches of minutes. A tick is skipped
   // while any request is pending, so ticks never pile up behind a slow answer.
@@ -228,7 +236,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const items = useMemo(() => new Map((content?.items ?? []).map((i) => [i.id, i])), [content]);
 
   const value: GameContextValue = {
-    login, content, run, loading, loadError, reload, goTo, toasts, dismissToast, items, act, signIn, signOut, startRun, busy,
+    login, content, run, loading, loadError, reload, goTo, toasts, dismissToast, items, act, explore, signIn, signOut, startRun, busy,
   };
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }

@@ -293,6 +293,14 @@ async function main(): Promise<void> {
         // next to the way out to the Zone and leaves through it at once; the depot-run test walks the maps.
         const view = (await call('GET', `/runs/${id}/exploration`)).body;
         const mapId = run.exploration.mapId;
+        // The public map (to draw the screen) and the static catalog: neither may carry locks or loot.
+        const mapRes = await call('GET', `/runs/${id}/exploration/map`);
+        assert(mapRes.status === 200, `public map: ${JSON.stringify(mapRes.body)}`);
+        const mapText = JSON.stringify(mapRes.body);
+        assert(mapText.includes(`"${mapId}"`), 'the public map is the map the hero is on');
+        assert(!/"lock"|"items"|"enemySpawn"/.test(mapText), 'the public map has no locks, loot or enemy spawns');
+        const catRes = await call('GET', '/battlemap-catalog');
+        assert(catRes.status === 200 && JSON.stringify(catRes.body).length > 2, `battle map catalog: ${catRes.status}`);
         const out = view.exploration?.portals.find((p) => p.to.map === ZONE_EXIT);
         assert(out, `a map location has a way out to the Zone: ${JSON.stringify(view)}`);
         const r = await post('exploration/portal', { portalId: out.id });

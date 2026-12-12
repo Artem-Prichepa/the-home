@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { ContentView, DomainEvent, ItemView, RunView } from './api';
+import type { ContentView, DomainEvent, ExploreResponse, ItemView, RunView } from './api';
 
 /** Shared game state of the client: the context object, its shape and the hook to read it. */
 export type Tab = 'map' | 'place' | 'hero' | 'bestiary' | 'board';
@@ -36,6 +36,8 @@ export interface GameContextValue {
   /** Calls a run endpoint, stores the new state and shows the events. Returns false on error. */
   /** POST /<scope>/<run id>/<path>; scope 'dev/runs' is for the developer tools. */
   act(path: string, body?: unknown, scope?: 'runs' | 'dev/runs'): Promise<boolean>;
+  /** POST /runs/<id>/exploration/<path>: like `act`, but gives the answer back (the map's state); null on error. */
+  explore(path: string, body?: unknown): Promise<ExploreResponse | null>;
   signIn(mode: 'login' | 'register', login: string, password: string): Promise<string | null>;
   signOut(): void;
   /** Starts a run: with a `classId` the class decides the characteristics (stats = null), otherwise the own allocation. */

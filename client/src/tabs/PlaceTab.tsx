@@ -8,6 +8,7 @@ import { clockText, dayOf, useDuration } from '../format';
 import { useGame } from '../gameContext';
 import { ItemEffects } from './HeroBagTabs';
 import { SpotRoom } from './SpotRoom';
+import { ExploreView } from './ExploreView';
 import { cx } from '../cx';
 import s from './PlaceTab.module.css';
 import ui from '../components/ui.module.css';
@@ -770,6 +771,9 @@ export function PlaceTab() {
     setInsideId(null);
   }, [planId]);
   if (!run) return null;
+
+  // A `map` location: the hero walks its battle map instead of looking at the plan.
+  if (run.exploration) return <ExploreView />;
 
   if (!run.plan) {
     const edge = run.position.edge;
