@@ -5,7 +5,7 @@ import { act, checkCommand } from '../src/engine/battle/commands';
 import { parseGridContent } from '../src/engine/battle/content';
 import { battleGrid, hasLineOfSight } from '../src/engine/battle/field';
 import { combatantOf, currentActor, heroOf } from '../src/engine/battle/state';
-import { BEHAVIORS, type BattleLogEntry, type BattleState } from '../src/engine/battle/types';
+import { BEHAVIORS, type BattleEnv, type BattleLogEntry, type BattleState } from '../src/engine/battle/types';
 import { heroSheet } from '../src/engine/hero/stats';
 import { battleOn, enemyOf, grid, mapOf, place, turnOf } from './battle-helpers';
 import { codeOf, content, makeRun, ScriptedRng } from './helpers';
@@ -17,6 +17,10 @@ const lastAttack = (battle: BattleState): AttackEntry => {
   return entry;
 };
 const part = (entry: AttackEntry, key: string) => entry.roll.parts.find((p) => p.key === key)?.value ?? 0;
+/** The hero's attacks with the distance rules on (`ignoreAttackRange: false`), for this battle only. */
+const strictRange = (env: BattleEnv): void => {
+  env.grid = { ...env.grid, rules: { ...env.grid.rules, ignoreAttackRange: false } };
+};
 
 describe('grid battle content', () => {
   it('gives every weapon grid properties and keeps the map-combat fields as they were', () => {
@@ -137,6 +141,7 @@ describe('grid battle: actions and moves', () => {
   it('refuses out of turn, without enough actions, out of range or malformed, and a refusal changes nothing', () => {
     const { env, battle } = battleOn(mapOf(['S~~~~~~~~~~E', '~~~~~~~~~~~~']), ['gnasher']);
     turnOf(env, battle, 'hero');
+    strictRange(env);
     const before = structuredClone({ battle, run: env.ctx.run });
     expect(codeOf(() => act(env, battle, 'e1', { type: 'endTurn' }))).toBe('not_your_turn');
     expect(codeOf(() => act(env, battle, 'hero', { type: 'attack', target: 'e1' }))).toBe('out_of_range');
@@ -169,6 +174,8 @@ describe('grid battle: actions and moves', () => {
     expect([battle.actionsLeft, battle.loaded]).toEqual([1, 5]);
     place(battle, 'e1', 1, 0);
     turnOf(env, battle, 'hero');
+    expect(checkCommand(env, battle, 'hero', { type: 'attack', target: 'e1' })).toMatchObject({ ok: true, cost: 2 });
+    strictRange(env);
     expect(checkCommand(env, battle, 'hero', { type: 'attack', target: 'e1' })).toMatchObject({ ok: false, code: 'out_of_range', params: { distance: 1, min: 2 } });
     // A blow with the rifle butt is still possible: the bare-hands die, Strength, no potency.
     act(env, battle, 'hero', { type: 'attack', target: 'e1', melee: true }, new ScriptedRng().d20(2));
@@ -204,8 +211,38 @@ describe('grid battle: attacks', () => {
     expect(full).toMatchObject({ cover: 'full', total: 12, target: 16, degree: 'failure', hp });
   });
 
-  it('the maximum range holds, the distance penalty grows every `step` cells, and attacks in one turn get worse', () => {
+  it('ignoreAttackRange is on in the content (and when absent); a hero shot 10 or 13 cells away rolls the d20 with no range penalty and spends ammo', () => {
+    expect(grid.rules.ignoreAttackRange).toBe(true);
+    const { ignoreAttackRange: _flag, ...rules } = structuredClone(grid.rules);
+    const parsed = parseGridContent(rules, [...grid.weapons.values()], content.enemies.map((e) => ({ id: e.id, tactics: grid.enemies.get(e.id) })));
+    expect(parsed.rules.ignoreAttackRange).toBe(true);
+
+    const run = makeRun({ empty: true });
+    const ammo = grid.weapons.get(run.equipment.weapon ?? '')?.ammo;
+    if (!ammo) throw new Error('the test hero needs a firearm');
+    run.inventory[ammo] = 10;
+    const { env, battle } = battleOn(mapOf(['S......E......', '..............']), [enemyOf('gnasher', { hp: 99, maxHp: 99 })], {}, run);
+    for (const x of [10, 13]) {
+      place(battle, 'e1', x, 0);
+      turnOf(env, battle, 'hero');
+      const loaded = battle.loaded;
+      expect(checkCommand(env, battle, 'hero', { type: 'attack', target: 'e1' })).toMatchObject({ ok: true });
+      act(env, battle, 'hero', { type: 'attack', target: 'e1' }, new ScriptedRng().d20(7));
+      const entry = lastAttack(battle);
+      expect(entry).toMatchObject({ distance: x, target: 'e1' });
+      expect(entry.roll.d20).toBe(7);
+      expect(part(entry, 'range')).toBe(0);
+      expect(battle.loaded).toBe(loaded - 1);
+    }
+    expect(run.inventory[ammo]).toBe(8);
+    // Enemies keep their ranges: a gnasher (melee) cannot bite the hero 13 cells away.
+    turnOf(env, battle, 'e1');
+    expect(checkCommand(env, battle, 'e1', { type: 'attack', target: 'hero' })).toMatchObject({ ok: false, code: 'out_of_range' });
+  });
+
+  it('with ignoreAttackRange off the maximum range holds, the distance penalty grows every `step` cells, and attacks in one turn get worse', () => {
     const { env, battle } = battleOn(mapOf(['S......E......', '..............']), [enemyOf('gnasher', { hp: 99, maxHp: 99 })]);
+    strictRange(env);
     turnOf(env, battle, 'hero');
     place(battle, 'e1', 11, 0);
     expect(checkCommand(env, battle, 'hero', { type: 'attack', target: 'e1' })).toMatchObject({ ok: false, code: 'out_of_range', params: { distance: 11, max: 10 } });
