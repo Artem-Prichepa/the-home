@@ -211,7 +211,7 @@ class AttackCommand extends BattleCommand {
         { key: 'range', value: ignoresRange(env, actor) ? 0 : -rangePenaltyOf(strike.profile, dist) },
         { key: 'map', value: -maps[Math.min(battle.attacksThisTurn, maps.length - 1)] },
       ],
-      target: armor + rules.coverAc[cover],
+      target: armor + rules.coverAc[cover] + (target.blocking ? rules.blockAc : 0),
       critRange: strike.critRange,
     });
     battle.attacksThisTurn += 1;
@@ -233,7 +233,8 @@ class AttackCommand extends BattleCommand {
       roll.note = 'jam';
     }
     const killed = !isAlive(target);
-    addLog(env, battle, { kind: 'attack', who: actor.id, target: target.id, roll, distance: dist, cover, noise: strike.profile.noise, killed });
+    const block = target.blocking && rules.blockAc ? { block: rules.blockAc } : {};
+    addLog(env, battle, { kind: 'attack', who: actor.id, target: target.id, roll, distance: dist, cover, noise: strike.profile.noise, killed, ...block });
     if (!killed) return;
     if (target.side === 'hero') return finishBattle(env, battle, 'defeat', rng, `killed:${actor.templateId}`);
     if (target.enemy && actor.side === 'hero') {
@@ -322,6 +323,24 @@ class OpenObjectCommand extends BattleCommand {
   }
 }
 
+/**
+ * Takes a guard: `rules.blockAc` more armor against attacks until the start of the actor's next turn, whatever it does
+ * after it in this turn. Once a turn: a second block is refused.
+ */
+class BlockCommand extends BattleCommand {
+  readonly type = 'block';
+
+  validate(env: BattleEnv, _battle: BattleState, actor: Combatant): number {
+    if (actor.blocking) throw refuse('already_blocking');
+    return env.grid.rules.costs.block;
+  }
+
+  execute(env: BattleEnv, battle: BattleState, actor: Combatant): void {
+    actor.blocking = true;
+    addLog(env, battle, { kind: 'block', who: actor.id });
+  }
+}
+
 class EndTurnCommand extends BattleCommand {
   readonly type = 'endTurn';
 
@@ -337,6 +356,7 @@ const inputSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('attack'), target: z.string().min(1).max(32), melee: z.boolean().optional() }).strict(),
   z.object({ type: z.literal('useItem'), item: z.string().min(1).max(64) }).strict(),
   z.object({ type: z.literal('openObject'), object: z.number().int().min(0), open: z.boolean().optional() }).strict(),
+  z.object({ type: z.literal('block') }).strict(),
   z.object({ type: z.literal('endTurn') }).strict(),
 ]);
 
@@ -354,6 +374,8 @@ export function parseCommand(input: unknown): BattleCommand {
       return new UseItemCommand(cmd.item);
     case 'openObject':
       return new OpenObjectCommand(cmd);
+    case 'block':
+      return new BlockCommand();
     case 'endTurn':
       return new EndTurnCommand();
   }

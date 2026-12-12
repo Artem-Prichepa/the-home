@@ -45,6 +45,8 @@ export function addLog(env: BattleEnv, battle: BattleState, entry: BattleLogEntr
 export function beginTurn(env: BattleEnv, battle: BattleState): void {
   battle.actionsLeft = env.grid.rules.actionsPerTurn;
   battle.attacksThisTurn = 0;
+  // A block lasts until the start of the blocker's next turn.
+  delete currentActor(battle).blocking;
   addLog(env, battle, { kind: 'turn', who: currentActor(battle).id, round: battle.round });
 }
 

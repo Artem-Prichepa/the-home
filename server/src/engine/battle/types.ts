@@ -57,7 +57,9 @@ export interface GridRules {
   /** Cost of entering a difficult cell (mud, swamp, overrides) in steps of speed; a plain cell costs 1. */
   difficultCost: number;
   hero: { speed: number };
-  costs: { attack: number; heavyAttack: number; useItem: number; reload: number; heavyReload: number; openObject: number };
+  costs: { attack: number; heavyAttack: number; useItem: number; reload: number; heavyReload: number; openObject: number; block: number };
+  /** Added to the armor of one who blocks, until the start of its next turn. */
+  blockAc: number;
   /** Penalty of the 1st, 2nd, 3rd and later attacks in one turn. */
   multipleAttackPenalty: number[];
   /** Added to the armor of a target behind cover. */
@@ -99,13 +101,16 @@ export interface Combatant {
   /** Enemies only: the stat block from EnemyFactory and the behaviour from the enemy's data. */
   enemy: CombatEnemy | null;
   behavior: BehaviorId | null;
+  /** Blocking (the `block` command): `rules.blockAc` more armor until the start of its next turn. */
+  blocking?: boolean;
 }
 
 export type BattleLogEntry =
   | { kind: 'initiative'; who: string; d20: number; mod: number; total: number }
   | { kind: 'turn'; who: string; round: number }
   | { kind: 'move'; who: string; path: Point[]; cost: number; actions: number }
-  | { kind: 'attack'; who: string; target: string; roll: RollRecord; distance: number; cover: Cover; noise: number; killed: boolean }
+  | { kind: 'attack'; who: string; target: string; roll: RollRecord; distance: number; cover: Cover; noise: number; killed: boolean; block?: number }
+  | { kind: 'block'; who: string }
   | { kind: 'item'; who: string; item: string; use: 'heal' | 'reload'; amount: number }
   | { kind: 'object'; who: string; object: number; open: boolean }
   | { kind: 'end'; status: BattleStatus; cause?: string };
@@ -157,4 +162,5 @@ export type CommandInput =
   | { type: 'attack'; target: string; melee?: boolean }
   | { type: 'useItem'; item: string }
   | { type: 'openObject'; object: number; open?: boolean }
+  | { type: 'block' }
   | { type: 'endTurn' };

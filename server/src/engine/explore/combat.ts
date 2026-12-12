@@ -7,7 +7,7 @@
  * - Start: the hero where they stand, the enemy that triggered it and every living enemy of the map within
  *   `exploration.combat.joinRadius` of the hero at their own cells; doors as they are in the run, containers as
  *   obstacles. Initiative is the grid battle's own (d20 + Dexterity): it has no surprise rule, so neither side gets one.
- * - Commands: the grid battle's (`move`, `attack`, `useItem`, `openObject`, `endTurn`) through POST /runs/:id/combat.
+ * - Commands: the grid battle's (`move`, `attack`, `useItem`, `openObject`, `block`, `endTurn`) through POST /runs/:id/combat.
  * - End: victory or the hero's escape write the battle back; defeat is the death the battle already caused.
  */
 import { containerIndex, inBounds, type BattleMap, type MapContainer, type Point, type Rot } from '../../battlemap/core';
@@ -219,6 +219,8 @@ export interface CombatantView {
   hp: number;
   maxHp: number;
   icon: string | null;
+  /** In a block (`block`): more armor until the start of its next turn. */
+  blocking: boolean;
 }
 
 export interface ExplorationCombatView {
@@ -263,7 +265,7 @@ export function explorationCombatView(run: RunState, content: Content): Explorat
     open: { ...battle.open },
     combatants: battle.combatants
       .filter((c) => shown.has(c.id))
-      .map((c) => ({ id: c.id, side: c.side, templateId: c.templateId, x: c.x, y: c.y, hp: c.hp, maxHp: c.maxHp, icon: c.enemy?.icon ?? null })),
+      .map((c) => ({ id: c.id, side: c.side, templateId: c.templateId, x: c.x, y: c.y, hp: c.hp, maxHp: c.maxHp, icon: c.enemy?.icon ?? null, blocking: !!c.blocking })),
     log: battle.log.filter((l) => !('who' in l) || l.kind === 'attack' || known(l.who)),
   };
 }

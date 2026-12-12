@@ -43,6 +43,8 @@ function battleInput(action: string, itemId: string | undefined, p: BattleParams
       return { type: 'useItem', item: itemId ?? '' };
     case 'openObject':
       return p.open === undefined ? { type: 'openObject', object: p.object ?? -1 } : { type: 'openObject', object: p.object ?? -1, open: p.open };
+    case 'block':
+      return { type: 'block' };
     case 'endTurn':
       return { type: 'endTurn' };
     default:
