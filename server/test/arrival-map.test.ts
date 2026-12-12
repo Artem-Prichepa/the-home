@@ -19,13 +19,16 @@ function quietYard(): RunState {
   const run = inDepot();
   for (const g of Object.values(run.mapStates['depot-yard'].enemies)) for (const e of g.enemies) e.alive = false;
   run.mapStates['depot-yard'].player = { x: 14, y: 12 };
+  // Entered long ago: past the grace time of `exploration.standoff.arrivalGraceMinutes`.
+  run.misc.mapEnteredMinute = run.elapsedMinutes - 120;
   return run;
 }
 
 describe('a group arriving at a map location', () => {
   it('opens no standoff and stops no clock: the group stands at the way in as patrolling enemies of the start map', () => {
     const run = quietYard();
-    const unit = addUnit(run, 'mercs', DEPOT, { size: 3 });
+    // Mutants do not talk (mercenaries open the "Oh, stop!" standoff, see standoff.test.ts).
+    const unit = addUnit(run, 'mutants', DEPOT, { size: 3 });
     const start = run.elapsedMinutes;
     const r = depotEngine.advance(run, 10);
     expect(r.run.encounter).toBeNull();
@@ -35,7 +38,7 @@ describe('a group arriving at a map location', () => {
     expect(r.run.elapsedMinutes).toBe(start + 10);
     const arrived = r.events.filter((e) => e.type === 'GroupArrivedAtPlayer');
     expect(arrived).toHaveLength(1);
-    expect(arrived[0].data).toMatchObject({ unitId: unit.id, kind: 'mercs', size: 3, locationId: DEPOT, onMap: true, mapId: 'depot-yard' });
+    expect(arrived[0].data).toMatchObject({ unitId: unit.id, kind: 'mutants', size: 3, locationId: DEPOT, onMap: true, mapId: 'depot-yard' });
 
     const state = r.run.mapStates['depot-yard'];
     const group = state.enemies[String(ARRIVED_GROUP_BASE + unit.id)];
