@@ -89,6 +89,7 @@
             "heroHp": "You: {{hp}}/{{max}}",
             "reload": "Reload",
             "journal": "Battle log",
+            "noActions": "Out of actions. Press “End turn”: then the enemies move.",
             "endTurn": "End turn",
             "items": "Items",
             "useItem": "{{item}} (×{{n}})",
