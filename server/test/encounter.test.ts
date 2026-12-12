@@ -380,7 +380,7 @@ describe('localisation of the standoff', () => {
     for (const k of ['arrival', 'hiding', 'noticed']) keys.push(`encounter.phase.${k}`);
     for (const k of ['stealth', 'notice', 'chase']) keys.push(`roll.type.${k}`);
     for (const k of ['ambush', 'cover', 'night', 'hidden', 'noticed', 'walk_in', 'notice', 'ranged', 'first_look']) keys.push(`roll.part.${k}`);
-    keys.push('clock.reason.encounter', 'deathCause.chased', 'events.GroupArrivedAtPlayer_unit', 'events.GroupArrivedAtPlayer_player', 'events.GroupArrivedAtPlayer_allies');
+    keys.push('clock.reason.encounter', 'deathCause.chased', 'events.GroupArrivedAtPlayer_unit', 'events.GroupArrivedAtPlayer_player', 'events.GroupArrivedAtPlayer_allies', 'events.GroupArrivedAtPlayer_map');
     for (const r of ['hidden', 'unnoticed', 'noticed', 'combat', 'left', 'escaped', 'paid']) keys.push(`events.EncounterResolved_${r}`);
     for (const lang of ['uk', 'en']) {
       const dict = load(lang);
