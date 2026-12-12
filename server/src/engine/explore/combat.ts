@@ -7,13 +7,15 @@
  * - Start: the hero where they stand, the enemy that triggered it and every living enemy of the map within
  *   `exploration.combat.joinRadius` of the hero at their own cells; doors as they are in the run, containers as
  *   obstacles. Initiative is the grid battle's own (d20 + Dexterity): it has no surprise rule, so neither side gets one.
- * - Commands: the grid battle's (`move`, `attack`, `useItem`, `openObject`, `block`, `endTurn`) through POST /runs/:id/combat.
+ * - Commands: the grid battle's (`move`, `attack`, `useItem`, `openObject`, `block`, `endTurn`) through POST /runs/:id/combat,
+ *   and the exploration's own `escape` (out through a portal of the map, see escapeThroughPortal).
+ * - Fog: the hero's moves and opened doors lift it during the fight too (no game time for it, the fight has its own).
  * - End: victory or the hero's escape write the battle back; defeat is the death the battle already caused.
  */
 import { containerIndex, inBounds, type BattleMap, type MapContainer, type Point, type Rot } from '../../battlemap/core';
 import { heroCommand, startBattle } from '../battle/battle';
 import { costMap, distance, hasLineOfSight, battleGrid } from '../battle/field';
-import { isAlive } from '../battle/state';
+import { addLog, finishBattle, isAlive } from '../battle/state';
 import type { BattleEnv, BattleLogEntry, BattleState, Combatant, CommandInput } from '../battle/types';
 import { isNight } from '../clock';
 import { EnemyFactory } from '../combat/enemyFactory';
@@ -21,9 +23,11 @@ import type { Ctx } from '../events';
 import { GameError, type CombatEnemy, type Content, type RunState } from '../types';
 import { effectiveDanger } from '../world/common';
 import { ensureContents, findContainer } from './containers';
-import { activeExploration, lookAround, type Exploring } from './explore';
+import { tickEnemies } from './ai';
+import { activeExploration, currentExploration, distanceToRect, lookAround, REACH, usePortal, visibleNow, type Exploring, type PortalResult } from './explore';
 import { keyedRng, mapWorldRng } from './seed';
-import { setObjectOpen, withCorpses, type CombatTrigger, type MapRunState, type PendingCombat } from './state';
+import { deriveRng } from '../rng';
+import { encodeExplored, openMethods, setObjectOpen, withCorpses, type CombatTrigger, type MapRunState, type PendingCombat } from './state';
 import { liveMap } from './vision';
 
 /** The map state that holds the fight in progress, or null (there is at most one: the run is in one fight at a time). */
@@ -95,9 +99,70 @@ export function explorationBattleCommand(ctx: Ctx, input: CommandInput): BattleS
   const state = explorationBattle(ctx.run);
   if (!state?.pendingCombat) throw new GameError('no_combat');
   const battle = state.pendingCombat.battle;
-  heroCommand(battleEnv(ctx, mapOf(ctx.content, state), state), battle, input);
+  const map = mapOf(ctx.content, state);
+  heroCommand(battleEnv(ctx, map, state), battle, input);
+  // The hero's own step or door shows more of the map: the fog lifts as in exploration.
+  if (input.type === 'move' || input.type === 'openObject') {
+    const full = withCorpses(map, state);
+    const look = lookState(full, state, battle);
+    lookAround(ctx.content, full, look);
+    state.explored = look.explored;
+  }
   if (battle.status !== 'active') finishCombatToExploration(ctx);
   return battle;
+}
+
+/**
+ * The map state as the hero sees it in the fight: the hero where the battle put them, the doors as the battle left
+ * them (a copy: the run's own doors change only when the fight ends).
+ */
+function lookState(map: BattleMap, state: MapRunState, battle: BattleState): MapRunState {
+  const hero = battle.combatants.find((c) => c.side === 'hero')!;
+  const look: MapRunState = { ...state, objects: structuredClone(state.objects), player: { x: hero.x, y: hero.y } };
+  for (const [key, open] of Object.entries(battle.open)) setObjectOpen(map, look, Number(key), open);
+  return look;
+}
+
+/**
+ * The hero runs out of the fight through a portal of the map (POST /runs/:id/combat { action: 'escape', portalId }):
+ * on their turn, standing on the portal or next to it, with `costs.escape` actions left, through an unlocked one (no
+ * lock is opened in a fight). The battle ends as an escape: the enemies stay on the map as the fight left them (alive,
+ * alerted, without following), the hero is not moved away to a safe cell, and the portal is used as in exploration
+ * (the next map, or the Zone map for ZONE_EXIT; enemies of the next map may see the hero arrive).
+ */
+export function escapeThroughPortal(ctx: Ctx, portalId: string): PortalResult {
+  const { run, content } = ctx;
+  const state = explorationBattle(run);
+  if (!state?.pendingCombat) throw new GameError('no_combat');
+  const battle = state.pendingCombat.battle;
+  if (battle.status !== 'active') throw new GameError('battle_over', { status: battle.status });
+  const map = mapOf(content, state);
+  const portal = (map.portals ?? []).find((p) => p.id === portalId);
+  if (!portal) throw new GameError('unknown_portal', { portalId }, 404);
+  const hero = battle.combatants.find((c) => c.side === 'hero')!;
+  const turn = battle.order[battle.turn];
+  if (turn !== hero.id) throw new GameError('not_your_turn', { turn });
+  if (distanceToRect(hero, portal) > REACH) throw new GameError('too_far', { portalId });
+  if (portal.lock && !state.portals[portal.id]?.unlocked) throw new GameError('locked', { portalId, methods: openMethods(portal.lock, state.portals[portal.id]) });
+  const env = battleEnv(ctx, map, state);
+  const cost = env.grid.rules.costs.escape;
+  if (cost > battle.actionsLeft) throw new GameError('not_enough_actions', { need: cost, left: battle.actionsLeft });
+  addLog(env, battle, { kind: 'escape', who: hero.id, portal: portalId });
+  finishBattle(env, battle, 'escaped', deriveRng(battle.seed, battle.counter++));
+  finishCombatToExploration(ctx, { stay: true });
+  const locationId = run.locationId;
+  const result = usePortal(run, content, portalId);
+  if (result.kind === 'zone') {
+    run.mode = 'map';
+    ctx.emit('ExplorationLeft', { locationId });
+  } else {
+    ctx.emit('MapEntered', { locationId, mapId: result.mapId, entry: result.entry });
+    // As after any portal: enemies of the next map may see the hero come in.
+    const where = currentExploration(run, content);
+    const tick = tickEnemies(content, where.map, where.state, 0);
+    if (tick.spotted) startCombatFromExploration(ctx, where, tick.byNoise ? 'noise' : 'spotted', tick.spotted);
+  }
+  return result;
 }
 
 /** The next corpse id of a map state: `corpse-<n>`, the smallest n not taken. */
@@ -156,10 +221,11 @@ function safeCell(map: BattleMap, state: MapRunState, grid: ReturnType<typeof ba
  *   `generateLoot` (the victory rolls no kill loot);
  * - survivors stay where the fight left them, with their wounds, alerted: they go to look where the hero was;
  * - the hero stays on the cell where the fight ended; after an escape they get to the nearest cell with no enemy
- *   within `escapeRadius` (or, with none, the reachable cell farthest from them);
+ *   within `escapeRadius` (or, with none, the reachable cell farthest from them), unless `stay` (an escape through a
+ *   portal: the hero leaves the map from where they stand);
  * - doors keep the state the fight left them in; the fog and the containers are as they were.
  */
-export function finishCombatToExploration(ctx: Ctx): void {
+export function finishCombatToExploration(ctx: Ctx, opts: { stay?: boolean } = {}): void {
   const { run, content } = ctx;
   const state = explorationBattle(run);
   const pending = state?.pendingCombat;
@@ -197,7 +263,7 @@ export function finishCombatToExploration(ctx: Ctx): void {
   const full = withCorpses(map, state);
   for (const id of killed) ensureContents(run, content, state, findContainer(content, full, id));
   state.player = { x: hero.x, y: hero.y };
-  if (battle.status === 'escaped') {
+  if (battle.status === 'escaped' && !opts.stay) {
     const env = battleEnv(ctx, map, state);
     state.player = safeCell(map, state, battleGrid(env, { open: {} }), state.player, content.balance.exploration.combat.escapeRadius);
   }
@@ -236,6 +302,10 @@ export interface ExplorationCombatView {
   open: Record<string, boolean>;
   combatants: CombatantView[];
   log: BattleLogEntry[];
+  /** Cells seen at least once, updated by the hero's moves in the fight (the format of the exploration's `explored`). */
+  explored: string;
+  /** Cells the hero sees now, from where the battle put them (the same format). */
+  visible: string;
 }
 
 /**
@@ -249,6 +319,8 @@ export function explorationCombatView(run: RunState, content: Content): Explorat
   const { battle } = pending;
   const map = content.exploration?.maps.get(state.mapId);
   const hero = battle.combatants.find((c) => c.side === 'hero')!;
+  const full = map ? withCorpses(map, state) : null;
+  const look = full ? lookState(full, state, battle) : null;
   const grid = map ? battleGrid({ map: liveMap(withCorpses(map, state), state), catalog: content.exploration!.catalog, containers: content.exploration!.containers }, battle) : null;
   const radius = content.balance.exploration.visionRadius;
   const seen = (c: Combatant) => c.side === 'hero' || (!!grid && distance(hero, c) <= radius && hasLineOfSight(grid, hero, c));
@@ -267,5 +339,7 @@ export function explorationCombatView(run: RunState, content: Content): Explorat
       .filter((c) => shown.has(c.id))
       .map((c) => ({ id: c.id, side: c.side, templateId: c.templateId, x: c.x, y: c.y, hp: c.hp, maxHp: c.maxHp, icon: c.enemy?.icon ?? null, blocking: !!c.blocking })),
     log: battle.log.filter((l) => !('who' in l) || l.kind === 'attack' || known(l.who)),
+    explored: state.explored,
+    visible: full && look ? encodeExplored(visibleNow(content, full, look), full.width, full.height) : '',
   };
 }

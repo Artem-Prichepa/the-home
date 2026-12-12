@@ -10,7 +10,7 @@ import {
 import { advanceCore } from '../advance';
 import type { CommandInput } from '../battle/types';
 import { combatAction } from '../combat/combat';
-import { explorationBattle, explorationBattleCommand } from '../explore/combat';
+import { escapeThroughPortal, explorationBattle, explorationBattleCommand } from '../explore/combat';
 import { EncounterCommand } from '../encounter/encounter';
 import type { Ctx } from '../events';
 import { activeExploration, leaveExploration } from '../explore/explore';
@@ -30,6 +30,8 @@ export interface BattleParams {
   melee?: boolean;
   object?: number;
   open?: boolean;
+  /** `escape`: the portal of the map to leave the fight through. */
+  portalId?: string;
 }
 
 /** A combat action of a grid battle as the battle engine takes it (it checks every field itself). */
@@ -252,7 +254,8 @@ class CombatModeState extends ModeState {
   readonly mode = 'combat';
 
   override combat(action: string, itemId?: string, params: BattleParams = {}): void {
-    if (explorationBattle(this.ctx.run)) explorationBattleCommand(this.ctx, battleInput(action, itemId, params));
+    if (explorationBattle(this.ctx.run) && action === 'escape') escapeThroughPortal(this.ctx, params.portalId ?? '');
+    else if (explorationBattle(this.ctx.run)) explorationBattleCommand(this.ctx, battleInput(action, itemId, params));
     else combatAction(this.ctx, this.rng(), action, itemId);
   }
 }

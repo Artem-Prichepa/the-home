@@ -65,7 +65,7 @@ const rulesSchema = z
     difficultCost: positive,
     hero: z.object({ speed: positive }).strict(),
     costs: z
-      .object({ attack: positive, heavyAttack: positive, useItem: positive, reload: positive, heavyReload: positive, openObject: positive, block: positive.default(1) })
+      .object({ attack: positive, heavyAttack: positive, useItem: positive, reload: positive, heavyReload: positive, openObject: positive, block: positive.default(1), escape: positive.default(1) })
       .strict(),
     multipleAttackPenalty: z.array(count).min(1),
     coverAc: z.object({ none: count, half: count, full: count }).strict(),

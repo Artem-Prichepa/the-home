@@ -274,6 +274,7 @@ const schemas = {
     melee: z.boolean().optional(),
     object: z.number().int().min(0).max(4096).optional(),
     open: z.boolean().optional(),
+    portalId: id.optional(),
   }),
   encounter: z.object({ action: z.enum(ENCOUNTER_ACTIONS) }),
   equip: z.object({ slot: z.enum(SLOTS as [string, ...string[]]), itemId: id.nullable() }),

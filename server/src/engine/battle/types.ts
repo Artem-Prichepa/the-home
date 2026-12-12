@@ -57,7 +57,7 @@ export interface GridRules {
   /** Cost of entering a difficult cell (mud, swamp, overrides) in steps of speed; a plain cell costs 1. */
   difficultCost: number;
   hero: { speed: number };
-  costs: { attack: number; heavyAttack: number; useItem: number; reload: number; heavyReload: number; openObject: number; block: number };
+  costs: { attack: number; heavyAttack: number; useItem: number; reload: number; heavyReload: number; openObject: number; block: number; escape: number };
   /** Added to the armor of one who blocks, until the start of its next turn. */
   blockAc: number;
   /** Penalty of the 1st, 2nd, 3rd and later attacks in one turn. */
@@ -111,6 +111,8 @@ export type BattleLogEntry =
   | { kind: 'move'; who: string; path: Point[]; cost: number; actions: number }
   | { kind: 'attack'; who: string; target: string; roll: RollRecord; distance: number; cover: Cover; noise: number; killed: boolean; block?: number }
   | { kind: 'block'; who: string }
+  /** The hero leaves the fight through a portal of the map (the exploration's `escape`). */
+  | { kind: 'escape'; who: string; portal: string }
   | { kind: 'item'; who: string; item: string; use: 'heal' | 'reload'; amount: number }
   | { kind: 'object'; who: string; object: number; open: boolean }
   | { kind: 'end'; status: BattleStatus; cause?: string };
