@@ -222,6 +222,12 @@ export interface ClassDef {
   stats: Record<Stat, number>;
   /** Items given on top of the common starting kit (balance.start.items). */
   startItems: { id: string; qty: number }[];
+  /** The weapon in hand instead of balance.start.weapon, which then goes into the bag (absent: the common one). */
+  startWeapon?: string;
+  /** The armour worn instead of balance.start.armor, which is then not given (absent: the common one). */
+  startArmor?: string;
+  /** Chits on top of balance.start.coupons. */
+  bonusCoupons?: number;
   /** `/art/classes/<id>.webp` (the file may be missing: the client shows a placeholder). */
   portrait: string;
 }

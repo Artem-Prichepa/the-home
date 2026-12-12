@@ -23,9 +23,23 @@ import { die, syncAutoPause } from './run/lifecycle';
 import type { NpcParams } from './run/npc';
 import { modeStateFor, type BattleParams, type PlayerOps } from './run/states';
 import { pointRng, ScenarioFactory } from './scenes/points';
-import { CUSTOM_CLASS, GameError, type Content, type DomainEvent, type RunState, type Slot, type Stat } from './types';
+import { CUSTOM_CLASS, GameError, type ClassDef, type Content, type DomainEvent, type RunState, type Slot, type Stat } from './types';
 import { placeInitialCamps } from './world/placement';
 import { isLegacy, LEGACY_SEASON, worldRng, type WorldConfig } from './worldSeed';
+
+/**
+ * The class's own gear on top of the common start: its weapon in hand (the common weapon goes into the bag, to be
+ * taken up from Hero → Gear), its armour instead of the common one, and its extra chits.
+ */
+function applyClassGear(run: RunState, content: Content, classDef: ClassDef | null): void {
+  if (!classDef) return;
+  if (classDef.startWeapon && classDef.startWeapon !== run.equipment.weapon) {
+    if (run.equipment.weapon) addItem(run, content, run.equipment.weapon, 1);
+    run.equipment.weapon = classDef.startWeapon;
+  }
+  if (classDef.startArmor) run.equipment.armor = classDef.startArmor;
+  run.coupons += classDef.bonusCoupons ?? 0;
+}
 
 export interface OpResult {
   run: RunState;
@@ -120,6 +134,7 @@ export class GameEngine {
     };
     for (const [id, qty] of Object.entries(b.start.items)) addItem(run, content, id, qty);
     for (const item of classDef?.startItems ?? []) addItem(run, content, item.id, item.qty);
+    applyClassGear(run, content, classDef);
     run.hero.hp = heroSheet(run, content).maxHp;
 
     // World setup uses its own stream so it never collides with gameplay rolls: the shared world's in a season,

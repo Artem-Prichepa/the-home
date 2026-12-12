@@ -7,5 +7,7 @@
   { "id": "rifle_long", "tags": ["ranged", "heavy"], "damageDice": "2d8", "potency": 2, "ammo": "ammo_rifle", "ammoPerShot": 1, "magazine": 5, "range": { "min": 2, "max": 24 }, "rangePenalty": { "step": 8, "value": 2 }, "noise": 10, "price": 520, "rarity": "epic", "icon": "weapon_sniper" },
   { "id": "knife", "tags": ["melee"], "damageDice": "1d6", "potency": 0, "ammo": null, "ammoPerShot": 0, "range": { "min": 1, "max": 1 }, "noise": 1, "price": 18, "rarity": "common", "icon": "weapon_knife" },
   { "id": "hatchet", "tags": ["melee"], "damageDice": "1d10", "potency": 1, "ammo": null, "ammoPerShot": 0, "range": { "min": 1, "max": 1 }, "noise": 2, "price": 120, "rarity": "uncommon", "icon": "weapon_hatchet" },
-  { "id": "worn_hatchet", "tags": ["melee"], "damageDice": "1d6", "potency": 0, "ammo": null, "ammoPerShot": 0, "range": { "min": 1, "max": 1 }, "noise": 2, "price": 30, "rarity": "uncommon", "icon": "weapon_hatchet" }
+  { "id": "worn_hatchet", "tags": ["melee"], "damageDice": "1d6", "potency": 0, "ammo": null, "ammoPerShot": 0, "range": { "min": 1, "max": 1 }, "noise": 2, "price": 30, "rarity": "uncommon", "icon": "weapon_hatchet" },
+  { "id": "sledgehammer", "tags": ["melee", "heavy"], "damageDice": "1d12", "potency": 0, "ammo": null, "ammoPerShot": 0, "range": { "min": 1, "max": 1 }, "noise": 3, "price": 60, "rarity": "uncommon", "icon": "weapon_hatchet" },
+  { "id": "crowbar", "tags": ["melee"], "damageDice": "1d8", "potency": 0, "ammo": null, "ammoPerShot": 0, "range": { "min": 1, "max": 1 }, "noise": 2, "price": 25, "rarity": "common", "icon": "weapon_hatchet" }
 ]

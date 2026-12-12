@@ -29,6 +29,9 @@ const classSchema = z
     weaknesses: z.array(textOf(80)).min(1).max(3),
     stats: z.object(Object.fromEntries(STATS.map((s) => [s, statValue])) as Record<Stat, typeof statValue>).strict(),
     startItems: z.array(z.object({ id: z.string().min(1).max(64), qty: z.number().int().min(1).max(99) }).strict()).max(8),
+    startWeapon: z.string().min(1).max(64).optional(),
+    startArmor: z.string().min(1).max(64).optional(),
+    bonusCoupons: z.number().int().min(1).max(500).optional(),
     portrait: z.string().max(128),
   })
   .strict();
@@ -71,6 +74,37 @@ export function loadBestiary(dir: string = CONTENT_DIR): Bestiary {
   return { kinds: parsed.data.kinds, creatures: parsed.data.creatures };
 }
 
+/** The fewest rounds for the ranged weapon in hand, rations and medkits of the common kit that every hero starts with. */
+export const START_KIT_MIN = { ammo: 10, rations: 2, medkits: 1 } as const;
+
+/**
+ * What a hero of the class (null: the own allocation) starts with must be a fight-ready minimum: a weapon in hand,
+ * at least START_KIT_MIN.ammo rounds for it when it shoots, and armour that is armour; the common kit itself
+ * carries START_KIT_MIN rations and medkits.
+ */
+export function startKitProblems(content: Pick<Content, 'balance' | 'items'>, c: ClassDef | null): string[] {
+  const start = content.balance.start;
+  const items: Record<string, number> = start.items;
+  const at = c ? `class ${c.id}` : 'balance.start';
+  const errors: string[] = [];
+  const weaponId = c?.startWeapon ?? start.weapon;
+  const weapon = weaponId ? content.items.get(weaponId) : undefined;
+  if (!weapon || weapon.type !== 'weapon' || !weapon.weapon) errors.push(`${at}: the weapon in hand ${weaponId ?? '(none)'} is not a weapon`);
+  else if (weapon.weapon.cls === 'ranged') {
+    const ammo = weapon.weapon.ammo;
+    const rounds = (ammo ? (items[ammo] ?? 0) : 0) + (c?.startItems.filter((i) => i.id === ammo).reduce((n, i) => n + i.qty, 0) ?? 0);
+    if (rounds < START_KIT_MIN.ammo) errors.push(`${at}: ${rounds} rounds for ${weaponId}, need ${START_KIT_MIN.ammo}`);
+  }
+  const armorId = c?.startArmor ?? start.armor;
+  if (armorId && content.items.get(armorId)?.type !== 'armor') errors.push(`${at}: the armour ${armorId} is not armour`);
+  if (!c) {
+    if ((items.ration ?? 0) < START_KIT_MIN.rations) errors.push(`${at}: fewer than ${START_KIT_MIN.rations} rations`);
+    if ((items.medkit ?? 0) < START_KIT_MIN.medkits) errors.push(`${at}: fewer than ${START_KIT_MIN.medkits} medkits`);
+    for (const id of Object.keys(items)) if (!content.items.has(id)) errors.push(`${at}: unknown start item ${id}`);
+  }
+  return errors;
+}
+
 /**
  * Rules of the classes against the rest of the content: unique ids (not `custom`), characteristics within the start
  * limits and spending no more than the own allocation's free points, one strong and one weak side each (a
@@ -79,7 +113,7 @@ export function loadBestiary(dir: string = CONTENT_DIR): Bestiary {
  */
 export function validateClasses(classes: readonly ClassDef[], content: Pick<Content, 'balance' | 'items'>): string[] {
   const h = content.balance.hero;
-  const errors: string[] = [];
+  const errors: string[] = [...startKitProblems(content, null)];
   const seen = new Set<string>();
   for (const c of classes) {
     const at = `class ${c.id}`;
@@ -94,6 +128,7 @@ export function validateClasses(classes: readonly ClassDef[], content: Pick<Cont
     if (!STATS.some((s) => c.stats[s] > h.baseStat)) errors.push(`${at}: no strong side (no characteristic above ${h.baseStat})`);
     if (!STATS.some((s) => c.stats[s] < h.baseStat)) errors.push(`${at}: no weak side (no characteristic below ${h.baseStat})`);
     for (const item of c.startItems) if (!content.items.has(item.id)) errors.push(`${at}: unknown start item ${item.id}`);
+    errors.push(...startKitProblems(content, c));
     if (c.portrait !== `/art/classes/${c.id}.webp`) errors.push(`${at}: portrait must be /art/classes/${c.id}.webp`);
     if (c.strengths.length === 0) errors.push(`${at}: no strengths`);
     if (c.weaknesses.length === 0) errors.push(`${at}: no weaknesses`);

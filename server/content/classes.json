@@ -11,8 +11,8 @@
       "nickname": { "uk": "Кувалда", "en": "Sledge" },
       "tagline": { "uk": "Б'є важко й стоїть міцно", "en": "Hits hard and stands firm" },
       "summary": {
-        "uk": "Той, хто вирішує все впритул. Сила й здоров'я дають перевагу, коли вороги підходять близько: Сила додається і до влучання, і до шкоди. Починає зі старою сокирою. Торгуватися й домовлятися йому важче.",
-        "en": "The one who settles everything up close. Strength and health pay off when enemies come near: strength adds to both the hit and the damage. Starts with an old hatchet. Trading and talking come harder."
+        "uk": "Той, хто вирішує все впритул. Сила й здоров'я дають перевагу, коли вороги підходять близько: Сила додається і до влучання, і до шкоди. Починає з кувалдою в руках і ломом у сумці. Торгуватися й домовлятися йому важче.",
+        "en": "The one who settles everything up close. Strength and health pay off when enemies come near: strength adds to both the hit and the damage. Starts with a sledgehammer in hand and a crowbar in the bag. Trading and talking come harder."
       },
       "strengths": [
         { "uk": "Точний і важкий ближній бій", "en": "Accurate, heavy melee" },
@@ -23,9 +23,9 @@
         { "uk": "Слабка харизма: торг і перемовини гірші", "en": "Weak charisma: trading and talks go worse" }
       ],
       "stats": { "str": 13, "dex": 12, "con": 12, "per": 10, "cha": 9 },
+      "startWeapon": "sledgehammer",
       "startItems": [
-        { "id": "worn_hatchet", "qty": 1 },
-        { "id": "bandage", "qty": 1 }
+        { "id": "crowbar", "qty": 1 }
       ],
       "portrait": "/art/classes/melee.webp"
     },
@@ -53,7 +53,8 @@
       ],
       "stats": { "str": 9, "dex": 13, "con": 11, "per": 12, "cha": 11 },
       "startItems": [
-        { "id": "ammo_light", "qty": 10 }
+        { "id": "ammo_light", "qty": 10 },
+        { "id": "bandage", "qty": 1 }
       ],
       "portrait": "/art/classes/quick.webp"
     },
@@ -110,9 +111,10 @@
         { "uk": "Слабка харизма: торг гірший", "en": "Weak charisma: trading goes worse" }
       ],
       "stats": { "str": 13, "dex": 10, "con": 13, "per": 11, "cha": 9 },
+      "startArmor": "vest",
       "startItems": [
-        { "id": "canned", "qty": 2 },
-        { "id": "medkit", "qty": 1 }
+        { "id": "crowbar", "qty": 1 },
+        { "id": "canned", "qty": 2 }
       ],
       "portrait": "/art/classes/tough.webp"
     },
@@ -167,6 +169,7 @@
         { "uk": "Менше здоров'я", "en": "Less health" }
       ],
       "stats": { "str": 10, "dex": 12, "con": 9, "per": 12, "cha": 13 },
+      "bonusCoupons": 25,
       "startItems": [
         { "id": "docs", "qty": 1 },
         { "id": "scrap", "qty": 2 }
