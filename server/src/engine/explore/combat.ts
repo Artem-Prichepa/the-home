@@ -296,6 +296,8 @@ export interface ExplorationCombatView {
   /** Whose turn it is (`hero` when the hero may act). */
   turn: string;
   actionsLeft: number;
+  /** Actions a turn (`rules.actionsPerTurn`): the client draws what is left of it. */
+  actionsMax: number;
   status: BattleState['status'];
   loaded: number;
   /** Openable objects by their index in the map's objects. */
@@ -332,6 +334,7 @@ export function explorationCombatView(run: RunState, content: Content): Explorat
     round: battle.round,
     turn: battle.order[battle.turn] ?? 'hero',
     actionsLeft: battle.actionsLeft,
+    actionsMax: content.exploration?.grid?.rules.actionsPerTurn ?? battle.actionsLeft,
     status: battle.status,
     loaded: battle.loaded,
     open: { ...battle.open },

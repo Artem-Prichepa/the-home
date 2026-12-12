@@ -165,7 +165,8 @@ export class DuelBench {
     const ctx = createCtx(run, content);
     const sim = SIM_MAPS[config.map];
     // lootInCorpses: a victory rolls no kill loot into the bag, so what the bag lost is what the fight spent.
-    const env: BattleEnv = { ctx, grid, map: sim.map, catalog: simCatalog, lootInCorpses: true };
+    // The policies never send endTurn with no actions left: the turn passes on by itself, as the old rule did.
+    const env: BattleEnv = { ctx, grid: { ...grid, rules: { ...grid.rules, autoEndTurn: true } }, map: sim.map, catalog: simCatalog, lootInCorpses: true };
     const factory = new EnemyFactory(content);
     const statsRng = deriveRng(config.seed ^ 0x51a7, index);
     const cells = config.enemies.length === 1 ? [sim.one] : sim.two;

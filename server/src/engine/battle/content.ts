@@ -74,6 +74,7 @@ const rulesSchema = z
     logKeep: positive,
     ignoreAttackRange: z.boolean().default(true),
     blockAc: count.default(2),
+    autoEndTurn: z.boolean().default(false),
   })
   .strict();
 

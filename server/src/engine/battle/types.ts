@@ -54,6 +54,11 @@ export interface EnemyTactics {
 export interface GridRules {
   version: 1;
   actionsPerTurn: number;
+  /**
+   * Whether the hero's turn passes on by itself once their actions are spent. Off in the game (the player ends the
+   * turn with `endTurn`); the simulator turns it on. Enemies' turns always end when their actions are spent.
+   */
+  autoEndTurn: boolean;
   /** Cost of entering a difficult cell (mud, swamp, overrides) in steps of speed; a plain cell costs 1. */
   difficultCost: number;
   hero: { speed: number };

@@ -1,6 +1,7 @@
 {
   "version": 1,
   "actionsPerTurn": 3,
+  "autoEndTurn": false,
   "difficultCost": 2,
   "hero": { "speed": 5 },
   "costs": { "attack": 1, "heavyAttack": 1, "useItem": 1, "reload": 1, "heavyReload": 2, "openObject": 1, "block": 1, "escape": 1 },

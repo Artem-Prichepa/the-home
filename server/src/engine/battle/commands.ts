@@ -410,8 +410,8 @@ export function checkCommand(
 }
 
 /**
- * The invoker: validates and executes one command of `actorId`. The turn passes on after `endTurn` or when no
- * actions are left. `rng` replaces the battle's own roll source (tests script dice with it).
+ * The invoker: validates and executes one command of `actorId`. The turn passes on after `endTurn`, or when no
+ * actions are left for an enemy (for the hero only with `rules.autoEndTurn`). `rng` replaces the battle's own roll source (tests script dice with it).
  */
 export function act(env: BattleEnv, battle: BattleState, actorId: string, input: unknown, rng?: Rng): void {
   const { command, actor, cost } = prepare(env, battle, actorId, input);
@@ -420,5 +420,7 @@ export function act(env: BattleEnv, battle: BattleState, actorId: string, input:
   command.execute(env, battle, actor, dice);
   if (battle.status !== 'active') return;
   battle.actionsLeft -= cost;
-  if (command.type === 'endTurn' || battle.actionsLeft <= 0) nextTurn(env, battle);
+  // The hero's turn ends only by `endTurn` (unless `autoEndTurn`): the player sees the spent actions first.
+  const spent = battle.actionsLeft <= 0 && (actor.side !== 'hero' || env.grid.rules.autoEndTurn);
+  if (command.type === 'endTurn' || spent) nextTurn(env, battle);
 }
