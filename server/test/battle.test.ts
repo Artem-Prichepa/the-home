@@ -159,23 +159,25 @@ describe('grid battle: actions and moves', () => {
     expect(codeOf(() => act(env, battle, 'hero', { type: 'endTurn' }))).toBe('not_your_turn');
   });
 
-  it('a heavy weapon takes two actions to shoot and to reload; it cannot shoot closer than its minimum range', () => {
+  it('a heavy weapon shoots for one action (costs.heavyAttack) but reloads for two; it cannot shoot closer than its minimum range', () => {
+    expect(grid.rules.costs).toMatchObject({ attack: 1, heavyAttack: 1, heavyReload: 2 });
     const run = makeRun({ empty: true });
     run.equipment.weapon = 'rifle_long';
-    run.inventory.ammo_rifle = 6;
+    run.inventory.ammo_rifle = 10;
     const { env, battle } = battleOn(mapOf(['S....E....', '..........']), [enemyOf('gnasher', { hp: 99, maxHp: 99 })], {}, run);
     turnOf(env, battle, 'hero');
     expect(battle.loaded).toBe(5);
     act(env, battle, 'hero', { type: 'attack', target: 'e1' }, new ScriptedRng().d20(2));
-    expect([battle.actionsLeft, battle.loaded, run.inventory.ammo_rifle]).toEqual([1, 4, 5]);
-    expect(codeOf(() => act(env, battle, 'hero', { type: 'attack', target: 'e1' }))).toBe('not_enough_actions');
+    expect([battle.actionsLeft, battle.loaded, run.inventory.ammo_rifle]).toEqual([2, 4, 9]);
+    act(env, battle, 'hero', { type: 'attack', target: 'e1' }, new ScriptedRng().d20(12));
+    expect([battle.actionsLeft, battle.loaded, run.inventory.ammo_rifle]).toEqual([1, 3, 8]);
     expect(checkCommand(env, battle, 'hero', { type: 'useItem', item: 'ammo_rifle' })).toMatchObject({ ok: false, code: 'not_enough_actions', params: { need: 2 } });
     turnOf(env, battle, 'hero');
     act(env, battle, 'hero', { type: 'useItem', item: 'ammo_rifle' });
     expect([battle.actionsLeft, battle.loaded]).toEqual([1, 5]);
     place(battle, 'e1', 1, 0);
     turnOf(env, battle, 'hero');
-    expect(checkCommand(env, battle, 'hero', { type: 'attack', target: 'e1' })).toMatchObject({ ok: true, cost: 2 });
+    expect(checkCommand(env, battle, 'hero', { type: 'attack', target: 'e1' })).toMatchObject({ ok: true, cost: 1 });
     strictRange(env);
     expect(checkCommand(env, battle, 'hero', { type: 'attack', target: 'e1' })).toMatchObject({ ok: false, code: 'out_of_range', params: { distance: 1, min: 2 } });
     // A blow with the rifle butt is still possible: the bare-hands die, Strength, no potency.
