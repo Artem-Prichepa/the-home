@@ -85,8 +85,11 @@ export interface MapEnemyRunState {
   stats?: CombatEnemy;
 }
 
-/** What made a fight start in exploration: an enemy saw the hero, the hero attacked, an enemy came to a noise. */
-export const COMBAT_TRIGGERS = ['spotted', 'engage', 'noise'] as const;
+/**
+ * What made a fight start in exploration: an enemy saw the hero, the hero attacked, an enemy came to a noise, the hero
+ * struck first in a standoff (`ambush`), or the talk of a standoff failed (`standoff`).
+ */
+export const COMBAT_TRIGGERS = ['spotted', 'engage', 'noise', 'ambush', 'standoff'] as const;
 export type CombatTrigger = (typeof COMBAT_TRIGGERS)[number];
 
 /**
@@ -109,6 +112,22 @@ export interface EnemyGroupRunState {
   /** Distance in cells at which the group notices the hero (noticing is a later step). */
   alertRadius: number;
   alerted: boolean;
+  /**
+   * The hero talked this group down (a standoff `talk`): it does not notice the hero and joins no fight until the hero
+   * attacks one of its members.
+   */
+  peaceful?: boolean;
+}
+
+/**
+ * A group of mercenaries that came onto the map noticed the hero: "Oh, stop!" The clock stops (auto-pause `standoff`)
+ * and nothing else happens on the map until the player answers (POST …/exploration/standoff).
+ */
+export interface StandoffState {
+  /** The map enemy group of the arrived world group. */
+  group: number;
+  /** Game time when it opened. */
+  startedAt: number;
 }
 
 export interface MapRunState {
@@ -131,6 +150,8 @@ export interface MapRunState {
   corpses?: MapContainer[];
   /** A fight on this map in progress (null or absent: none). */
   pendingCombat?: PendingCombat | null;
+  /** Mercenaries that just arrived stopped the hero; null or absent: none. */
+  standoff?: StandoffState | null;
 }
 
 /** Where the hero is inside a `map` location; null when not exploring (on the Zone map, on a road, a `plan` location). */
@@ -348,6 +369,7 @@ const mapRunStateSchema = z.object({
       behavior: z.enum(SPAWN_BEHAVIORS),
       alertRadius: z.number().int().min(1).max(48),
       alerted: z.boolean(),
+      peaceful: z.boolean().optional(),
     }),
     /^\d+$/,
   ),
@@ -356,6 +378,11 @@ const mapRunStateSchema = z.object({
   visited: z.boolean().catch(true),
   corpses: z.array(corpse).max(256).optional().catch(undefined),
   pendingCombat: pendingCombat.nullable().optional().catch(null),
+  standoff: z
+    .object({ group: z.number().int().min(0), startedAt: z.number().int().min(0) })
+    .nullable()
+    .optional()
+    .catch(null),
 });
 
 /**

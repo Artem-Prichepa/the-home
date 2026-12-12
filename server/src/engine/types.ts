@@ -578,6 +578,8 @@ export interface RunState {
     scouted: string[];
     /** Game minute when the hero last arrived at a location (tells who walked into whom). */
     lastArrivalMinute?: number;
+    /** Game minute when the hero last entered a `map` location (groups arrive there only after the grace time). */
+    mapEnteredMinute?: number;
     lastNight: boolean;
     hungerWarned: boolean;
     /** The class the hero was made with (`custom`: the own allocation); runs made before classes have none. */

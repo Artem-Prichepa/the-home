@@ -25,6 +25,11 @@ export interface BattleSetup {
   start?: Point;
   /** Let enemies that won the initiative act at once (default). Tests switch it off to look at the first turn. */
   runEnemies?: boolean;
+  /**
+   * Who acts first whatever the initiative says (a standoff: the hero strikes first from ambush, or the enemies after a
+   * failed talk); the rest keep the initiative order. Absent: the initiative alone.
+   */
+  first?: 'hero' | 'enemies';
 }
 
 /**
@@ -144,6 +149,10 @@ export function startBattle(env: BattleEnv, setup: BattleSetup): BattleState {
     addLog(env, battle, { kind: 'initiative', who: c.id, d20, mod, total: c.initiative });
   }
   battle.order = initiativeOrder(combatants);
+  if (setup.first) {
+    const rest = battle.order.filter((id) => id !== 'hero');
+    battle.order = setup.first === 'hero' ? ['hero', ...rest] : [...rest, 'hero'];
+  }
   beginTurn(env, battle);
   if (setup.runEnemies !== false) runEnemyTurns(env, battle);
   return battle;

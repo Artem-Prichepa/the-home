@@ -29,6 +29,8 @@ export function syncAutoPause(run: RunState, content: Content): void {
   if (run.status === 'dead') reason = 'dead';
   // A fight that started in exploration lives in the state of its map (see explore/combat).
   else if (run.combat || Object.values(run.mapStates ?? {}).some((s) => s.pendingCombat)) reason = 'combat';
+  // Mercenaries that stopped the hero on a map wait for the answer (explore/standoff).
+  else if (Object.values(run.mapStates ?? {}).some((s) => s.standoff)) reason = 'standoff';
   else if (run.encounter && flags.encounter) reason = 'encounter';
   else if (run.hero.pendingLevelUps > 0) reason = 'levelup';
   else if (run.scene && flags.scene) reason = 'scene';

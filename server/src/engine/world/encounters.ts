@@ -82,7 +82,9 @@ function checkLocation(ctx: Ctx, rng: Rng): void {
   const here = unitsAt(run, run.locationId).sort((a, b) => a.id - b.id);
 
   const onMap = exploringMap(ctx);
-  const hostile = here.find((u) => hostileToPlayer(u.kind) && !isOnCooldown(run, `unit:${u.id}`) && !(onMap && alreadyArrived(ctx, u)));
+  // A map location gives the hero `standoff.arrivalGraceMinutes` after entering before any group can come in.
+  const grace = onMap && run.elapsedMinutes - (run.misc.mapEnteredMinute ?? -Infinity) < content.balance.exploration.standoff.arrivalGraceMinutes;
+  const hostile = grace ? undefined : here.find((u) => hostileToPlayer(u.kind) && !isOnCooldown(run, `unit:${u.id}`) && !(onMap && alreadyArrived(ctx, u)));
   if (hostile) {
     // The player walked in during this world step, or the group came to the player.
     const walkedIn = run.elapsedMinutes - (run.misc.lastArrivalMinute ?? -Infinity) < content.balance.time.stepMinutes;

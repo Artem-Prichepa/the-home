@@ -2,7 +2,8 @@
  * A group of the living world walks into the `map` location the hero is exploring. The old standoff (`encounter`, the
  * clock stopped, the text fight) is not opened there: the group comes in through the way from the Zone (the start
  * entry of the location's start map) and stands there as enemies of the map, under the same rules as the map's own
- * (fog, sight, noise, `engage`). The clock goes on; the journal gets one line.
+ * (fog, sight, noise, `engage`). The clock goes on; the journal gets one line. Mercenaries arriving on the map the
+ * hero stands on open a standoff first (./standoff): the clock stops until the player answers.
  */
 import type { Point } from '../../battlemap/core';
 import { isNight } from '../clock';
@@ -95,5 +96,9 @@ export function groupArrivesOnMap(ctx: Ctx, rng: Rng, unit: Unit, arrivedBy: 'pl
     alertRadius: content.balance.exploration.defaultAlertRadius,
     alerted: false,
   };
-  ctx.emit('GroupArrivedAtPlayer', { ...data, mapId: map.id });
+  // Mercenaries talk first: with the hero on this map they stop them ("Oh, stop!") and the clock waits for the answer.
+  // Mutants do not talk; neither does a group that comes while another standoff waits (one at a time).
+  const standoff = unit.kind === 'mercs' && activeExploration(run)?.mapId === map.id && !Object.values(run.mapStates).some((s) => s.standoff);
+  if (standoff) state.standoff = { group, startedAt: run.elapsedMinutes };
+  ctx.emit('GroupArrivedAtPlayer', { ...data, mapId: map.id, ...(standoff ? { standoff: true } : {}) });
 }

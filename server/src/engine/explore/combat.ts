@@ -13,7 +13,7 @@
  * - End: victory or the hero's escape write the battle back; defeat is the death the battle already caused.
  */
 import { containerIndex, inBounds, type BattleMap, type MapContainer, type Point, type Rot } from '../../battlemap/core';
-import { heroCommand, startBattle } from '../battle/battle';
+import { heroCommand, runEnemyTurns, startBattle, type BattleSetup } from '../battle/battle';
 import { attackOptions, FIST, type AttackOption } from '../battle/commands';
 import { costMap, distance, hasLineOfSight, battleGrid } from '../battle/field';
 import { addLog, finishBattle, isAlive } from '../battle/state';
@@ -59,15 +59,26 @@ function statsOf(ctx: Ctx, locationId: string, mapId: string, group: number, ind
  * the `combat` mode with the battle kept in the map state; enemies that win the initiative act at once (the battle
  * may even be over then, and is written back at once).
  */
-export function startCombatFromExploration(ctx: Ctx, where: Exploring, trigger: CombatTrigger, focus: { group: number; index: number }): PendingCombat {
+export function startCombatFromExploration(
+  ctx: Ctx,
+  where: Exploring,
+  trigger: CombatTrigger,
+  focus: { group: number; index: number },
+  opts: { first?: BattleSetup['first']; before?: (env: BattleEnv, battle: BattleState) => void } = {},
+): PendingCombat {
   const { run, content } = ctx;
   const { location, map, state } = where;
   if (state.pendingCombat) throw new GameError('in_combat');
   const cfg = content.balance.exploration.combat;
+  // Attacking a group that was talked down makes it hostile again; other peaceful groups stay out of the fight.
+  const focusGroup = state.enemies[String(focus.group)];
+  if (focusGroup) delete focusGroup.peaceful;
   const participants: PendingCombat['participants'] = [];
   for (const g of Object.values(state.enemies).sort((a, b) => a.group - b.group)) {
+    if (g.peaceful) continue;
     g.enemies.forEach((e, index) => {
-      const isFocus = g.group === focus.group && index === focus.index;
+      // The whole group of the focus fights (a standoff: they all stand together), others within the join radius.
+      const isFocus = g.group === focus.group && (index === focus.index || trigger === 'ambush' || trigger === 'standoff');
       if (e.alive && (isFocus || distance(e, state.player) <= cfg.joinRadius)) participants.push({ group: g.group, index });
     });
   }
@@ -80,7 +91,12 @@ export function startCombatFromExploration(ctx: Ctx, where: Exploring, trigger: 
   const seed = keyedRng(run, `battle:${map.id}:${run.elapsedMinutes}`).int(1, 2 ** 31 - 2);
   // The mode first: enemies that win the initiative act inside startBattle, and a death there sets the mode `dead`.
   run.mode = 'combat';
-  const battle = startBattle(env, { seed, enemies, start: { ...state.player } });
+  // `before` acts on the battle before the enemies' first turns (a free blow after a failed talk).
+  const battle = startBattle(env, { seed, enemies, start: { ...state.player }, first: opts.first, runEnemies: !opts.before });
+  if (opts.before) {
+    opts.before(env, battle);
+    if (battle.status === 'active') runEnemyTurns(env, battle);
+  }
   const pending: PendingCombat = { trigger, startedAt: run.elapsedMinutes, participants, battle };
   state.pendingCombat = pending;
   ctx.emit('ExplorationCombatStarted', { mapId: map.id, trigger, enemies: participants.length });

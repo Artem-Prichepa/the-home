@@ -8,7 +8,8 @@
  *   searches for `searchMinutes` and calms down (`idle` again, not alerted).
  * - `patrol`: walks its group's route (`patrol` points of the map's spawn marks), round and round.
  * - Any enemy awake that sees the hero (within `visionRadius`, with a line of sight) or stands next to the hero has
- *   spotted the hero: the caller starts a fight.
+ *   spotted the hero: the caller starts a fight. A `peaceful` group (talked down) and the group of an open standoff
+ *   never do.
  *
  * Nothing here rolls dice: enemies act in a fixed order (by group, then index) and the way-finding breaks ties by a
  * fixed order of steps, so the same run and the same actions always give the same moves.
@@ -86,11 +87,13 @@ export function tickEnemies(content: Pick<Content, 'balance' | 'exploration'>, m
   const library = content.exploration!;
   const groups = Object.values(state.enemies).sort((a, b) => a.group - b.group);
   const hero = state.player;
+  // A group talked down, or one standing in a standoff, does not start a fight by seeing the hero.
+  const watching = groups.filter((g) => !g.peaceful && state.standoff?.group !== g.group);
   let sight = exploreGrid(map, state, library);
 
   /** The first living enemy, in the fixed order, that has noticed the hero where it stands now. */
   const look = (): TickResult['spotted'] => {
-    for (const g of groups) {
+    for (const g of watching) {
       for (let i = 0; i < g.enemies.length; i++) {
         const e = g.enemies[i];
         if (!e.alive) continue;

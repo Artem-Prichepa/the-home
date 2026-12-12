@@ -114,8 +114,10 @@ export type BattleLogEntry =
   | { kind: 'initiative'; who: string; d20: number; mod: number; total: number }
   | { kind: 'turn'; who: string; round: number }
   | { kind: 'move'; who: string; path: Point[]; cost: number; actions: number }
-  | { kind: 'attack'; who: string; target: string; roll: RollRecord; distance: number; cover: Cover; noise: number; killed: boolean; block?: number; weapon?: string }
+  | { kind: 'attack'; who: string; target: string; roll: RollRecord; distance: number; cover: Cover; noise: number; killed: boolean; block?: number; weapon?: string; free?: boolean }
   | { kind: 'block'; who: string }
+  /** A blow from ambush (the first strike of a standoff): no roll, the target falls. */
+  | { kind: 'sneak'; who: string; target: string; weapon: string; noise: number; killed: true }
   /** The hero leaves the fight through a portal of the map (the exploration's `escape`). */
   | { kind: 'escape'; who: string; portal: string }
   | { kind: 'item'; who: string; item: string; use: 'heal' | 'reload'; amount: number }
@@ -173,9 +175,11 @@ export type CommandInput =
   | { type: 'move'; x: number; y: number }
   /**
    * `weaponId`: what the hero strikes with, a weapon equipped or in the bag, or `fist` (the variants of an attack);
-   * without it the equipped weapon (`melee`: a blow with a firearm in hands, kept for older clients).
+   * without it the equipped weapon (`melee`: a blow with a firearm in hands, kept for older clients). `sneak`: the
+   * hero's strike from ambush of a standoff (the server sets it, never a client): no roll, no range or sight checks, the
+   * target falls; actions, rounds and the multiple-attack count are spent as for any attack.
    */
-  | { type: 'attack'; target: string; melee?: boolean; weaponId?: string }
+  | { type: 'attack'; target: string; melee?: boolean; weaponId?: string; sneak?: boolean }
   | { type: 'useItem'; item: string }
   | { type: 'openObject'; object: number; open?: boolean }
   | { type: 'block' }

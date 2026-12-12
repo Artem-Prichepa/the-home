@@ -9,6 +9,7 @@ import { activeExploration, currentExploration, explorationView, type Exploratio
 import { publicMap, type PublicMap } from '../engine/explore/publicMap';
 import { LOCK_TARGETS } from '../engine/explore/locks';
 import { SEARCH_DEPTHS } from '../engine/explore/state';
+import { STANDOFF_CHOICES } from '../engine/explore/standoff';
 import { GameEngine, type OpResult } from '../engine/game';
 import { compareGear, type GearComparison } from '../engine/hero/gear';
 import { availableSpecializations, chosenSpecializations, pendingSpecialization } from '../engine/hero/specializations';
@@ -290,6 +291,7 @@ const schemas = {
   board: z.object({ type: z.enum(['days', 'coupons', 'kills', 'clears']), season: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,31}$/).optional() }),
   portal: z.object({ portalId: id }).strict(),
   engage: z.object({ enemyUid: id }).strict(),
+  standoff: z.object({ choice: z.enum(STANDOFF_CHOICES), target: id.optional(), weaponId: id.optional() }).strict(),
   // An object is referred to by its `uid` (or, on a map saved before uids, by its index in the map's `objects`).
   toggle: z.object({ objectRef: z.union([id, z.number().int().min(0).max(4096)]) }).strict(),
   move: z.object({ x: z.number().int().min(0).max(63), y: z.number().int().min(0).max(63) }).strict(),
@@ -584,6 +586,14 @@ export function gameRouter(service: GameService): Router {
     asyncHandler(async (req, res) => {
       const { enemyUid } = schemas.engage.parse(req.body);
       res.json(await service.explore(user(req), runId(req), (e, run) => e.engage(run, enemyUid)));
+    }),
+  );
+
+  router.post(
+    '/runs/:id/exploration/standoff',
+    asyncHandler(async (req, res) => {
+      const { choice, target, weaponId } = schemas.standoff.parse(req.body);
+      res.json(await service.explore(user(req), runId(req), (e, run) => e.standoff(run, choice, { target, weaponId })));
     }),
   );
 

@@ -11,6 +11,7 @@ import { enemiesOn } from './explore/enemies';
 import { activeExploration, currentExploration, stillExploring, toggleObject, usePortal, visibleNow } from './explore/explore';
 import { unlock, type LockTarget, type UnlockResult } from './explore/locks';
 import { moveTo, type MoveResult, type SpendTime } from './explore/move';
+import { answerStandoff, hasStandoff, type StandoffResult } from './explore/standoff';
 import type { SearchDepth } from './explore/state';
 import { cellSet } from './explore/vision';
 import { graphOf } from './graph';
@@ -362,6 +363,24 @@ export class GameEngine {
   }
 
   /**
+   * The answer to the mercenaries that stopped the hero on the map (explore/standoff): `ambush` (target: the member to
+   * kill from ambush), `talk` or `back`. The only exploration action while a standoff is open.
+   */
+  standoff(state: RunState, choice: string, opts: { target?: string; weaponId?: string } = {}): OpResult & { standoff: StandoffResult } {
+    let answer: StandoffResult | null = null;
+    const result = this.explore(
+      state,
+      (ctx) => {
+        answer = answerStandoff(ctx, choice, opts);
+        // After a talk or through a portal the hero is on a map again: someone there may see them.
+        if (stillExploring(ctx.run, ctx.run.exploration?.mapId ?? '')) this.watch(ctx);
+      },
+      { standoff: true },
+    );
+    return { ...result, standoff: answer! };
+  }
+
+  /**
    * Game time of an exploration action: the usual clock, even while the player's clock is paused (it is their action).
    * The enemies of the map act for the minutes that passed; one that spots the hero starts a fight, and the action
    * then ends as interrupted (the caller sees that the hero is no longer exploring).
@@ -377,17 +396,22 @@ export class GameEngine {
 
   /** Lets the enemies of the current map act for `minutes` (0: only look) and starts a fight if one spots the hero. */
   private watch(ctx: Ctx, minutes = 0): void {
-    if (!this.content.exploration?.grid || ctx.run.status !== 'active') return;
+    // While mercenaries wait for an answer nothing else on the map starts a fight.
+    if (!this.content.exploration?.grid || ctx.run.status !== 'active' || hasStandoff(ctx.run)) return;
     const where = currentExploration(ctx.run, this.content);
     const tick = tickEnemies(this.content, where.map, where.state, minutes);
     if (tick.spotted) startCombatFromExploration(ctx, where, tick.byNoise ? 'noise' : 'spotted', tick.spotted);
   }
 
-  /** An exploration operation: only on the plan of a `map` location, with nothing else going on. */
-  private explore(state: RunState, fn: (ctx: Ctx) => void): OpResult {
+  /**
+   * An exploration operation: only on the plan of a `map` location, with nothing else going on. An open standoff allows
+   * only its own answer (`standoff`), and that answer only with one open.
+   */
+  private explore(state: RunState, fn: (ctx: Ctx) => void, opts: { standoff?: boolean } = {}): OpResult {
     return this.op(state, (ctx) => {
       const { run } = ctx;
       if (explorationBattle(run)) throw new GameError('in_combat');
+      if (!opts.standoff && hasStandoff(run)) throw new GameError('in_standoff');
       if (!activeExploration(run)) throw new GameError('not_in_exploration');
       if (run.mode !== 'plan') throw new GameError('action_not_allowed', { mode: run.mode, action: 'explore' });
       if (run.action) throw new GameError('action_in_progress', { action: run.action.type });

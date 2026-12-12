@@ -150,6 +150,7 @@ export function enterMapLocation(ctx: Ctx): void {
   const location = content.locations.get(run.locationId);
   const wasExploring = run.exploration?.locationId === run.locationId;
   if (location && enterLocation(run, location, content) && !wasExploring && run.exploration) {
+    run.misc.mapEnteredMinute = run.elapsedMinutes;
     ctx.emit('MapEntered', { locationId: location.id, mapId: run.exploration.mapId, entry: location.startEntry });
   }
 }

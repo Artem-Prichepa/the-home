@@ -236,20 +236,27 @@ class AttackCommand extends BattleCommand {
   readonly type = 'attack';
   private plan: { target: Combatant; strike: Strike; dist: number; cover: Cover } | null = null;
 
-  constructor(private readonly input: { target: string; melee?: boolean; weaponId?: string }) {
+  constructor(private readonly input: { target: string; melee?: boolean; weaponId?: string; sneak?: boolean }) {
     super();
+  }
+
+  /** A strike from ambush: only the hero's, and only the first attack of the battle. */
+  private get sneak(): boolean {
+    return !!this.input.sneak;
   }
 
   validate(env: BattleEnv, battle: BattleState, actor: Combatant): number {
     const target = combatantOf(battle, this.input.target);
     if (!target || !isAlive(target)) throw refuse('unknown_target', { target: this.input.target });
     if (target.side === actor.side) throw refuse('not_an_enemy', { target: target.id });
+    if (this.sneak && (actor.side !== 'hero' || battle.log.some((l) => l.kind === 'attack' || l.kind === 'sneak'))) throw refuse('no_sneak_attack');
     // Only the hero has weapons to choose from; an enemy strikes with its own attack whatever it sends.
     const strike = strikeOf(env, actor, this.input.melee, actor.side === 'hero' ? this.input.weaponId : undefined);
     const { min, max } = strike.profile.range;
     const dist = distance(actor, target);
-    if (!ignoresRange(env, actor) && (dist < min || dist > max)) throw refuse('out_of_range', { distance: dist, min, max });
-    const cover = coverBetween(battleGrid(env, battle), actor, target);
+    if (!this.sneak && !ignoresRange(env, actor) && (dist < min || dist > max)) throw refuse('out_of_range', { distance: dist, min, max });
+    // From ambush the hero picks the moment: no line of sight is needed (cover counts as none).
+    const cover = this.sneak ? 'none' : coverBetween(battleGrid(env, battle), actor, target);
     if (cover === null) throw refuse('no_line_of_sight', { target: target.id });
     const gun = strike.firearm;
     if (gun?.ammo && loadedOf(env.ctx.run, battle, gun) < gun.ammoPerShot) {
@@ -266,6 +273,21 @@ class AttackCommand extends BattleCommand {
     const { ctx, grid } = env;
     const rules = grid.rules;
     const maps = rules.multipleAttackPenalty;
+    // The hero's variant goes to the log (the journal names it: «(Лом)», «(кулак)»).
+    const weaponId = 'id' in strike.profile ? (strike.profile as WeaponProfile).id : FIST;
+    if (this.sneak) {
+      // From ambush: no roll, the target falls; the shot still spends its rounds and counts as an attack of the turn.
+      battle.attacksThisTurn += 1;
+      const gun = strike.firearm;
+      if (gun?.ammo) {
+        const left = loadedOf(env.ctx.run, battle, gun) - gun.ammoPerShot;
+        removeItem(ctx.run, gun.ammo, gun.ammoPerShot, battle.deltas);
+        setLoaded(env, battle, gun, left);
+      }
+      damage(env, battle, target, target.hp);
+      addLog(env, battle, { kind: 'sneak', who: actor.id, target: target.id, weapon: weaponId, noise: strike.profile.noise, killed: true });
+      return this.afterKill(env, battle, actor, target, rng);
+    }
     const armor = target.enemy ? target.enemy.ac : heroSheet(ctx.run, ctx.content).ac;
     const roll = rollCheck(rng, {
       type: strike.rollType,
@@ -301,10 +323,14 @@ class AttackCommand extends BattleCommand {
     }
     const killed = !isAlive(target);
     const block = target.blocking && rules.blockAc ? { block: rules.blockAc } : {};
-    // The hero's variant goes to the log (the journal names it: «(Лом)», «(кулак)»).
-    const weapon = actor.side === 'hero' ? { weapon: 'id' in strike.profile ? (strike.profile as WeaponProfile).id : FIST } : {};
+    const weapon = actor.side === 'hero' ? { weapon: weaponId } : {};
     addLog(env, battle, { kind: 'attack', who: actor.id, target: target.id, roll, distance: dist, cover, noise: strike.profile.noise, killed, ...block, ...weapon });
-    if (!killed) return;
+    if (killed) this.afterKill(env, battle, actor, target, rng);
+  }
+
+  /** A target fell: the hero's death ends the battle; an enemy's gives XP, and the last one a victory. */
+  private afterKill(env: BattleEnv, battle: BattleState, actor: Combatant, target: Combatant, rng: Rng): void {
+    const { ctx } = env;
     if (target.side === 'hero') return finishBattle(env, battle, 'defeat', rng, `killed:${actor.templateId}`);
     if (target.enemy && actor.side === 'hero') {
       // The usual kill: rating counter (EnemyKilled) and XP by the level difference.
@@ -425,7 +451,13 @@ class EndTurnCommand extends BattleCommand {
 const inputSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('move'), x: z.number().int(), y: z.number().int() }).strict(),
   z
-    .object({ type: z.literal('attack'), target: z.string().min(1).max(32), melee: z.boolean().optional(), weaponId: z.string().min(1).max(64).optional() })
+    .object({
+      type: z.literal('attack'),
+      target: z.string().min(1).max(32),
+      melee: z.boolean().optional(),
+      weaponId: z.string().min(1).max(64).optional(),
+      sneak: z.boolean().optional(),
+    })
     .strict(),
   z.object({ type: z.literal('useItem'), item: z.string().min(1).max(64) }).strict(),
   z.object({ type: z.literal('openObject'), object: z.number().int().min(0), open: z.boolean().optional() }).strict(),

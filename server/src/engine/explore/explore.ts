@@ -22,6 +22,7 @@ import { GameError, type Content, type LocationDef, type RunState } from '../typ
 import { containerView, type ContainerView } from './containers';
 import { enemiesOn, placeEnemies, type SeenEnemy } from './enemies';
 import { createMapRunState, encodeExplored, findEntry, isObjectOpen, objectIndex, objectKey, openMethods, setObjectOpen, withCorpses, type MapRunState } from './state';
+import { standoffView, type StandoffView } from './standoff';
 import { cellSet, computeVisibility, updateExplored } from './vision';
 
 /** The battle maps of every `map` location (by map id) and the catalogs: static content, like the locations. */
@@ -223,12 +224,14 @@ export interface ExplorationView {
   }[];
   /** From the location down to the current map. */
   breadcrumbs: ({ kind: 'location'; id: string } | { kind: 'map'; id: string; name: string })[];
+  /** Mercenaries that stopped the hero ("Oh, stop!"): the clock waits for POST …/exploration/standoff; null: none. */
+  standoff: StandoffView | null;
 }
 
 export function explorationView(run: RunState, content: Content): ExplorationView {
   const { location, map, state } = currentExploration(run, content);
   const visible = visibleNow(content, map, state);
-  const { enemies: _hidden, containers: _contents, ...open } = state;
+  const { enemies: _hidden, containers: _contents, standoff: _standoff, ...open } = state;
   const seen = cellSet(visible, map.width);
   const isSeen = (r: { x: number; y: number; w: number; h: number }) =>
     Array.from({ length: r.w * r.h }, (_, i) => (r.y + Math.floor(i / r.w)) * map.width + r.x + (i % r.w)).some((c) => seen.has(c));
@@ -263,5 +266,6 @@ export function explorationView(run: RunState, content: Content): ExplorationVie
       { kind: 'location', id: location.id },
       { kind: 'map', id: map.id, name: map.name },
     ],
+    standoff: standoffView(run, content),
   };
 }

@@ -51,6 +51,8 @@ export interface SeenEnemy {
   y: number;
   behavior: EnemyGroupRunState['behavior'];
   alerted: boolean;
+  /** Its group was talked down in a standoff: it will not attack unless attacked. */
+  peaceful: boolean;
 }
 
 /** Living enemies standing on the given cells (the visible ones: nothing is shown in the fog). */
@@ -59,7 +61,7 @@ export function enemiesOn(state: MapRunState, cells: ReadonlySet<number>, width:
   for (const g of Object.values(state.enemies)) {
     g.enemies.forEach((e, index) => {
       if (e.alive && cells.has(e.y * width + e.x)) {
-        out.push({ uid: `g${g.group}-${index}`, group: g.group, index, type: e.type, x: e.x, y: e.y, behavior: g.behavior, alerted: g.alerted || !!e.alerted });
+        out.push({ uid: `g${g.group}-${index}`, group: g.group, index, type: e.type, x: e.x, y: e.y, behavior: g.behavior, alerted: g.alerted || !!e.alerted, peaceful: !!g.peaceful });
       }
     });
   }
