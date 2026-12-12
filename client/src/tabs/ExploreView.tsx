@@ -146,8 +146,8 @@ export function ExploreView() {
   const [target, setTarget] = useState<Target | null>(null);
   // A phone starts zoomed out: more of the map fits beside the dock and the vitals.
   const [scale, setScale] = useState(() => (typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches ? 0.4 : 0.6));
-  // The way of striking (a shot, a blow, a fist) will be chosen on the buttons; for now the weapon in hand strikes.
-  const [melee] = useState(false);
+  // The attack variant (a weapon id or `fist`): kept between turns and fights; absent or gone, the first option.
+  const [variantId, setVariantId] = useState<string | null>(null);
   const narrow = useNarrow();
   const [foeId, setFoeId] = useState<string | null>(null);
   const [notes, setNotes] = useState<string[]>([]);
@@ -586,6 +586,7 @@ export function ExploreView() {
         return t(l.killed ? 'explore.battle.kill' : 'explore.battle.hit', {
           who: nameOf(l.who),
           target: nameOf(l.target),
+          via: !l.weapon ? '' : l.weapon === 'fist' ? t('explore.battle.viaFist') : t('explore.battle.via', { name: itemName(l.weapon) }),
           degree: t(`degree.${l.roll.degree}`),
           d20: l.roll.d20,
           total: l.roll.total,
@@ -612,10 +613,17 @@ export function ExploreView() {
   const chosenFoe = liveFoes.find((c) => c.id === foeId) ?? (liveFoes.length === 1 ? liveFoes[0] : null);
   const heroFighter = battle?.combatants.find((c) => c.side === 'hero') ?? null;
 
-  // The weapon in hand: a ranged one gets a "reload" button in place of the list of ammo items.
-  const weaponDef = run.equipment?.weapon ? items.get(run.equipment.weapon)?.weapon : undefined;
-  const reloadAmmo = weaponDef?.cls === 'ranged' ? weaponDef.ammo : null;
-  const ammoHave = reloadAmmo ? ((run.inventory ?? []).find((i) => i.id === reloadAmmo)?.qty ?? 0) : 0;
+  // The attack variants (equipped weapon, the bag, a fist); a chosen firearm gets a "reload" button for its ammo.
+  const variants = battle?.attackOptions ?? [];
+  const variant = variants.find((o) => o.id === variantId) ?? variants[0] ?? null;
+  const variantLabel = (o: (typeof variants)[number]) =>
+    o.kind === 'fist' ? t('explore.battle.fist') : t(o.kind === 'ranged' ? 'explore.battle.shot' : 'explore.battle.blow', { name: itemName(o.id) });
+  const bagCount = (id: string) => (run.inventory ?? []).find((i) => i.id === id)?.qty ?? 0;
+  const reloadAmmo = variant?.kind === 'ranged' ? (variant.ammo ?? null) : null;
+  const ammoHave = reloadAmmo ? bagCount(reloadAmmo) : 0;
+  const loaded = variant?.loaded ?? 0;
+  // Why the chosen firearm cannot shoot now (other variants stay available).
+  const ammoBlock = reloadAmmo && loaded < 1 ? (ammoHave < 1 ? t('explore.battle.noAmmo') : t('explore.battle.needReload')) : null;
   const heals = (run.inventory ?? []).filter((i) => (items.get(i.id)?.heal ?? 0) > 0);
   const logLines = battle
     ? battle.log
@@ -644,12 +652,26 @@ export function ExploreView() {
   const battleControls = battle && (
     <>
       {outOfActions && <p className={s.endHint}>{t('explore.battle.noActions')}</p>}
+      {variants.length > 1 && (
+        <div className={s.buttons} role="radiogroup" aria-label={t('explore.battle.variants')}>
+          {variants.map((o) => (
+            <Btn key={o.id} small role="radio" aria-checked={o.id === variant?.id} primary={o.id === variant?.id} onClick={() => setVariantId(o.id)}>
+              {variantLabel(o)}
+            </Btn>
+          ))}
+        </div>
+      )}
       <div className={s.buttons}>
         <div className={s.attackCol}>
-          <Btn primary danger disabled={busy || !myTurn || battle.actionsLeft < 1 || !chosenFoe} onClick={() => chosenFoe && void act('combat', { action: 'attack', target: chosenFoe.id, melee })}>
+          <Btn
+            primary
+            danger
+            disabled={busy || !myTurn || battle.actionsLeft < 1 || !chosenFoe || !variant || !!ammoBlock}
+            onClick={() => chosenFoe && variant && void act('combat', { action: 'attack', target: chosenFoe.id, weaponId: variant.id })}
+          >
             {chosenFoe ? t('explore.battle.attackFoe', { name: enemyName(chosenFoe.templateId) }) : t('explore.battle.pickFoe')}
           </Btn>
-          {reloadAmmo && <small className={ui.dim}>{t('explore.battle.loaded', { n: battle.loaded })}</small>}
+          {reloadAmmo && <small className={ui.dim}>{ammoBlock ?? t('explore.battle.loaded', { n: loaded })}</small>}
         </div>
         {reloadAmmo && (
           <Btn disabled={busy || !myTurn || battle.actionsLeft < 1 || ammoHave < 1} onClick={() => void act('combat', { action: 'useItem', itemId: reloadAmmo })}>
