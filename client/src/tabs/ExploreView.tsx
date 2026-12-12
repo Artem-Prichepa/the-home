@@ -131,6 +131,7 @@ export function ExploreView() {
   const [target, setTarget] = useState<Target | null>(null);
   const [scale, setScale] = useState(0.6);
   const [melee, setMelee] = useState(false);
+  const [foeId, setFoeId] = useState<string | null>(null);
   const [notes, setNotes] = useState<string[]>([]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -312,7 +313,7 @@ export function ExploreView() {
     if (battle) {
       if (!myTurn || busy) return;
       const foe = battle.combatants.find((c) => c.side === 'enemy' && c.x === cell.x && c.y === cell.y);
-      if (foe) return void act('combat', { action: 'attack', target: foe.id, melee });
+      if (foe) return setFoeId(foe.id);
       const door = doorAt(map, catalogDefs, cell);
       if (door >= 0 && !doorOpen(door)) return void act('combat', { action: 'openObject', object: door });
       return void act('combat', { action: 'move', x: cell.x, y: cell.y });
@@ -457,6 +458,7 @@ export function ExploreView() {
     if (target.kind === 'portal') {
       const p = view.portals.find((x) => x.id === target.id);
       if (!p) return null;
+      const portalSeen = decodeCells(view.explored, map.width, map.height).has(p.y * map.width + p.x);
       return (
         <Panel title={p.label ?? t('explore.portal.title')}>
           {p.to.map === '$zone' && <p className={ui.dim}>{t('explore.portal.toZone')}</p>}
@@ -464,7 +466,11 @@ export function ExploreView() {
             unlockButtons(p, 'portal', p.id)
           ) : (
             <div className={s.buttons}>
-              <Btn disabled={busy} onClick={() => void doExplore('move', { x: p.x, y: p.y })}>
+              <Btn
+                disabled={busy || !portalSeen}
+                title={portalSeen ? undefined : t('explore.noApproach')}
+                onClick={() => void doExplore('move', { x: p.x, y: p.y })}
+              >
                 {t('explore.walk')}
               </Btn>
               <Btn primary disabled={busy} onClick={() => void doExplore('portal', { portalId: p.id })}>
@@ -513,6 +519,8 @@ export function ExploreView() {
     }
   };
 
+  const chosenFoe = battle?.combatants.find((c) => c.id === foeId && c.side === 'enemy' && c.hp > 0) ?? null;
+
   const battlePanel = () =>
     battle && (
       <Panel title={t('explore.battle.title')} accent="danger">
@@ -525,6 +533,21 @@ export function ExploreView() {
         <label className={s.check}>
           <input type="checkbox" checked={melee} onChange={(e) => setMelee(e.target.checked)} /> {t('explore.battle.melee')}
         </label>
+        <div className={s.group}>
+          <h3>{t('explore.battle.foes')}</h3>
+          <div className={s.buttons}>
+            {battle.combatants
+              .filter((c) => c.side === 'enemy' && c.hp > 0)
+              .map((c) => (
+                <Btn key={c.id} small primary={c.id === chosenFoe?.id} onClick={() => setFoeId(c.id)}>
+                  {enemyName(c.templateId)} {c.hp}/{c.maxHp}
+                </Btn>
+              ))}
+          </div>
+          <Btn primary danger disabled={busy || !myTurn || !chosenFoe} onClick={() => chosenFoe && void act('combat', { action: 'attack', target: chosenFoe.id, melee })}>
+            {chosenFoe ? t('explore.battle.attackFoe', { name: enemyName(chosenFoe.templateId) }) : t('explore.battle.pickFoe')}
+          </Btn>
+        </div>
         <div className={s.buttons}>
           <Btn primary disabled={busy || !myTurn} onClick={() => void act('combat', { action: 'endTurn' })}>
             {t('explore.battle.endTurn')}
