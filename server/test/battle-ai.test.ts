@@ -155,7 +155,8 @@ function playDepot(seed: number): { env: BattleEnv; battle: BattleState; command
     { enemy: factory.create({ kind: 'mercs', danger: 1, night: false, enemyId: 'lock_scout' }, rng), group: 1 },
     { enemy: factory.create({ kind: 'mercs', danger: 2, night: false, enemyId: 'lock_gunner' }, rng), group: 2 },
   ];
-  const env: BattleEnv = { ctx: ctxOf(run), grid, map: loadDepot(), catalog: realCatalog };
+  // The bot never ends a turn itself: the turn passes on when its actions are spent (the simulator's rule).
+  const env: BattleEnv = { ctx: ctxOf(run), grid: { ...grid, rules: { ...grid.rules, autoEndTurn: true } }, map: loadDepot(), catalog: realCatalog };
   const battle = startBattle(env, { seed, enemies });
   let commands = 0;
   for (; commands < 600 && battle.status === 'active'; commands++) {

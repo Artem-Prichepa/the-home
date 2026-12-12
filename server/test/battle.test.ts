@@ -107,7 +107,7 @@ describe('grid battle: initiative', () => {
 });
 
 describe('grid battle: actions and moves', () => {
-  it('three actions a turn; one move action covers `speed` cells, a difficult cell costs 2; the turn then passes on', () => {
+  it('three actions a turn; one move action covers `speed` cells, a difficult cell costs 2; the hero then ends the turn', () => {
     const map = mapOf(['S.~~...', '####.##', '.......', '......E']);
     const { env, battle } = battleOn(map, ['gnasher']);
     turnOf(env, battle, 'hero');
@@ -125,6 +125,25 @@ describe('grid battle: actions and moves', () => {
     act(env, battle, 'hero', { type: 'move', x: 0, y: 2 });
     // The log keeps plain cells: later moves do not change what was written.
     expect(firstMove?.kind === 'move' && firstMove.path[0]).toEqual({ x: 0, y: 0 });
+    // No action left: the turn stays the hero's until endTurn (it costs nothing), the enemy has not moved.
+    expect(grid.rules.autoEndTurn).toBe(false);
+    expect(currentActor(battle).id).toBe('hero');
+    expect(battle.actionsLeft).toBe(0);
+    expect(combatantOf(battle, 'e1')).toMatchObject({ x: 6, y: 3 });
+    expect(checkCommand(env, battle, 'hero', { type: 'endTurn' })).toEqual({ ok: true, cost: 0 });
+    expect(checkCommand(env, battle, 'hero', { type: 'block' })).toMatchObject({ ok: false, code: 'not_enough_actions' });
+    act(env, battle, 'hero', { type: 'endTurn' });
+    expect(currentActor(battle).id).toBe('e1');
+    expect(battle.actionsLeft).toBe(3);
+  });
+
+  it('with autoEndTurn the hero’s turn passes on by itself once the actions are spent (the old rule)', () => {
+    const map = mapOf(['S.~~...', '####.##', '.......', '......E']);
+    const { env: base, battle } = battleOn(map, ['gnasher']);
+    const env = { ...base, grid: { ...base.grid, rules: { ...base.grid.rules, autoEndTurn: true } } };
+    turnOf(env, battle, 'hero');
+    act(env, battle, 'hero', { type: 'move', x: 4, y: 2 });
+    act(env, battle, 'hero', { type: 'move', x: 0, y: 2 });
     expect(currentActor(battle).id).toBe('e1');
     expect(battle.actionsLeft).toBe(3);
   });
