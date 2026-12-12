@@ -11,6 +11,8 @@
     "you": "You",
     "position": "You are on cell {{x}}:{{y}}",
     "walk": "Walk there",
+    "near": "You are already next to it",
+    "noApproach": "No free path to this target",
     "locked": "Locked",
     "lockedBy": "What can open it",
     "closedMethods": "This way will not work any more",

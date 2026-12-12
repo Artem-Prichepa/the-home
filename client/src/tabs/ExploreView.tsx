@@ -4,9 +4,11 @@ import {
   catalogIndex,
   CELL_PX,
   containerIndex,
+  deriveGrid,
   footprint,
   objectCells,
   type BattleMap,
+  type CellInfo,
   type ContainerDef,
   type MapObject,
   type Point,
@@ -16,7 +18,7 @@ import { api, type BattleCatalogResponse, type DomainEvent, type ExplorationView
 import { BattleMapView } from '../battle/BattleMapView';
 import { rarityTextClass } from '../components/classMaps';
 import { Btn, Panel } from '../components/ui';
-import { fogPaths } from '../explore/fog';
+import { decodeCells, fogPaths } from '../explore/fog';
 import { useGame } from '../gameContext';
 import ui from '../components/ui.module.css';
 import s from './ExploreView.module.css';
@@ -36,6 +38,36 @@ interface Rect {
 }
 
 const inside = (r: Rect, c: Point): boolean => c.x >= r.x && c.x < r.x + r.w && c.y >= r.y && c.y < r.y + r.h;
+
+type Approach = { kind: 'near' } | { kind: 'go'; x: number; y: number } | { kind: 'none' };
+
+/**
+ * The nearest free cell next to a rectangle (a container, a door, an enemy), by the shortest walk from `from`.
+ * As on the server, the cell must be explored and the way never goes through a visible enemy (`enemies`, cell indices).
+ */
+function nearestApproach(grid: CellInfo[][], from: Point, rect: Rect, explored: Set<number>, enemies: Set<number>): Approach {
+  const touches = (x: number, y: number): boolean =>
+    ((x >= rect.x && x < rect.x + rect.w) && (y === rect.y - 1 || y === rect.y + rect.h)) ||
+    ((y >= rect.y && y < rect.y + rect.h) && (x === rect.x - 1 || x === rect.x + rect.w));
+  if (touches(from.x, from.y)) return { kind: 'near' };
+  const h = grid.length;
+  const w = grid[0]?.length ?? 0;
+  const seen = new Uint8Array(w * h);
+  const queue: Point[] = [{ x: from.x, y: from.y }];
+  seen[from.y * w + from.x] = 1;
+  for (let i = 0; i < queue.length; i += 1) {
+    const c = queue[i];
+    if (touches(c.x, c.y) && explored.has(c.y * w + c.x)) return { kind: 'go', x: c.x, y: c.y };
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const x = c.x + dx;
+      const y = c.y + dy;
+      if (x < 0 || y < 0 || x >= w || y >= h || seen[y * w + x] || !grid[y][x].passable || enemies.has(y * w + x)) continue;
+      seen[y * w + x] = 1;
+      queue.push({ x, y });
+    }
+  }
+  return { kind: 'none' };
+}
 
 // The catalogs and the maps never change during a session: one request each.
 let catalogRequest: Promise<BattleCatalogResponse> | null = null;
@@ -174,6 +206,7 @@ export function ExploreView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [pub, mapId, statesKey],
   );
+  const grid = useMemo(() => (map && catalog?.catalog ? deriveGrid(map, catalog.catalog, catalog.containers ?? undefined) : null), [map, catalog]);
   const fog = useMemo(
     () => (view && map && view.mapId === map.id ? fogPaths(view.explored, view.visible, map.width, map.height, CELL_PX) : null),
     [view, map],
@@ -335,6 +368,24 @@ export function ExploreView() {
 
   const targetPanel = () => {
     if (!view || !target || !targetRect) return null;
+    const step: Approach = grid
+      ? nearestApproach(
+          grid,
+          view.player,
+          targetRect,
+          decodeCells(view.explored, map.width, map.height),
+          new Set(view.enemies.map((e) => e.y * map.width + e.x)),
+        )
+      : { kind: 'none' };
+    const approachBtn = (
+      <Btn
+        disabled={busy || step.kind !== 'go'}
+        title={step.kind === 'near' ? t('explore.near') : step.kind === 'none' ? t('explore.noApproach') : undefined}
+        onClick={() => step.kind === 'go' && void doExplore('move', { x: step.x, y: step.y })}
+      >
+        {t('explore.walk')}
+      </Btn>
+    );
     if (target.kind === 'enemy') {
       const e = view.enemies.find((x) => x.uid === target.uid);
       if (!e) return null;
@@ -344,9 +395,12 @@ export function ExploreView() {
             {t(`explore.enemy.behavior.${e.behavior}`)}
             {e.alerted && ` · ${t('explore.enemy.alerted')}`}
           </p>
-          <Btn primary danger disabled={busy} onClick={() => void doExplore('engage', { enemyUid: e.uid })}>
-            {t('explore.enemy.attack')}
-          </Btn>
+          <div className={s.buttons}>
+            {approachBtn}
+            <Btn primary danger disabled={busy} onClick={() => void doExplore('engage', { enemyUid: e.uid })}>
+              {t('explore.enemy.attack')}
+            </Btn>
+          </div>
         </Panel>
       );
     }
@@ -356,6 +410,7 @@ export function ExploreView() {
       const def = containerDefs.get(c.type);
       return (
         <Panel title={t(`explore.containers.${c.type}`, { defaultValue: def?.label ?? c.type })}>
+          <div className={s.buttons}>{approachBtn}</div>
           {c.locked ? (
             unlockButtons(c, 'container', c.id)
           ) : (
@@ -427,6 +482,7 @@ export function ExploreView() {
     return (
       <Panel title={t('explore.door.title')}>
         <p className={ui.dim}>{open ? t('explore.door.opened') : t('explore.door.closed')}</p>
+        <div className={s.buttons}>{approachBtn}</div>
         {lock?.locked ? (
           unlockButtons(lock, 'door', ref)
         ) : (
