@@ -188,6 +188,60 @@ describe('grid battle: actions and moves', () => {
   });
 });
 
+describe('grid battle: block', () => {
+  it('costs one action, once a turn, only with actions left and only in one’s own turn', () => {
+    expect(grid.rules).toMatchObject({ blockAc: 2, costs: { block: 1 } });
+    const { env, battle } = battleOn(mapOf(['SE...', '.....']), ['gnasher']);
+    turnOf(env, battle, 'hero');
+    act(env, battle, 'hero', { type: 'block' });
+    expect(battle.actionsLeft).toBe(2);
+    expect(heroOf(battle).blocking).toBe(true);
+    expect(battle.log.at(-1)).toEqual({ kind: 'block', who: 'hero' });
+    expect(codeOf(() => act(env, battle, 'hero', { type: 'block' }))).toBe('already_blocking');
+    // Other actions after it keep the block.
+    act(env, battle, 'hero', { type: 'move', x: 0, y: 1 });
+    expect(heroOf(battle).blocking).toBe(true);
+    delete heroOf(battle).blocking;
+    battle.actionsLeft = 0;
+    expect(checkCommand(env, battle, 'hero', { type: 'block' })).toMatchObject({ ok: false, code: 'not_enough_actions' });
+    turnOf(env, battle, 'e1');
+    expect(checkCommand(env, battle, 'hero', { type: 'block' })).toMatchObject({ ok: false, code: 'not_your_turn' });
+  });
+
+  it('an enemy attack on a blocking hero is against armor + 2: the roll that hits without the block misses with it', () => {
+    const blow = (blocking: boolean, d20: number) => {
+      const { env, battle } = battleOn(mapOf(['SE...', '.....']), ['gnasher']);
+      if (blocking) heroOf(battle).blocking = true;
+      turnOf(env, battle, 'e1');
+      act(env, battle, 'e1', { type: 'attack', target: 'hero' }, new ScriptedRng().d20(d20));
+      return lastAttack(battle);
+    };
+    const probe = blow(false, 10);
+    // The die that makes the total exactly the hero's armor: a hit without the block.
+    const d20 = 10 + probe.roll.target - probe.roll.total;
+    expect(d20).toBeGreaterThan(1);
+    expect(d20).toBeLessThan(20);
+    const open = blow(false, d20);
+    const guarded = blow(true, d20);
+    expect(open.roll).toMatchObject({ total: open.roll.target, degree: 'success' });
+    expect(open.block).toBeUndefined();
+    expect(guarded.roll).toMatchObject({ total: open.roll.total, target: open.roll.target + 2, degree: 'failure' });
+    expect(guarded.block).toBe(2);
+  });
+
+  it('the block holds through the enemies’ turns and ends at the start of the hero’s next turn', () => {
+    const { env, battle } = battleOn(mapOf(['S...E', '.....']), ['gnasher']);
+    turnOf(env, battle, 'hero');
+    act(env, battle, 'hero', { type: 'block' });
+    act(env, battle, 'hero', { type: 'endTurn' });
+    expect(currentActor(battle).id).toBe('e1');
+    expect(heroOf(battle).blocking).toBe(true);
+    act(env, battle, 'e1', { type: 'endTurn' });
+    expect(currentActor(battle).id).toBe('hero');
+    expect(heroOf(battle).blocking).toBeUndefined();
+  });
+});
+
 describe('grid battle: attacks', () => {
   /** One shot of the hero's pistol at a gnasher (armor 12) with the d20 that makes the total exactly 12. */
   function shoot(rows: string[], cells: BattleState['open'] | null = null, override?: { x: number; y: number; cover: 'full' }) {

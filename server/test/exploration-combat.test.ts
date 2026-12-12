@@ -258,6 +258,17 @@ describe('a fight starts in exploration', () => {
 });
 
 describe('the end of a fight in exploration', () => {
+  it('block through POST …/combat: the hero’s view shows blocking and the log the block', () => {
+    let run = exploreEngine.engage(lowerRoomOpen({ x: 7, y: 8 }), 'g1-0').run;
+    expect(explorationCombatView(run, exploreContent)!.turn).toBe('hero');
+    run = exploreEngine.combat(run, 'block').run;
+    const view = explorationCombatView(run, exploreContent)!;
+    expect(view.combatants.find((c) => c.side === 'hero')).toMatchObject({ blocking: true });
+    expect(view.combatants.filter((c) => c.side === 'enemy').every((c) => c.blocking === false)).toBe(true);
+    expect(view.log.at(-1)).toEqual({ kind: 'block', who: 'hero' });
+    expect(() => exploreEngine.combat(run, 'block')).toThrow(expect.objectContaining({ code: 'already_blocking' }));
+  });
+
   it('victory: the fallen become corpse containers with loot, the map keeps its doors, containers and fog', () => {
     let run = lowerRoomOpen({ x: 7, y: 8 });
     weak(run, '1');
