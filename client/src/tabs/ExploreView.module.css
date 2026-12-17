@@ -239,3 +239,17 @@
   text-align: center;
   pointer-events: none;
 }
+
+/* Selected enemy: portrait, name and health above the attack button. */
+.foeCard {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.foePortrait {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex: none;
+}

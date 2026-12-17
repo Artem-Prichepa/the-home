@@ -682,6 +682,22 @@ export function ExploreView() {
           ))}
         </div>
       )}
+      {chosenFoe && (
+        <div className={s.foeCard}>
+          <img
+            className={s.foePortrait}
+            src={`/art/enemies/${chosenFoe.templateId}-portrait.webp`}
+            alt=""
+            width={48}
+            height={48}
+            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+          />
+          <div>
+            <b>{enemyName(chosenFoe.templateId)}</b>
+            <div className={ui.dim}>{chosenFoe.hp}/{chosenFoe.maxHp}</div>
+          </div>
+        </div>
+      )}
       <div className={s.buttons}>
         <div className={s.attackCol}>
           <Btn
