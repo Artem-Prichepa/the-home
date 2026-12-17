@@ -55,7 +55,8 @@ export function BoardTab() {
               <th>#</th>
               <th>{t('board.login')}</th>
               <th>{t(`board.col.${type}`)}</th>
-              <th className={s.hideNarrow}>{t('board.col.days')}</th>
+              {/* The days board already has the days as its metric. */}
+              {type !== 'days' && <th className={s.hideNarrow}>{t('board.col.days')}</th>}
               <th className={s.hideNarrow}>{t('board.col.kills')}</th>
             </tr>
           </thead>
@@ -67,7 +68,7 @@ export function BoardTab() {
                 <td>
                   <b>{value(e)}</b>
                 </td>
-                <td className={s.hideNarrow}>{e.days}</td>
+                {type !== 'days' && <td className={s.hideNarrow}>{e.days}</td>}
                 <td className={s.hideNarrow}>{e.kills}</td>
               </tr>
             ))}
