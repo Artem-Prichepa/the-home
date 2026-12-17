@@ -298,15 +298,22 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <div className={s.titlebar}>
         <div className={cx(ui.brand, s.brandRow)}>
-          <span className={ui.brandBar} />
-          <span className={ui.brandName}>{t('app.title')}</span>
+          {narrow && (
+            <span className={cx(s.brandUser, s.brandLogin)} title={login}>
+              {login}
+            </span>
+          )}
+          <span className={s.brandTitle}>
+            <span className={ui.brandBar} />
+            <span className={ui.brandName}>{t('app.title')}</span>
+          </span>
           <span className={s.brandSub}>{t('app.device')}</span>
           <span className={s.brandUser}>
-            {login} · <LangSwitch />
-            {!narrow && (
+            {narrow ? (
+              <LangSwitch />
+            ) : (
               <>
-                {' '}
-                · <SignOut />
+                {login} · <LangSwitch /> · <SignOut />
               </>
             )}
           </span>

@@ -126,6 +126,11 @@
   padding: 10px 16px;
   border-bottom: 1px solid var(--line);
 }
+.brandTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .brandSub,
 .brandUser {
   font-size: 10px;
@@ -258,15 +263,18 @@
   .clockText {
     min-width: 0;
   }
-  /* The game's name in the middle of its row, the user and the language on the right. */
+  /* The game's name in the middle of its row, the login (cut with an ellipsis) on the left, the language on the right. */
   .brandRow {
-    position: relative;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
   .brandRow .brandUser {
-    position: absolute;
-    right: 0;
-    margin-left: 0;
+    justify-self: end;
+  }
+  .brandRow .brandLogin {
+    justify-self: stretch;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .tabs {
     position: fixed;
@@ -305,9 +313,6 @@
   }
   .brandSub {
     display: none;
-  }
-  .brandUser {
-    margin-left: auto;
   }
   /* On a phone: HP and food, with the speed buttons right beside them. */
   .resources {
