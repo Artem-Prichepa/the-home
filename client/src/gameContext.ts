@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { FoeNames } from './battle/foeNames';
 import type { ContentView, DomainEvent, ExploreResponse, ItemView, RunView } from './api';
 
 /** Shared game state of the client: the context object, its shape and the hook to read it. */
@@ -23,6 +24,8 @@ export interface GameContextValue {
   login: string;
   content: ContentView | null;
   run: RunView | null;
+  /** The enemies of the current fight seen so far, for the battle log; null outside a fight. */
+  foes: FoeNames | null;
   loading: boolean;
   /** Error code of the last failed initial load (null when it succeeded). */
   loadError: string | null;

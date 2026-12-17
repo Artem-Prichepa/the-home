@@ -128,6 +128,7 @@
             "item": "{{who}}: {{item}}",
             "object": "{{who}}: a door changed",
             "hero": "You",
+            "unseenFoe": "Unseen enemy",
             "waiting": "Wait for your turn",
             "noActionsShort": "Out of actions. Press “End turn”."
         }

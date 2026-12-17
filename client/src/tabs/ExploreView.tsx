@@ -139,7 +139,7 @@ function useNarrow(): boolean {
 
 export function ExploreView() {
   const { t } = useTranslation();
-  const { run, items, act, explore, busy, reload } = useGame();
+  const { run, foes, items, act, explore, busy, reload } = useGame();
   const [catalog, setCatalog] = useState<BattleCatalogResponse | null>(null);
   const [pub, setPub] = useState<PublicMap | null>(null);
   const [view, setView] = useState<ExplorationView | null>(null);
@@ -592,7 +592,12 @@ export function ExploreView() {
   };
 
   // ---------- the panel of a battle ----------
-  const nameOf = (who: string) => (who === 'hero' ? t('explore.battle.hero') : enemyName(battle?.combatants.find((c) => c.id === who)?.templateId ?? who));
+  // The fallen are no longer among the combatants: their names come from the memory of the fight.
+  const nameOf = (who: string) => {
+    if (who === 'hero') return t('explore.battle.hero');
+    const templateId = foes?.templates[who];
+    return templateId ? enemyName(templateId) : t('explore.battle.unseenFoe');
+  };
   const logLine = (l: Battle['log'][number]): string | null => {
     switch (l.kind) {
       case 'attack':

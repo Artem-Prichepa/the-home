@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type Rea
 import { useNavigate } from 'react-router-dom';
 import { RequestQueue, STALE } from './net/requestQueue';
 import { api, ApiError, hasToken, setToken, type ContentView, type DomainEvent, type ExploreResponse, type RunResponse, type RunView } from './api';
+import { loadFoes, rememberFoes, saveFoes, type FoeNames } from './battle/foeNames';
 import { GameContext, TAB_PATHS, type GameContextValue, type Tab, type Toast } from './gameContext';
 
 /** Events that deserve a toast (the rest only go to the journal or drive the UI silently). */
@@ -30,6 +31,8 @@ interface Session {
   login: string;
   content: ContentView | null;
   run: RunView | null;
+  /** The enemies of the current fight seen so far (the battle log names the fallen too). */
+  foes: FoeNames | null;
   loading: boolean;
   loadError: string | null;
 }
@@ -40,22 +43,22 @@ type SessionAction =
   | { type: 'loadFailed'; code: string }
   | { type: 'signedIn'; login: string }
   | { type: 'signedOut' }
-  | { type: 'run'; run: RunView | null };
+  | { type: 'run'; run: RunView | null; events: DomainEvent[] };
 
 function sessionReducer(state: Session, action: SessionAction): Session {
   switch (action.type) {
     case 'loading':
       return { ...state, loading: true, loadError: null };
     case 'loaded':
-      return { ...state, loading: false, loadError: null, content: action.content, run: action.run };
+      return { ...state, loading: false, loadError: null, content: action.content, run: action.run, foes: rememberFoes(state.foes, action.run, []) };
     case 'loadFailed':
       return { ...state, loading: false, loadError: action.code };
     case 'signedIn':
       return { ...state, login: action.login };
     case 'signedOut':
-      return { login: '', content: null, run: null, loading: false, loadError: null };
+      return { login: '', content: null, run: null, foes: null, loading: false, loadError: null };
     case 'run':
-      return { ...state, run: action.run };
+      return { ...state, run: action.run, foes: rememberFoes(state.foes, action.run, action.events) };
   }
 }
 
@@ -63,13 +66,14 @@ const initialSession = (): Session => ({
   login: localStorage.getItem('login') ?? '',
   content: null,
   run: null,
+  foes: loadFoes(),
   loading: hasToken(),
   loadError: null,
 });
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const [session, dispatch] = useReducer(sessionReducer, undefined, initialSession);
-  const { login, content, run, loading, loadError } = session;
+  const { login, content, run, foes, loading, loadError } = session;
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
@@ -77,6 +81,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [queue] = useState(() => new RequestQueue());
   const runRef = useRef<RunView | null>(null);
   runRef.current = run;
+
+  // Not before the first load: until then the stored names are still needed.
+  useEffect(() => {
+    if (!loading) saveFoes(foes);
+  }, [foes, loading]);
 
   const goTo = useCallback((tab: Tab) => navigate(TAB_PATHS[tab]), [navigate]);
 
@@ -100,7 +109,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const applyResponse = useCallback(
     (res: RunResponse) => {
       const prev = runRef.current;
-      dispatch({ type: 'run', run: res.run });
+      dispatch({ type: 'run', run: res.run, events: res.events });
       pushToasts(res.events.filter(worthToast).map((event) => ({ id: toastSeq++, event })));
       // Bring the player to the screen where something now demands attention: the hero tab opens on its Info sub-tab
       // (the journal with the scene, the fight or the standoff).
@@ -187,7 +196,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
             queue
               .run((signal) => api<RunResponse>('GET', '/runs/current', undefined, { signal }))
               .then((res) => {
-                if (res !== STALE) dispatch({ type: 'run', run: res.run });
+                if (res !== STALE) dispatch({ type: 'run', run: res.run, events: res.events });
               })
               // If even the resync fails, the next tick of the clock tries again.
               .catch(() => undefined);
@@ -222,7 +231,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         const body = classId ? { classId, force } : { stats, force };
         const res = await queue.run((signal) => api<RunResponse>('POST', '/runs', body, { signal }));
         if (res === STALE) return null;
-        dispatch({ type: 'run', run: res.run });
+        dispatch({ type: 'run', run: res.run, events: res.events });
         goTo('place');
         return null;
       } catch (e) {
@@ -236,7 +245,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const items = useMemo(() => new Map((content?.items ?? []).map((i) => [i.id, i])), [content]);
 
   const value: GameContextValue = {
-    login, content, run, loading, loadError, reload, goTo, toasts, dismissToast, items, act, explore, signIn, signOut, startRun, busy,
+    login, content, run, foes, loading, loadError, reload, goTo, toasts, dismissToast, items, act, explore, signIn, signOut, startRun, busy,
   };
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }
