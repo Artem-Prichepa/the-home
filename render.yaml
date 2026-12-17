@@ -6,6 +6,8 @@ services:
     name: the-home-api
     runtime: node
     plan: free
+    # Same region as the Neon database (AWS Frankfurt): every request makes several queries, a cross-ocean hop on each is slow.
+    region: frankfurt
     # Dev dependencies are needed at build time (Prisma CLI for the migrations, TypeScript, tsx to run the server).
     # The type check runs before the migrations: a build that does not compile never touches the database.
     buildCommand: npm ci --include=dev && npm run typecheck -w server && npm run db:deploy
