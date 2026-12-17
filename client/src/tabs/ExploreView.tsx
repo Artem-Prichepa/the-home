@@ -685,6 +685,7 @@ export function ExploreView() {
       {chosenFoe && (
         <div className={s.foeCard}>
           <img
+            key={chosenFoe.templateId}
             className={s.foePortrait}
             src={`/art/enemies/${chosenFoe.templateId}-portrait.webp`}
             alt=""
